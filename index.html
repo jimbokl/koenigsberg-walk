@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="premiere/desk.css?window1">
 <link rel="stylesheet" href="history/album.css?window1">
 <link rel="stylesheet" href="window/history/history.css?window1">
-<link rel="stylesheet" href="window/cover.css?window1">
+<link rel="stylesheet" href="window/cover.css?window2">
 <link rel="stylesheet" href="window/story.css?window1">
 <link rel="stylesheet" href="window/loading/loading.css?window1">
 <link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
@@ -61,7 +61,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
     "./citysound.js": "./citysound.js?window1",
     "./concert.js": "./concert.js?window1",
     "./director.js": "./director.js?window1",
-    "./engine.js": "./engine.js?window1",
+    "./engine.js": "./engine.js?window2",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
@@ -337,6 +337,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <div class="deskList">
   <button data-trip="ticket"><i data-i="stub"></i><span>Подарить место у окна<small>Билет с пожеланием и поездка вдвоём</small></span><i data-i="arrow"></i></button>
   <button id="returnSeat" hidden><i data-i="tram"></i><span>Продолжить поездку<small></small></span><i data-i="arrow"></i></button>
+  <button id="deskMap"><i data-i="map"></i><span>Карта и поиск<small>Адрес, место или занятие в городе</small></span><i data-i="arrow"></i></button>
   <button id="boarding" aria-haspopup="dialog"><i data-i="tram"></i><span>Линии и остановки<small>К собору, к Бирже или вокруг замка</small></span><i data-i="arrow"></i></button>
   <button id="deskFlight"><i data-i="fly"></i><span>Ночной полёт<small>Круг над городом с музыкой · 4:12 · Повтор</small></span><i data-i="arrow"></i></button>
   <button id="deskPhotos"><i data-i="archive"></i><span>Фотоархив<small>80 снимков и виды города с тех же точек</small></span><i data-i="arrow"></i></button>
@@ -432,5 +433,5 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
 <script defer src="window/measure/measure.js?window1"></script>
 <script defer src="window/loading/loading.js?window1"></script>
 <script type="module" src="window/gift-early.js?window1"></script>
-<script type="module" id="cityApp" src="app.js?window1"></script>
+<script type="module" id="cityApp" src="app.js?window2"></script>
 </body></html>

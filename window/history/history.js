@@ -1,5 +1,6 @@
 // Optional extension of the existing atlas, archive, and island comparison.
 // No renderer, route, or independent animation loop.
+import {lookup,keyboard} from '../find.js?window2';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
  const n=document.createElement(tag);
@@ -43,7 +44,7 @@ const aliases={
 function norm(value){
  return value.toLowerCase().replace(/ё/g,'е').replace(/ß/g,'ss')
   .replace(/ä|ae/g,'a').replace(/ö|oe/g,'o').replace(/ü|ue/g,'u')
-  .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .normalize('NFD').replace(/и\u0306/g,'й').replace(/[\u0300-\u036f]/g,'')
   .replace(/kneiph\.(?=\s|$)/g,'kneiphof').replace(/str\.(?=\s|$)|str\b/g,'strasse')
   .replace(/\bg\./g,'gasse').replace(/\bdm\./g,'damm')
   .replace(/[^a-zа-я0-9]+/g,' ').trim()
@@ -96,13 +97,20 @@ function atlas(nav,photos,on){
  }
  const native=input.oninput;
  const hint=input.placeholder;
- input.placeholder='Остров Канта, Schloss, улица…';
+ input.placeholder='Место, адрес, трамвай, салют…';
+ input.setAttribute('aria-label','Найти адрес, место или занятие');
+ on(keyboard(input,list));
  function filter(e){
   if(!all||all.length!==rows.length)return native?.call(input,e);
-  const query=norm(input.value),key=query.replaceAll(' ','');
+  const search=lookup(norm(input.value),dialog);
+  const query=search.text,key=query.replaceAll(' ','');
   const words=query.split(' ');
   const matches=[];
   for(const r of rows){
+   if(search.site){
+    if(search.site===r.site)matches.push({i:r.i,score:0});
+    continue
+   }
    if(!words.every(w=>r.title.includes(w)||r.sub.includes(w)||r.terms.includes(w))&&
      ![r.title,r.sub,r.terms].some(s=>s.includes(key)))continue;
    let score=point(r.entry)?(r.title===key?5:6):r.title===key?0:r.title.startsWith(key)?1:r.sub===key?2:r.site==='langgasse'&&r.terms.includes(key)?3:4;
@@ -110,8 +118,9 @@ function atlas(nav,photos,on){
    matches.push({i:r.i,score})
   }
   matches.sort((a,b)=>a.score-b.score||a.i-b.i);
-  list.replaceChildren(...matches.map(r=>all[r.i]));
-  if(!matches.length)list.append(node('p','Попробуйте «Остров Канта», «Собор» или «Schloss».'));
+  list.replaceChildren(...search.commands,...matches.map(r=>all[r.i]));
+  if(search.unknown)list.prepend(node('p',matches.length?'Номер дома не подтверждён. Показаны совпадения по названию.':'Такого адреса в архиве пока нет.'));
+  else if(!matches.length&&!search.commands.length)list.append(node('p','Попробуйте «Остров Канта», «Собор» или «Schloss».'));
   list.scrollTop=0
  }
  const open=()=>{if(dialog.open)capture()};

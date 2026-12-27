@@ -46,7 +46,28 @@ export async function makeWorld(canvas0,progress){
  const tex={},loader=new T.TextureLoader(),model=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  progress(6);
  const cityFace=Promise.race([document.fonts.load('400 64px Koenigsberg','BÖRSE 27').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2200))]);
- const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb?winter'),model.loadAsync('media/foundry.glb'),
+ // Keep independent files in the browser cache. Retry just the failed
+ // transfer on a transient connection error. Never retry a malformed asset.
+ const load=async file=>{
+  const get=async retry=>{
+   const r=await fetch('media/'+file,retry?{cache:'reload'}:undefined);
+   if(!r.ok){
+    const err=new Error('Не удалось загрузить '+file+' ('+r.status+')');
+    err.retryable=[408,502,503,504].includes(r.status);
+    throw err
+   }
+   return r.arrayBuffer()
+  };
+  let data;
+  try{data=await get(false)}
+  catch(e){
+   if(!(e instanceof TypeError)&&!e.retryable)throw e;
+   await new Promise(resolve=>setTimeout(resolve,650));
+   data=await get(true)
+  }
+  return file.endsWith('.json')?JSON.parse(new TextDecoder().decode(data)):model.parseAsync(data,'media/')
+ };
+ const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),load('map.json'),load('city.glb'),load('tram.glb?winter'),load('foundry.glb'),
  cityFace.then(()=>buildIsland()),
  ...['sky','paving','tile'].map(async n=>{
    let t=tex[n]=await loader.loadAsync('media/'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;

@@ -106,3 +106,10 @@ body:has(#klBoarding:not([hidden])) #hud:has(#concert:not([hidden])) #extras{vis
 @media(min-width:651px) and (orientation:landscape){
  #boardCar{inset:18% 6% 14% 46%}
 }
+
+#results button[data-action]{background:#e2ebdf;color:#1b423b}
+#results button[data-action] span{color:#405a51}
+#results button[data-pointed],#results button[data-action]:hover{background:#ffdf9e;box-shadow:inset 4px 0 #9b6634}
+@media(max-width:650px) and (orientation:landscape){
+ #welcome{background:linear-gradient(90deg,#081b25ed 8%,#081b25c4 38%,#081b2522 73%)}
+}

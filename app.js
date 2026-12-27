@@ -1,4 +1,4 @@
-import {initHistory} from './window/history/history.js?window1';
+import {initHistory} from './window/history/history.js?window2';
 import {createReturn,dialogHistory} from './window/return.js?window1';
 import {createStory} from './window/story.js?window1';
 import {createAlbum} from './history/album.js';
@@ -226,6 +226,11 @@ function deskControls(){
  const title=$('deskTitle').innerHTML;
  const open=()=>{music.open(false);reset();$('deskTitle').innerHTML=title;desk.showModal()};
  $('moreTrips').onclick=$('winterTrips').onclick=open;
+ $('deskMap').onclick=()=>{
+  desk.close();
+  if(!$('welcome').hidden){enter();aerial('castle')}
+  $('openMap').click()
+ };
  $('boarding').onclick=()=>{desk.close();tours.choose()};
  $('giveTrip').hidden=!feature('ticket');
  $('giveTrip').onclick=()=>special('ticket');
@@ -291,6 +296,11 @@ function route(){
   return
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
+ if(key==='map'){
+  aerial('castle');slug('map');
+  requestAnimationFrame(()=>{if(location.hash==='#map')$('openMap').click()});
+  return
+ }
  if(key==='midnight'){
   aerial('castle');slug('midnight');
   requestAnimationFrame(()=>{if(location.hash==='#midnight')memories.openCelebration()});
@@ -611,6 +621,7 @@ function controls(){
  document.addEventListener('close',e=>{
   if(e.target.open)return;
   if(e.target.id==='album'&&e.target.dataset.entry===location.hash&&/^#(photos$|(?:photo|compare|details)=)/.test(location.hash))slug('island');
+  if(location.hash==='#map'&&e.target.id==='atlas')slug('castle');
   if(location.hash==='#midnight'&&e.target.id==='klParty')slug('castle');
   if(location.hash==='#lines'&&e.target.id==='itinerary')slug('tram');
   if(location.hash==='#stories'&&e.target.id==='winterDesk')slug('castle');
