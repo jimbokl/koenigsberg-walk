@@ -84,6 +84,7 @@ export async function plan(d){
   for(let [x,y,a,b,w] of d.bridges){
    g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.strokeStyle='#856747';g.lineWidth=w;g.stroke();g.strokeStyle='#f6e8ca';g.lineWidth=w*.72;g.stroke()
   }
+  if(mini==='base'){g.restore();return}
   if(this.route?.length){
    g.beginPath();
    for(let [a,b] of this.route)g.lineTo(a,b);

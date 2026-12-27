@@ -1,22 +1,37 @@
-// Distances along the smoothed path of track 16, in metres. Each cue has
+// Distances along the smoothed paths of tracks 16 and 11, in metres. Each cue has
 // a short boarding window so a late arrival never starts a story out of place.
-const cues = [
- [0, 0,   55, 'welcome', 'Добрый вечер. Садитесь поближе к окну.', 3.8, 'Как звучал Кёнигсберг? Над городом пели трубы.'],
- [0, 84, 106, 'tower', 'Каждое утро четверо музыкантов поднимались на башню. Двести сорок ступеней.', 6.9, 'В одиннадцать утра и в девять вечера над крышами звучал хорал.'],
- [1, 170,225, 'towns', 'Сейчас мы едем по улицам одного города. А когда-то здесь было целых три.'],
- [1, 258,319, 'island', 'У каждого была своя ратуша. Одну из них мы бы нашли на острове, за рекой.'],
- [2, 357,386, 'bridge', 'А вот и Кузнечный мост. Представьте, что сегодня у нас с вами редкий выходной.'],
- [2, 411,460, 'riddle', 'Успеем ли мы за день обойти все семь старых мостов, ни разу не ступив на один и тот же мост дважды?'],
- [2, 509,555, 'challenge', 'Попробуйте сами после поездки. На карте города выберите «Семь мостов».'],
- [3, 595,654, 'park', 'Узнаёте остров Канта? Там, где мы сегодня гуляем под деревьями, стояли дома, тесно, плечом к плечу.'],
- [3, 691,735, 'organ', 'Подойдите мысленно к северной стене собора. Здесь похоронен Иммануил Кант.'],
- [3, 781,817, 'honey', 'У последнего моста на нашем пути самое сладкое в городе имя. Медовый.'],
- [4, 820,842, 'wharf', 'К здешним причалам и правда привозили мёд. А ещё свежую рыбу и овощи.'],
- [4, 855,877, 'home', 'Вот и соседний остров. Дальше вагон поедет обратно, к замку.'],
- [4, 905,924, 'wish', 'Пусть в новом году и вас кто-нибудь ждёт у окна. С праздником, Калининград.']
+const cathedral = [
+ [0, 0, 55, 'welcome', 'Добрый вечер. Садитесь поближе к окну.', 3.13, 'Видите, как медленно падает снег?'],
+ [0, 65, 101, 'tower', 'На башню замка каждый день поднимались четверо музыкантов.', 4.38, 'Представьте, двести сорок ступеней!'],
+ [0, 137, 162, 'choral', 'В одиннадцать утра и в девять вечера над крышами звучал хорал.'],
+ [1, 170, 225, 'towns', 'Альтштадт, Лёбенихт и Кнайпхоф.', 2.8, 'Три города на берегах одной реки. И у каждого своя ратуша.'],
+ [1, 258, 319, 'island', 'Кнайпхоф занимал целый остров.', 2.45, 'Посмотрите за реку. Видите шпиль собора?'],
+ [2, 357, 386, 'bridge', 'А вот и Кузнечный мост.', 1.94, 'Пока вагон пересекает реку, предлагаю вам одну задачу.'],
+ [2, 411, 460, 'riddle', 'А можно ли пройти по всем семи мостам города так, чтобы ни на один не ступить дважды?'],
+ [2, 509, 555, 'challenge', 'Если захотите попробовать, откройте карту.', 3.12, 'Там есть игра «Семь мостов».'],
+ [3, 595, 622, 'park', 'А вы узнали остров Канта?', 2.14, 'Там, где сегодня шумят деревья, когда-то стояли дома.'],
+ [3, 632, 677, 'close', 'Как близко друг к другу.', 2.15, 'Кажется, можно протянуть руку и коснуться соседнего окна.'],
+ [3, 691, 735, 'organ', 'У северной стены собора похоронен Иммануил Кант.', 3.92, 'Когда в следующий раз пойдёте по парку, попробуйте представить эту улицу.'],
+ [3, 781, 817, 'honey', 'Впереди Медовый мост.', 1.85, 'Согласитесь, самое сладкое название в городе.'],
+ [4, 820, 842, 'wharf', 'По легенде, чтобы получить согласие на постройку моста, в ход пустили бочки с мёдом.'],
+ [4, 852, 881, 'home', 'Вот и соседний остров.', 1.85, 'На обратном пути послушаем город.'],
+ [4, 901, 924, 'wish', 'Пусть в новом году и вас кто-нибудь ждёт у окна.', 2.95, 'С праздником, Калининград!']
 ].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
 
-const asset = path => new URL('./guide/'+path, import.meta.url).href;
+const exchange = [
+ [0, 2675, 2716, 'boarding', 'Наш трамвай идёт к Бирже.', 1.99, 'Проходите, у окна как раз два свободных места.'],
+ [0, 2750, 2791, 'mittens', 'Посмотрите на окна.', 1.46, 'За одним из них сейчас, наверное, прячут подарки.'],
+ [0, 2840, 2892, 'aunt', 'А что бы вы купили близкому человеку в подарок?'],
+ [1, 2908, 2944, 'shops', 'Лавочный мост.', 1.3, 'Шестьсот лет он был деревянным.'],
+ [1, 2994, 3053, 'long', 'За мостом начинается Длинная улица.', 3.06, 'Она пересекала остров от одного моста до другого.'],
+ [2, 3111, 3143, 'gloves', 'Здесь можно было купить сорочку, воротничок, пару перчаток.'],
+ [2, 3144, 3190, 'choice', 'Я бы выбрала перчатки.', 1.59, 'Тёплые, с подкладкой.'],
+ [2, 3243, 3274, 'green', 'Вот и Зелёный мост.', 1.65, 'За ним, у самой воды, стоит Биржа.'],
+ [3, 3282, 3299, 'lions', 'У лестницы главного входа сидят два льва.', 3.11, 'У каждого свой щит.'],
+ [3, 3305, 3348, 'hall', 'В зале Биржи устраивали выставки и концерты.'],
+ [3, 3364, 3388, 'depart', 'Конечная.', 1.29, 'А можно остаться в вагоне? Так не хочется выходить.']
+].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
+const asset = path => new URL('./guide/'+path+(path.endsWith('.mp3')?'?duet28':''), import.meta.url).href;
 function addStyle(){
  if(document.getElementById('tramGuideStyles'))return;
  const el=document.createElement('link');
@@ -25,6 +40,7 @@ function addStyle(){
 }
 
 export function createGuide({msg,duck}){
+ let selected=0,cues=cathedral;
  let enabled=false, captions=true, paused=false, muted=false;
  let ctx, playing, pointer=0, lastStation, tripPaused=false;
  const caption=document.createElement('div');
@@ -97,7 +113,6 @@ export function createGuide({msg,duck}){
  async function narrate(cue){
 
   const item=playing={cue,subtitle:[cue.text,cue.second].filter(Boolean).join(' '),controller:new AbortController()};
-  if(cue.id==='challenge'){if(captions)readSilently(item);else release();return}
   if(!ctx)return fallback(item);
   item.timer=setTimeout(()=>item.controller.abort(),3800);
   try{
@@ -139,8 +154,11 @@ export function createGuide({msg,duck}){
   if(event.target.tagName==='DIALOG')syncPause()
  },true);
 
- function start(){
+ function start(line=0){
   if(enabled)return;
+  selected=line;
+  cues=selected===1?exchange:cathedral;
+  if(!cues.length)return;
   enabled=true;
   pointer=0;
   paused=tripPaused=false;
@@ -158,15 +176,15 @@ export function createGuide({msg,duck}){
  }
  function update({line,dir,stop:station,along,paused:hold}){
   if(!enabled)return;
-  if(line!==0 || dir!==1){
+  if(line!==selected || dir!==1){
    stop();
-   if(line===0 && station===5)msg('Ломзе · На обратном пути слушаем город');
+   if(line===selected && station===(selected?4:5))msg((selected?'Биржа':'Ломзе')+' · На обратном пути слушаем город');
    return
   }
   if(hold!==tripPaused){tripPaused=hold;syncPause()}
   if(paused)return;
   if(station!==lastStation){
-   if(playing && station!==5)release();
+   if(playing && station!==(selected?4:5))release();
    lastStation=station
   }
   if(playing){
@@ -238,7 +256,7 @@ function openHistory(){
    <p>Найдите шпиль на старой открытке. Вдоль берега тянется здание гимназии, из-за которого едва видна крыша собора. Сегодня между собором и водой растут деревья.</p>
    <p class="photoNote">Остров показан с разных сторон. Точная дата открытки неизвестна.</p>
    <details><summary>Источники и границы реконструкции</summary>
-    <p>Трамвай следует по авторскому маршруту через город начала XX века. Остановки, зимняя ночь и реплики рассказчика придуманы для прогулки. План улиц лежит в основе модели, облик отдельных домов приблизительный.</p>
+    <p>Трамвай следует по авторскому маршруту через город начала XX века. Остановки, зимняя ночь и реплики рассказчиков придуманы для прогулки. План улиц лежит в основе модели, облик отдельных домов приблизительный.</p>
     <p>В 1724 году Альтштадт, Лёбенихт и Кнайпхоф объединились. Кнайпхофская ратуша стала общей для трёх городов.</p>
     <ul>
      <li><a href="https://ru.wikipedia.org/wiki/Замковая_башня_(Кёнигсберг)#Хорал">Музыканты Замковой башни</a> · «Википедия»</li>
@@ -246,9 +264,12 @@ function openHistory(){
      <li><a href="https://kneiphof.ru/about/">Улицы, ратуша и рынки острова</a> · «Фотоархеология Кнайпхофа»</li>
      <li><a href="https://new.sobor-kaliningrad.ru/about/museum/">Могила Канта</a> · музей Кафедрального собора</li>
      <li><a href="https://visit-kaliningrad.ru/entertainment/sights/bridges/medovyj-most/">Медовый мост</a> · Туристический центр</li>
+     <li><a href="https://kneiphof.ru/green-bridge-view-from-the-langgasse/">Магазины Длинной улицы</a> · «Фотоархеология Кнайпхофа»</li>
+     <li><a href="https://kneiphof.ru/langgasse-view-of-the-green-gate/">Лавочный мост</a> · «Фотоархеология Кнайпхофа»</li>
+     <li><a href="https://visit-kaliningrad.ru/entertainment/sights/gorodskie-zdaniya/zdanie-kenigsbergskoy-birzhi/">Львы и концерты в здании Биржи</a> · Туристический центр</li>
     </ul>
     <p>Изображения с Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:ID003746_B178_KneiphoefGymnasDom.jpg">Открытка B178</a> из собрания Landsmannschaft Ostpreußen e. V. находится в общественном достоянии. <a href="https://commons.wikimedia.org/wiki/File:Kant_island_in_Kaliningrad_-_2024-06-12.jpg">Фотография Александра Сигачёва</a> уменьшена для показа на сайте, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
-    <p>Рассказ озвучен синтетическим голосом Viktor Menelaos, <a href="https://huggingface.co/coqui/XTTS-v2">XTTS v2</a>.</p>
+    <p>Два синтетических голоса. Для озвучивания использована модель <a href="https://huggingface.co/Misha24-10/F5-TTS_RUSSIAN">F5-TTS Russian v2</a> (Misha24-10, CC BY-NC 4.0).</p>
    </details></div>`;
   for(const a of dialog.querySelectorAll('a')){a.target='_blank';a.rel='noopener noreferrer'}
   const views=dialog.querySelectorAll('.guideViews button'),original=dialog.querySelector('.guideOriginal');

@@ -55,6 +55,14 @@ function nearest(rows,x,z,radius,max){
  result.sort((a,b)=>a.d-b.d);result.length=Math.min(result.length,max);return result
 }
 export function streetLife(scene,train,data){
+ // Optional close-ups. The city (including the original windows) can finish
+ // its first frame without waiting on the atlas, on either rendering backend.
+ const opts=new URLSearchParams(location.search);
+ let enabled=opts.get('extras')!=='0'&&opts.get('shops')!=='0',started=false,windows;
+ function fallback(err){
+  enabled=false;windows?.dispose();windows=null;
+  console.warn('Витрины в базовом режиме',err)
+ }
  const ice=new T.Mesh(new T.PlaneGeometry(1.19,.97),new T.MeshBasicMaterial({map:frost(),transparent:true,depthWrite:false,opacity:.81}));
  ice.position.set(3.592,2.025,0);ice.rotation.y=-PI/2;ice.renderOrder=10;train.add(ice);
  const halo=radial([[0,1],[.5,.4],[.82,.07],[1,0]]);
@@ -76,6 +84,15 @@ export function streetLife(scene,train,data){
    chimneys=nearest(data.smoke,x,z,174,profile.smoke);
    shops=nearest(data.shops,x,z,92,profile.shops);
    rooms=nearest(data.rooms,x,z,70,profile.rooms)
+  }
+  if(enabled){
+   if(!started&&shops.length&&camera.position.y<40){
+    started=true;
+    import('./premiere/shopWindows.js')
+     .then(m=>m.makeWindows(scene,opts.get('residents')!=='0',train))
+     .then(update=>{windows=update}).catch(fallback)
+   }
+   if(windows)try{windows(camera,state,t,weather,hour,profile,shops)}catch(err){fallback(err)}
   }
   for(const layer of layers)layer.count=0;
   if(winter){

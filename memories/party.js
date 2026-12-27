@@ -37,7 +37,7 @@ export function celebration(api){
  }
  d.querySelector('.kl-close').onclick=()=>d.close();
  quiet.onchange=()=>flashes(!quiet.checked);
- spire.onclick=()=>{document.getElementById('castle').click();spire.hidden=true};
+ spire.onclick=()=>{api.enter?.();document.getElementById('castle').click();spire.hidden=true};
  function stop(){
   start=null;
   const {time,weather,festive}=api.getSky();

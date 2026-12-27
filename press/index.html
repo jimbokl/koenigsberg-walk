@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12272d">
+  <title>Для прессы · Последний трамвай уходящего года · Кёнигсберг</title>
+  <meta name="description" content="Материалы для редакций о зимней 3D-прогулке по Кёнигсбергу начала XX века. Тексты, кадры, видео, источники и связь с автором.">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Последний трамвай уходящего года · Для прессы">
+  <meta property="og:description" content="Зимний Кёнигсберг на kenigsberg.live. Материалы для публикаций о проекте.">
+  <meta property="og:image" content="https://kenigsberg.live/media/last-tram.jpg">
+  <meta property="og:image:alt" content="Трамвай на заснеженной площади в праздничном Кёнигсберге">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../media/intro.jpg?winter" as="image">
+  <link rel="stylesheet" href="press.css">
+  <script defer src="press.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  </svg>
+  <a class="skip" href="#texts">К материалам</a>
+  <header class="cover">
+    <div class="wrap">
+      <div class="masthead">
+        <a class="brand" href="../"><img src="../icon.svg" width="36" height="40" alt="">Кёнигсберг</a>
+        <nav aria-label="Для прессы">
+          <a href="#texts">Тексты</a>
+          <a href="#photos">Фоторепортаж</a>
+          <a href="#video">Видео</a>
+          <a href="#rights">Права</a>
+        </nav>
+        <a class="contact" href="../feedback/"><svg aria-hidden="true"><use href="#i-mail"/></svg>Написать автору</a>
+      </div>
+      <div class="intro">
+        <p class="kicker"><span class="ornament" aria-hidden="true"></span>Материалы для прессы</p>
+        <h1>Последний трамвай<br><em>уходящего года</em></h1>
+        <p class="lead">Бесплатная 3D-прогулка по Кёнигсбергу начала XX&nbsp;века. От Королевского замка до острова Канта на трамвае №&nbsp;27.</p>
+        <div class="actions">
+          <a id="text-pack" class="button gold" href="#texts"><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать тексты<span class="format" hidden>ZIP</span></a>
+          <a class="link bright" href="klops.pdf" download>Презентация · PDF<svg aria-hidden="true"><use href="#i-down"/></svg></a>
+          <a class="link bright" href="../">Открыть прогулку<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <p class="status" id="pack-message" role="status"></p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap editorial">
+      <section id="texts" aria-labelledby="texts-title">
+        <div class="heading">
+          <h2 id="texts-title">Тексты для публикации</h2>
+          <button type="button" class="link print" id="print" hidden><svg aria-hidden="true"><use href="#i-print"/></svg><span>Печать</span></button>
+        </div>
+        <div class="switch" id="documents" role="group" aria-label="Выбрать текст">
+          <a href="text/short.txt" data-kind="short" aria-current="true">Анонс</a>
+          <a href="text/medium.txt" data-kind="medium">Заметка</a>
+          <a href="text/full.txt" data-kind="full">Статья</a>
+          <a href="text/facts.txt" data-kind="facts">Факты</a>
+        </div>
+        <div id="copy-body" class="copy-body" aria-label="Текст для публикации">
+          <p>На kenigsberg.live можно бесплатно проехать на трамвае № 27 от Королевского замка до Кафедрального собора и выйти на прогулку по острову Канта. «Последний трамвай уходящего года» — новогодняя 3D-прогулка по Кёнигсбергу начала XX века. Город воссоздан по старым планам и фотографиям, часть деталей придумана. Проект открывается прямо в браузере.</p>
+          <p><a href="https://kenigsberg.live/">https://kenigsberg.live/</a></p>
+        </div>
+        <div class="actions tools">
+          <button type="button" id="copy" class="button" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg>Скопировать</button>
+          <a class="link" id="download" href="text/short.txt" download><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать TXT</a>
+          <span id="count" aria-live="polite"></span>
+        </div>
+        <p role="status" class="status" id="copy-message"></p>
+      </section>
+
+      <aside class="letter" aria-labelledby="letter-title">
+        <svg class="stamp" aria-hidden="true" viewBox="0 0 140 104">
+          <g transform="rotate(9 94 52)" stroke-linejoin="round">
+            <path fill="currentColor" d="M57 7h74v90H57z"/>
+            <path stroke="currentColor" stroke-width="5" stroke-dasharray="3 4" d="M57 7h74v90H57z"/>
+            <g stroke="#fff4d8" stroke-width="1.3">
+              <path d="M61 11h66v82H61zM64 14h60v61H64zM74 75l9-10m31 10-9-10M66 21h56m-28 0-9 7 9 8 9-8zM73 40h42l-4-4H77zM76 40v23q0 7 18 7t18-7V40M76 55h36M80 43h8v9h-8zm10 0h8v9h-8zm10 0h8v9h-8zM80 59h9m10 0h9M80 62h8m12 0h8m-31 4h34"/>
+              <circle cx="94" cy="61" r="3" fill="#fff4d8"/>
+              <path d="M68 84h15m22 0h15M87 79h6v4l-6 6h6m3-10h6l-5 10" stroke-width="1.8"/>
+            </g>
+          </g>
+          <g stroke="#5d4739" stroke-width="1.4" opacity=".72" transform="rotate(-8 44 60)">
+            <circle cx="40" cy="60" r="30"/><circle cx="40" cy="60" r="26"/>
+            <path d="M15 52h50M15 68h50M40 38v10m-5-5h10M37 78h6m-3-3v6M20 55h7v3l-7 6h7m4-9h7v9h-7zM42 55h7v3l-7 6h7m4-9h7l-6 9"/>
+            <path d="M67 47q8 6 16 0t16 0 16 0m-46 6q7 6 14 0t16 0 16 0m-45 6q6 6 13 0t16 0 16 0"/>
+          </g>
+        </svg>
+        <h2 class="kicker" id="letter-title">Письмо редакции</h2>
+        <p class="hello">Здравствуйте!</p>
+        <p>К Новому году я приглашаю ваших читателей прокатиться по старому Кёнигсбергу. Предлагаю сесть в вагон №&nbsp;27 у замка, а у собора выйти и пройти пешком там, где сегодня на острове Канта растут деревья.</p>
+        <p>Если готовите сюжет и хотите узнать, как устроен город, <a href="../feedback/">напишите мне</a>.</p>
+        <a class="link" href="text/letter.txt" download><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать письмо</a>
+      </aside>
+    </div>
+
+    <section class="wrap gallery" id="photos" aria-labelledby="photos-title">
+      <div class="heading">
+        <h2 id="photos-title">Фоторепортаж</h2>
+        <div class="actions">
+          <a class="link" href="text/captions.txt" download><svg aria-hidden="true"><use href="#i-down"/></svg>Подписи TXT</a>
+          <button class="button" type="button" id="photo-pack" hidden><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать 3D-кадры<span class="format">ZIP</span></button>
+        </div>
+      </div>
+      <p class="note">Кадры художественной реконструкции. Для сравнения «Тогда и сейчас» действуют <a href="#rights">отдельные условия</a>.<span id="pack-note" hidden> Сравнение скачивается отдельно.</span></p>
+      <p id="photo-message" role="status" class="status"></p>
+      <div id="stills" class="stills"></div>
+      <p class="availability" id="photo-status">Кадры можно запросить <a href="../feedback/">у автора</a>.</p>
+    </section>
+
+    <section id="video" class="cinema" aria-labelledby="video-title">
+      <div class="wrap screen">
+        <div>
+          <h2 id="video-title">Видео для сюжета</h2>
+          <p>Для эфира выбирайте видеоряд без звука и интерфейса. Перед публикацией со звуком <a href="../feedback/">уточните права на музыку</a>.</p>
+        </div>
+        <div>
+          <div id="clips"></div>
+          <p class="availability" id="video-status">Видео можно запросить <a href="../feedback/">у автора</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap terms" id="rights" aria-labelledby="rights-title">
+      <div>
+        <h2 id="rights-title">Условия публикации</h2>
+        <p>Редакции могут бесплатно использовать собственные тексты, 3D-кадры и видеоряд проекта в материалах о прогулке. Укажите <a href="https://kenigsberg.live/">kenigsberg.live</a> и обозначьте реконструкцию как художественную.</p>
+        <p>Разрешение не распространяется на сторонние изображения, музыку и голос. Для открытки и современного фото в кадре №&nbsp;09 проверьте <a href="text/credits.txt">оба источника</a>. План 1905 года в обработке Furfur, производная картография и геометрия кварталов — <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+        <div class="actions">
+          <a href="text/usage-rights.txt" download class="link"><svg aria-hidden="true"><use href="#i-down"/></svg>Условия TXT</a>
+          <a href="text/credits.txt" download class="link"><svg aria-hidden="true"><use href="#i-down"/></svg>Авторство и источники TXT</a>
+        </div>
+      </div>
+      <div class="byline">
+        <h3 class="kicker">Подпись к 3D-кадру</h3>
+        <p id="credit">«Последний трамвай уходящего года». Художественная реконструкция Кёнигсберга начала XX века, kenigsberg.live.</p>
+        <button id="copy-credit" class="link" type="button" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg>Скопировать подпись</button>
+        <p role="status" id="credit-message" class="status"></p>
+      </div>
+    </section>
+    <div class="print-only">
+      <p>Кадры, видео и условия публикации — https://kenigsberg.live/press/</p>
+      <p>Связь с автором — https://kenigsberg.live/#feedback</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../"><img src="../icon.svg" width="31" height="34" alt="">Кёнигсберг</a>
+      <a class="link bright" href="../feedback/"><svg aria-hidden="true"><use href="#i-mail"/></svg>Написать автору</a>
+      <a href="#top" class="link bright" aria-label="Наверх"><svg aria-hidden="true"><use href="#i-up"/></svg></a>
+    </div>
+  </footer>
+
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="view-head">
+      <p class="kicker" id="position"></p>
+      <button type="button" id="copy-caption" aria-label="Скопировать подпись к кадру" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg>Подпись</button>
+      <button type="button" id="close" aria-label="Закрыть" autofocus><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="stage"></div>
+    <div class="view-foot">
+      <div id="pager">
+        <button id="back" type="button" aria-label="Предыдущий кадр"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+        <button id="forward" type="button" aria-label="Следующий кадр"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+      <div aria-live="polite">
+        <h2 id="view-title"></h2>
+        <p id="view-caption"></p>
+        <p id="view-info"></p>
+        <p role="status" id="caption-message"></p>
+      </div>
+      <a class="button gold" id="save" download><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать</a>
+    </div>
+  </dialog>
+</body>
+</html>

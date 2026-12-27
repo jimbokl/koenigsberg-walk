@@ -1,6 +1,8 @@
 import {delta,timetable} from './rails.js';
 import {M} from './blocks.js';
+import {routeMap} from './premiere/route-map.js';
 import {citySound} from './citysound.js';
+import {bindShots} from './premiere/shots-ride.js';
 const ambience=citySound();
 const $=id=>document.getElementById(id);
 const {PI,sin,cos,hypot,atan2}=Math;
@@ -46,12 +48,19 @@ export function enableBell(){
  }
  ctx.resume().catch(()=>{});return ctx
 }
-function bell(horse){
+function bell(horse,pan){
  if(!ctx||$('air').paused||ctx.state!=='running')return;
+ const passing=pan!==undefined;
+ const stereo=passing&&ctx.createStereoPanner?.();
+ if(stereo){
+  stereo.pan.setValueAtTime(pan,ctx.currentTime);
+  stereo.pan.linearRampToValueAtTime(-pan*.5,ctx.currentTime+1.35);
+  stereo.connect(street)
+ }
  for(let beat of [0,.28])for(let [f,g] of [[841,.062],[1670,.026],[2357,.016],[4220,.003]]){
   const t=ctx.currentTime+beat,n=ctx.createOscillator(),v=ctx.createGain();
-  n.frequency.value=horse?1.32*f:f;n.connect(v);v.connect(street);
-  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.006);
+  n.frequency.value=horse?1.32*f:passing?.86*f:f;n.connect(v);v.connect(stereo||street);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(passing?.67*g:g,t+.006);
   v.gain.exponentialRampToValueAtTime(.0001,t+(horse?.51:1.55));
   n.start(t);n.stop(t+1.6)
  }
@@ -60,6 +69,31 @@ export function transportTours(w,s,actions){
  let route,path,stop,next,dir,along,wait,speed,pause,inside,turn,lastTitle,mode,dist=0;
  let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide,view=0,line=0;
  const {nav}=w;
+ const progress=$('rideProgress');
+ const showMap=routeMap(w,lines);
+ let marker=-1,previousDirection=0;
+ function routeStrip(){
+  progress.replaceChildren();marker=-1;previousDirection=0;
+  const start=route.stops[0][1],length=route.stops.at(-1)[1]-start;
+  for(const [name,d] of route.stops){
+   const dot=document.createElement('i');
+   dot.setAttribute('aria-hidden','true');
+   dot.style.left=((d-start)/length*100)+'%';dot.title=name;
+   progress.append(dot)
+  }
+ }
+ function advanceStrip(which){
+  const first=route.stops[0][1],last=route.stops.at(-1)[1];
+  const pct=Math.max(0,Math.min(1000,Math.round((along-first)*1000/(last-first))));
+  if(marker!==pct){progress.style.setProperty('--along',pct/10+'%');marker=pct}
+  if(which===lastTitle&&previousDirection===dir)return;
+  previousDirection=dir;
+  progress.classList.toggle('back',dir<0);
+  $('routes').textContent=(dir<0?'К замку':line?'К Бирже':'К собору')+'  ▾';
+  const position=(dir>0?which+1:route.stops.length-which)+' из '+route.stops.length;
+  progress.title=route.stops[which][0]+' · '+position+' · Показать маршрут';
+  progress.setAttribute('aria-label',progress.title)
+ }
  function pauseRide(p){
   pause=p;$('hold').textContent=p?'Ехать':'Пауза'
  }
@@ -77,7 +111,7 @@ export function transportTours(w,s,actions){
   stop=station;dir=stop===route.stops.length-1?-1:1;
   next=stop+dir;along=route.stops[stop][1];wait=2.2;speed=0;
   actions.setMode(kind);pauseRide(false);camera(fromCab);
-  $('routes').textContent=(k?'К Бирже':'К собору')+'  ▾';
+  routeStrip();
   lastTitle=null;w.nav.route=path.path.filter(p=>p.t>=route.stops[0][1]&&p.t<=route.stops.at(-1)[1]).map(p=>M(p.x,p.z));
   const tag=kind==='tram'?'tram':'horse';
   actions.slug(tag+(k?'-exchange':'')+(inside?'-cab':''));
@@ -187,6 +221,7 @@ export function transportTours(w,s,actions){
   if(!wait)returning=true;
   course(dt);
   const which=wait?stop:next;
+  advanceStrip(which);
   if(which!==lastTitle){
    $('station').textContent=route.stops[which][0];actions.label(route.stops[which][2]);lastTitle=which
   }
@@ -195,19 +230,29 @@ export function transportTours(w,s,actions){
  }
  function choose(){
   const list=$('lines');list.replaceChildren();
-  lines.forEach(({name,stops},k)=>{
+  lines.forEach(({name,stops,track},k)=>{
+   const geometry=w.tracks[track],start=geometry.station(stops[0][1]);
    const title=document.createElement('h3');title.textContent=name;list.append(title);
+   const tour=document.createElement('button');tour.type='button';tour.dataset.journey=k;
+   tour.textContent='С экскурсией';tour.title='От замка до '+(k?'Биржи':'Ломзе');
+   tour.setAttribute('aria-label','С экскурсией от замка до '+(k?'Биржи':'Ломзе'));
+   title.append(tour);
+   tour.onclick=()=>{$('itinerary').close();actions.excursion(k)};
    stops.forEach(([n,d],index)=>{
     const b=document.createElement('button');b.textContent=n;
-    const sub=document.createElement('span');sub.textContent=Math.round(d-stops[0][1])+' м';
+    const sub=document.createElement('span');sub.textContent=Math.round(geometry.station(d)-start)+' м';
     b.append(sub);
+    if($('welcome').hidden&&line===k&&index===(wait?stop:next)){
+     b.setAttribute('aria-current','step');sub.textContent=wait?'Здесь':'Далее'
+    }
     b.onclick=()=>{$('itinerary').close();board(k,index,mode,inside)};
     list.append(b)
    })
   });
-  $('itinerary').showModal()
+  $('itinerary').showModal();
+  showMap($('welcome').hidden?{line,along}:null)
  }
- $('routes').onclick=choose;
+ progress.onclick=$('routes').onclick=choose;
  $('cab').onclick=()=>{
   camera(!inside);
   actions.slug((mode==='tram'?'tram':'horse')+(route.track===11?'-exchange':'')+(inside?'-cab':''))
@@ -243,5 +288,5 @@ export function transportTours(w,s,actions){
   if(Number.isFinite(v.turn)){turn=Math.max(-PI,Math.min(PI,v.turn));snap=true;update(0)}
   return true
  }
- return {board,update,choose,snapshot,restore,shot,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}}
+ return bindShots({board,update,choose,snapshot,restore,shot,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
 }

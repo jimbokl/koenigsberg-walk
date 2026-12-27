@@ -1,9 +1,20 @@
 const $=id=>document.getElementById(id);
+// Prepare alongside the city. Offline or disabled, the original director
+// still runs; loading the film is not a prerequisite for boarding or guiding.
+const options=new URLSearchParams(location.search);
+const program=options.get('extras')==='0'||options.get('cinematicDirector')==='0'
+ ?null:import('./premiere/shots.js').catch(()=>null);
 export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  let active=false,auto=true,timer,lock,requesting=false,elapsed=0,shot=0,transition=0,switched=false,full=false;
  const shots=[0,1,0,5,0,1,4,0,1,5,0],beats=[38,54,49,32,63,42,30,53,56,36,47];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hud=$('hud'),curtain=$('curtain');
+ let film,pressed=false,cameraX,cameraZ,lastMask='0';
+ program?.then(module=>{
+  if(!module)return;
+  film=module.createShots(tours,state,curtain,options);
+  if(active&&auto)film?.start()
+ });
  async function awake(){
   if(!active||document.hidden||lock||requesting||!navigator.wakeLock)return;
   requesting=true;
@@ -23,22 +34,28 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   },4400)
  }
  function changeAuto(value){
+  if(active&&film){
+   if(value)film.start();
+   else if(auto)film.manual()
+  }
   auto=value;
   $('autoViews').setAttribute('aria-pressed',String(value));
   $('autoViews').title=value?'Оставить текущую камеру':'Чередовать камеры';
   $('autoViews').lastChild.textContent=value?'Авто':'Вручную';
-  elapsed=0;transition=0;reveal()
+  lastMask='0';elapsed=0;transition=0;reveal()
  }
  function end(exitFull=true){
   if(!active)return;
-  active=false;clearTimeout(timer);transition=0;
+  // move() may already have positioned the next walk or aerial view.
+  const reset=state.x===cameraX&&state.z===cameraZ&&(film?.composed()||tours.snapshot().view>1);
+  active=false;clearTimeout(timer);transition=0;pressed=false;film?.clear();
   hud.classList.remove('sleep','clean');document.body.classList.remove('sleeping','cinema');
   curtain.style.opacity=0;
   if(lock){lock.release().catch(()=>{});lock=null}
   $('night').setAttribute('aria-pressed','false');
   $('night').lastChild.textContent='Ночной рейс';
   if(exitFull&&full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  if(state.mode==='tram'&&tours.snapshot().view>1)tours.shot(0);
+  if(state.mode==='tram'&&reset)tours.shot(tours.snapshot().view===1?1:0);
   full=false
  }
  function start(){
@@ -59,6 +76,18 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   if(!active)return;
   const r=tours.snapshot();
   if(state.mode!=='tram'){end();return}
+  // The trip resets the curtain on pause. Keep the actual film frame,
+  // including a partial dissolve or the masked instant of a turnaround.
+  if(auto&&r.paused)curtain.style.opacity=lastMask;
+  // The maximum application step is 80 ms. Cover the whole flip frame
+  // even when a slow device steps past the exact midpoint of a dwell.
+  if(r.wait>0&&Math.abs(r.wait-2.5)<.09&&+curtain.style.opacity>0)curtain.style.opacity='1';
+  if(film){
+   film.update(dt,r,auto,pressed);lastMask=curtain.style.opacity;
+   cameraX=state.x;cameraZ=state.z;return
+  }
+  lastMask=curtain.style.opacity;
+  cameraX=state.x;cameraZ=state.z;
   if(!auto||r.paused)return;
   if(r.wait>0){transition=0;return}
   elapsed+=dt;
@@ -66,11 +95,12 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   if(!transition){transition=.001;switched=false}
   transition+=dt;
   if(!switched&&transition>=.58){
+   if(pressed){transition=elapsed=0;return}
    shot=(shot+1)%shots.length;tours.shot(shots[shot]);
    switched=true;elapsed=0
   }
-  const fade=Math.min(1,Math.max(0,1.15-Math.abs(transition-.58)*1.96));
-  curtain.style.opacity=String(fade*fade*(3-2*fade));
+  const fade=Math.min(1,Math.max(0,1.17-Math.abs(transition-.58)*1.96));
+  lastMask=curtain.style.opacity=String(fade*fade*(3-2*fade));
   if(transition>=1.18)transition=0
  }
  function circuit(){
@@ -80,10 +110,22 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   return true
  }
  for(const evt of ['pointermove','pointerdown','keydown','focusin','click'])addEventListener(evt,reveal,{capture:true,passive:true});
- for(const id of ['cab','routes'])$(id).addEventListener('click',()=>{if(active)changeAuto(false)});
+ addEventListener('pointerdown',e=>{if(active&&e.isPrimary&&e.target.id==='city')pressed=true},true);
+ for(const evt of ['pointerup','pointercancel'])addEventListener(evt,e=>{if(e.isPrimary)pressed=false},true);
+ // Clicking the canvas blurs the focused HUD button after pointerdown.
+ addEventListener('blur',()=>{pressed=false});
+ for(const id of ['cab','routes','rideProgress'])$(id)?.addEventListener('click',()=>{
+  if(!active)return;
+  if(id==='cab')film?.clear();
+  changeAuto(false)
+ });
+ $('skip').addEventListener('click',()=>{if(active)film?.clear()});
+ // A followed link owns its camera. Internal route slugs use replaceState.
+ addEventListener('hashchange',()=>{if(active)end()});
+ reduced.addEventListener('change',()=>{if(active&&reduced.matches)changeAuto(false)});
  document.addEventListener('fullscreenchange',()=>{if(active&&full&&!document.fullscreenElement)end(false)});
  document.addEventListener('visibilitychange',awake);
  $('autoViews').onclick=()=>changeAuto(!auto);
  $('night').onclick=start;
- return {start,end,update,circuit,reveal,active:()=>active,manual:()=>active&&changeAuto(false)}
+ return {start,end,update,circuit,reveal,active:()=>active,manual:()=>active&&auto&&changeAuto(false)}
 }

@@ -1,6 +1,11 @@
 import * as T from 'three';
 import {midnight} from './memories/clock.js';
 const {sin,cos,PI}=Math;
+// Load alongside the original assets. A missing optional module must not
+// hold up the first frame or disable the original precipitation.
+const winterFallback=err=>console.warn('Базовый снег',err);
+const extra=typeof document==='undefined'||new URLSearchParams(location.search).get('snow')==='0'?null:
+ import('./premiere/snow.js').catch(winterFallback);
 let seed=101;
 export const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 export function canvasMap(w,h,paint,repeat=false){
@@ -104,9 +109,15 @@ export function winterSurfaces(land,roof,tex,island,processed,dome,tram){
  });
  const carriage=new Map();
  tram.traverse(o=>{if(o.isMesh)carriage.set(o.material.name,o.material)});
- let white;
+ const scene=dome.parent,lake=scene?.children.find(o=>o.material===land.water);
+ let white,details,lastHour;
+ extra?.then(mod=>{
+  details=mod?.winterDetails(scene,lake,tex.paving,island,carriage.get('Roof'),canvasMap);
+  if(white!==undefined)details?.(lastHour,white)
+ }).catch(winterFallback);
  return (hour,air)=>{
   const frozen=air===3,blue=frozen&&hour===2;
+  lastHour=hour;details?.(hour,frozen);
   if(frozen!==white){
    white=frozen;
    for(const {m,tint,map,original,vc} of maps){
@@ -147,9 +158,12 @@ export function flurries(scene,small){
  flakes.frustumCulled=false;flakes.instanceMatrix.setUsage(T.DynamicDrawUsage);flakes.renderOrder=5;scene.add(flakes);
  const drops=Array.from({length:count},()=>[noise()*w,noise()*h,noise()*w,.024+noise()**2*.087,noise()*6]);
  const wrap=(v,l)=>v-l*Math.floor(v/l+.5),m=new T.Matrix4(),v=new T.Vector3(),s=new T.Vector3();
- return (camera,t,air,amount)=>{
-  flakes.visible=air>=2;if(!flakes.visible)return;
+ let falling;
+ extra?.then(mod=>{falling=mod?.fallingSnow(scene,small,drops,canvasMap)}).catch(winterFallback);
+ return (camera,t,air,amount,state)=>{
   const snow=air===3,p=camera.position,boost=snow&&midnight.snow?1.2:1;
+  const custom=falling?.(camera,t,snow?amount:0,boost,state);
+  flakes.visible=air>=2&&!custom;if(!flakes.visible)return;
   flakes.count=Math.min(count,Math.round(amount*boost));
   for(let i=0;i<flakes.count;i++){
    let [x,y,z,r,f]=drops[i];

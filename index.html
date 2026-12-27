@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<script>if(location.hash==='#feedback')location.replace('feedback/')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#182523">
 <title>Кёнигсберг · Прогулки по городу</title>
@@ -17,41 +18,72 @@
 <meta property="og:image:height" content="630">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?gables27">
+<link rel="stylesheet" href="style.css?tram28">
+<link rel="stylesheet" href="premiere/desk.css?tram28">
 <link rel="preload" href="media/intro.jpg?winter" as="image">
 <script type="importmap">
 {
   "imports": {
     "three": "./lib/three.module.min.js",
-    "./atlas.js": "./atlas.js?stadt27",
-    "./blocks.js": "./blocks.js?gables27",
-    "./bridges.js": "./bridges.js?stadt27",
-    "./cab.js": "./cab.js?stadt27",
-    "./citysound.js": "./citysound.js?stadt27",
-    "./concert.js": "./concert.js?stadt27",
-    "./director.js": "./director.js?stadt27",
-    "./engine.js": "./engine.js?gables27",
-    "./facades.js": "./facades.js?gables27",
-    "./townhouses.js": "./townhouses.js?gables27",
-    "./festival.js": "./festival.js?stadt27",
-    "./flight.js": "./flight.js?stadt27",
-    "./guide.js": "./guide.js?stadt27",
-    "./icons.js": "./icons.js?stadt27",
-    "./island/model.js": "./island/model.js?gables27",
-    "./island/textures.js": "./island/textures.js?gables27",
-    "./life.js": "./life.js?stadt27",
-    "./memories/card.js": "./memories/card.js?stadt27",
-    "./memories/clock.js": "./memories/clock.js?stadt27",
-    "./memories/party.js": "./memories/party.js?stadt27",
-    "./memories.js": "./memories.js?stadt27",
-    "./motor.js": "./motor.js?stadt27",
-    "./plan.js": "./plan.js?stadt27",
-    "./quality.js": "./quality.js?stadt27",
-    "./rails.js": "./rails.js?stadt27",
-    "./rides.js": "./rides.js?stadt27",
-    "./street.js": "./street.js?stadt27",
-    "./terrain.js": "./terrain.js?stadt27",
-    "./winter.js": "./winter.js?gables27"
+    "./atlas.js": "./atlas.js?tram28",
+    "./blocks.js": "./blocks.js?tram28",
+    "./bridges.js": "./bridges.js?tram28",
+    "./cab.js": "./cab.js?tram28",
+    "./citysound.js": "./citysound.js?tram28",
+    "./concert.js": "./concert.js?tram28",
+    "./director.js": "./director.js?tram28",
+    "./engine.js": "./engine.js?tram28",
+    "./facades.js": "./facades.js?tram28",
+    "./townhouses.js": "./townhouses.js?tram28",
+    "./festival.js": "./festival.js?tram28",
+    "./flight.js": "./flight.js?tram28",
+    "./guide.js": "./guide.js?tram28",
+    "./icons.js": "./icons.js?tram28",
+    "./island/model.js": "./island/model.js?tram28",
+    "./island/textures.js": "./island/textures.js?tram28",
+    "./life.js": "./life.js?tram28",
+    "./memories/card.js": "./memories/card.js?tram28",
+    "./memories/clock.js": "./memories/clock.js?tram28",
+    "./memories/party.js": "./memories/party.js?tram28",
+    "./memories.js": "./memories.js?tram28",
+    "./motor.js": "./motor.js?tram28",
+    "./plan.js": "./plan.js?tram28",
+    "./quality.js": "./quality.js?tram28",
+    "./rails.js": "./rails.js?tram28",
+    "./rides.js": "./rides.js?tram28",
+    "./street.js": "./street.js?tram28",
+    "./terrain.js": "./terrain.js?tram28",
+    "./winter.js": "./winter.js?tram28",
+    "./premiere/dawn/light.js": "./premiere/dawn/light.js?tram28",
+    "./premiere/dawn/street.js": "./premiere/dawn/street.js?tram28",
+    "./premiere/dawn.js": "./premiere/dawn.js?tram28",
+    "./premiere/era/island.js": "./premiere/era/island.js?tram28",
+    "./premiere/era/overlay.js": "./premiere/era/overlay.js?tram28",
+    "./premiere/era/parcels.js": "./premiere/era/parcels.js?tram28",
+    "./premiere/era/park.js": "./premiere/era/park.js?tram28",
+    "./premiere/era.js": "./premiere/era.js?tram28",
+    "./premiere/glass/pane.js": "./premiere/glass/pane.js?tram28",
+    "./premiere/glass/post.js": "./premiere/glass/post.js?tram28",
+    "./premiere/glass/window.js": "./premiere/glass/window.js?tram28",
+    "./premiere/glass.js": "./premiere/glass.js?tram28",
+    "./premiere/route-map.js": "./premiere/route-map.js?tram28",
+    "./premiere/shopArt.js": "./premiere/shopArt.js?tram28",
+    "./premiere/shopFlight.js": "./premiere/shopFlight.js?tram28",
+    "./premiere/shopPeople.js": "./premiere/shopPeople.js?tram28",
+    "./premiere/shopWindows.js": "./premiere/shopWindows.js?tram28",
+    "./premiere/shots-ride.js": "./premiere/shots-ride.js?tram28",
+    "./premiere/shots-set.js": "./premiere/shots-set.js?tram28",
+    "./premiere/shots.js": "./premiere/shots.js?tram28",
+    "./premiere/snow.js": "./premiere/snow.js?tram28",
+    "./premiere/snowAir.js": "./premiere/snowAir.js?tram28",
+    "./premiere/snowIce.js": "./premiere/snowIce.js?tram28",
+    "./premiere/snowSurface.js": "./premiere/snowSurface.js?tram28",
+    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?tram28",
+    "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?tram28",
+    "./premiere/ticket/print.js": "./premiere/ticket/print.js?tram28",
+    "./premiere/ticket/qr.js": "./premiere/ticket/qr.js?tram28",
+    "./premiere/ticket/ride.js": "./premiere/ticket/ride.js?tram28",
+    "./premiere/ticket.js": "./premiere/ticket.js?tram28"
   }
 }
 </script>
@@ -80,6 +112,7 @@
  </header>
  <aside class="glass" id="extras">
   <button id="postcard" aria-label="Создать открытку" title="Создать открытку"><i data-i="mail"></i></button>
+  <button id="moreTrips" aria-label="Зимние прогулки и подарки" aria-haspopup="dialog" title="Прогулки, билеты и подарки"><i data-i="more"></i></button>
   <button id="event" aria-label="Новогодняя полночь" title="Новогодняя полночь"><i data-i="star"></i></button>
  </aside>
  <section class="location">
@@ -94,6 +127,7 @@
  <section id="ride" class="location" hidden>
   <div class="tripHeader"><button id="routes" class="glass">Маршрут</button><small id="remaining"></small><button class="glass" id="autoViews" aria-pressed="true">Авто</button><button class="glass" id="listen" title="Экскурсия от замка" aria-label="Экскурсия от замка"><i data-i="phones"></i></button></div>
   <h1 id="station"></h1>
+  <button id="rideProgress" aria-label="Открыть схему маршрута" aria-haspopup="dialog"></button>
   <div class="tripButtons glass">
    <button id="cab">Из кабины</button><b></b>
    <button id="hold">Пауза</button>
@@ -119,7 +153,7 @@
  <div id="stick" aria-label="Джойстик движения"><div></div></div>
  <output id="message" aria-live="polite"></output>
  <section class="glass" id="concert" aria-label="Плейлист" hidden>
-  <div class="heading"><small>Рождество в городе</small><button id="closeMusic" aria-label="Закрыть плейлист"><i data-i="x"></i></button></div>
+  <div class="heading"><small>Рождество в городе · 45 мин</small><button id="closeMusic" aria-label="Закрыть плейлист"><i data-i="x"></i></button></div>
   <h2 id="nowPlaying"></h2>
   <div class="timeline"><input id="pieceSeek" type="range" min="0" max="151" value="0" step=".1" aria-label="Позиция в пьесе"><time id="pieceTime">0:00 / 2:31</time></div>
   <div id="playback">
@@ -149,10 +183,19 @@
   </div>
  </div>
 </dialog>
-<dialog id="itinerary" class="paper">
- <div class="heading"><h2>Выберите посадку</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
- <p>Два экскурсионных маршрута по путям на плане 1905 года. Названия остановок и интервалы условные.</p>
- <div id="lines"></div>
+<dialog id="itinerary" class="paper" aria-labelledby="linesTitle">
+ <div class="heading"><h2 id="linesTitle">Где садимся?</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <p>Пути нанесены по плану 1905 года. Названия остановок и интервалы движения условные.</p>
+ <div class="lineChoice">
+  <section class="lineSheet">
+   <button id="unfold" aria-expanded="false" aria-controls="railSheet"><i data-i="map"></i>Обе линии на плане</button>
+   <div id="railSheet">
+    <canvas width="1128" height="1128" id="lineMap" role="img" aria-label="Две линии от замка. К собору и на Ломзе через Кузнечный мост, к Бирже через Лавочный мост. Список остановок рядом."></canvas>
+    <p id="stopHint">Нажмите на остановку, чтобы сесть в вагон</p>
+   </div>
+  </section>
+  <div id="lines"></div>
+ </div>
 </dialog>
 <dialog id="puzzle" class="paper">
  <div class="heading"><h2>Семь мостов</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
@@ -172,8 +215,9 @@
  <div class="heading"><h2>Как гулять</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
  <p>Потяните за панораму, чтобы осмотреться. Дважды нажмите на улицу, чтобы переместиться туда. На телефоне двигайтесь джойстиком слева.</p>
  <div id="settings"><label for="quality">Качество графики</label><select id="quality"><option value="auto">Автоматически</option><option value="low">Экономное</option><option value="medium">Среднее</option><option value="high">Высокое</option></select></div>
+ <p>Нажмите на схему под названием остановки, чтобы выбрать место посадки. Кнопка «С экскурсией» запускает рассказ с начала выбранной линии.</p>
  <p>«Ночной рейс» чередует две линии и камеры. Через несколько секунд кнопки исчезнут. Коснитесь экрана или пошевелите мышью, чтобы их вернуть. Нажмите «Завершить рейс» для обычной поездки.</p>
- <p>Нота открывает плейлист, экскурсию и старые фотографии. Конверт сохранит открытку, звезда повторит новогоднюю полночь. Рождественские пьесы и голос рассказчика созданы с помощью ИИ специально для прогулки.</p>
+ <p>Нота открывает плейлист, экскурсию и старые фотографии. Конверт сохранит открытку, звезда повторит новогоднюю полночь. Рождественские пьесы и голоса рассказчиков созданы с помощью ИИ специально для прогулки.</p>
  <button class="ink" id="filmButton"><i data-i="play"></i>Смотреть видеопрогулку</button>
  <dl>
  <dt>Движение</dt><dd>W A S D &nbsp; / &nbsp; стрелки</dd>
@@ -188,6 +232,7 @@
  <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
+ <p><a href="feedback/" target="_blank" rel="noopener noreferrer">Написать разработчику</a> · <a href="press/" target="_blank" rel="noopener">Для прессы</a></p>
  <p><a id="lettering" href="#type">Шрифты города</a> · <button id="photoPair">Остров тогда и сейчас</button></p>
  <details><summary>О реконструкции и источниках</summary>
  <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
@@ -207,21 +252,39 @@
  <a class="ink" href="media/Koenigsberg-Kaliningrad.zip?gables27" download>Скачать шрифты</a>
  <p class="licenses">Основы гарнитур — Serge и Golos Text. <a href="media/OFL-Koenigsberg.txt">Koenigsberg</a> и <a href="media/OFL-Kaliningrad.txt">Kaliningrad</a> доступны по SIL OFL 1.1.</p>
 </dialog>
+<dialog id="winterDesk" aria-labelledby="deskTitle">
+ <div class="deskBanner">
+  <small>Кёнигсберг &nbsp; / &nbsp; Зимний маршрут</small>
+  <h2 id="deskTitle">Билет <em>в прошлое</em></h2>
+  <button class="deskClose" aria-label="Закрыть"><i data-i="x"></i></button>
+ </div>
+ <div class="deskList">
+  <button data-trip="era"><i data-i="cathedral"></i><span>Вернуть город<small>Парк на острове Канта и улицы Кнайпхофа</small></span><i data-i="arrow"></i></button>
+  <button data-trip="glass"><i data-i="glassHeart"></i><span>Место у окна<small>Нарисовать на стекле и отправить другу</small></span><i data-i="arrow"></i></button>
+  <button data-trip="ticket"><i data-i="stub"></i><span>Именной билет<small>Ехать вдвоём с разных устройств</small></span><i data-i="arrow"></i></button>
+  <button data-trip="dawn"><i data-i="dawn"></i><span>Первый трамвай года<small>Встретить рассвет первого января</small></span><i data-i="arrow"></i></button>
+  <a href="press/winter-set.pdf" target="_blank" rel="noopener"><i data-i="fir"></i><span>Зимний набор для печати<small>Билеты и открытки · 12 листов A4</small></span><i data-i="arrow"></i></a>
+ </div>
+ <div class="deskFoot"><a href="feedback/" target="_blank" rel="noopener noreferrer">Написать разработчику</a><a href="press/" target="_blank" rel="noopener">Для прессы</a></div>
+</dialog>
 <dialog id="film" aria-label="Видеопрогулка"><button class="close glass" aria-label="Закрыть видео"><i data-i="x"></i></button><video controls loop preload="none" playsinline poster="media/intro.jpg?winter" src="media/evening.mp4"></video></dialog>
 <section id="welcome" hidden aria-labelledby="welcomeTitle">
  <div>
   <small><img src="icon.svg" alt="">Кёнигсберг · начало XX века</small>
   <h1 id="welcomeTitle">Последний трамвай<br><em>уходящего года</em></h1>
   <p>От Королевского замка через заснеженный город<br> к огням Кафедрального собора.</p>
+  <button id="boarding" aria-haspopup="dialog" aria-label="Вагон номер 27. Выбрать линию и остановку">
+   <strong><i data-i="tram"></i>27</strong><span>Замок</span><i class="railDot"></i><span>Собор</span><i class="railDot"></i><span>Ломзе</span><i data-i="arrow"></i>
+  </button>
   <div class="departures">
    <button class="gold" id="firstTrip"><i data-i="phones"></i>Поехать с экскурсией</button>
    <button class="glass" id="lastTrip"><i data-i="moon"></i>Ночной рейс с музыкой</button>
    <button id="freeWalk">Гулять самостоятельно<i data-i="arrow"></i></button>
   </div>
  </div>
- <div id="welcomeLinks"><button id="thenNow">Тогда и сейчас</button><button id="preview"><i data-i="play"></i>Видеопрогулка</button></div>
+ <div id="welcomeLinks"><button id="winterTrips" aria-haspopup="dialog"><i data-i="stub"></i>Ещё</button><button id="thenNow">Тогда и сейчас</button><button id="preview"><i data-i="play"></i>Видеопрогулка</button></div>
 </section>
-<div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="media/evening.mp4" id="watch">Смотреть видеопрогулку</a><br><br><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
+<div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="media/evening.mp4" id="watch">Смотреть видеопрогулку</a> · <a href="feedback/">Написать разработчику</a><br><br><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
 <audio id="air" loop preload="none" src="media/air.m4a"></audio>
-<script type="module" src="app.js?stadt27"></script>
+<script type="module" src="app.js?tram28"></script>
 </body></html>

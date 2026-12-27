@@ -7,7 +7,15 @@ const pieces=[
  ['markt','Рождественская ярмарка',146],
  ['dom','Свет в окнах собора',165],
  ['abend','Вечер у ёлки',144],
- ['nacht','Полночь у замка',168]
+ ['nacht','Полночь у замка',168],
+ ['haltestelle','На пустой остановке',210],
+ ['honig','Медовый мост',240],
+ ['uhrwerk','Часы в мастерской',200],
+ ['kaffee','У окна кофейни',250],
+ ['fluss','Зимняя река',270],
+ ['fahrgast','Последний пассажир',220],
+ ['laternen','Фонари на острове',260],
+ ['morgen','Первое утро января',300]
 ];
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const cycle=i=>(i+pieces.length)%pieces.length;
@@ -18,15 +26,16 @@ export function concert(msg,isWinter){
  let failures=0,cityLevel=.53,musicLevel=.7;
  const rows=pieces.map(([,title,secs],i)=>{
   const b=document.createElement('button');
-  b.innerHTML='<span>0'+(i+1)+'</span>'+title+'<time>'+clock(secs)+'</time>';
+  b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<time>'+clock(secs)+'</time>';
   b.onclick=()=>i===index?toggle():play(i);
   list.append(b);return b
  });
  function display(){
   rows.forEach((b,i)=>{
    b.setAttribute('aria-current',String(i===index));
-   b.firstElementChild.textContent=i===index&&playing?'♫':'0'+(i+1)
+   b.firstElementChild.textContent=i===index&&playing?'♫':String(i+1).padStart(2,'0')
   });
+  if(!panel.hidden)revealTrack();
   const title=pieces[index][1];
   trigger.title=playing?title+' · Плейлист':'Плейлист · Рождественская музыка';
   trigger.classList.toggle('on',playing);
@@ -58,13 +67,14 @@ export function concert(msg,isWinter){
   display()
  }
  function data(i){
-  // Keep compressed tracks once per visit. Never retain all five decoded WAVs.
+  // Only a small working set, even after a night of listening.
   if(!prefetched.has(i)){
-   const req=fetch('media/music/'+pieces[i][0]+'.mp3',{signal:AbortSignal.timeout?.(35000)}).then(r=>{
+   const req=fetch('media/music/'+pieces[i][0]+'.mp3?concert28',{cache:'force-cache',signal:AbortSignal.timeout?.(35000)}).then(r=>{
     if(!r.ok)throw Error(r.status);
     return r.arrayBuffer()
-   }).catch(err=>{prefetched.delete(i);throw err});
-   prefetched.set(i,req)
+   }).catch(err=>{if(prefetched.get(i)===req)prefetched.delete(i);throw err});
+   prefetched.set(i,req);
+   if(prefetched.size>3)prefetched.delete(prefetched.keys().next().value)
   }
   return prefetched.get(i)
  }
@@ -136,8 +146,12 @@ export function concert(msg,isWinter){
   retire(now,.25);retire(next,.25);now=next=null;display()
  }
  function toggle(){if(wants)pause();else play(index,cursor)}
+ function revealTrack(){
+  const b=rows[index],y=b.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(y<0||y+b.offsetHeight>list.clientHeight)list.scrollTop+=y-(list.clientHeight-b.offsetHeight)/2
+ }
  function open(on){
-  panel.hidden=!on;if(!on)panel.dispatchEvent(new Event("dismiss"));trigger.setAttribute('aria-expanded',String(on))
+  panel.hidden=!on;if(on)revealTrack();if(!on)panel.dispatchEvent(new Event("dismiss"));trigger.setAttribute('aria-expanded',String(on))
  }
  trigger.onclick=()=>open(panel.hidden);
  $('closeMusic').onclick=()=>open(false);
@@ -183,7 +197,11 @@ export function concert(msg,isWinter){
  display();levels();
  return {
   active:()=>wants||city,context:()=>ctx,open,cityOn,
-  start(){cityOn(true);if(!wants)play(index,cursor)},
+  start(piece){
+   cityOn(true);
+   const from=piece?pieces.findIndex(([id])=>id===piece):-1;
+   if(from>=0)play(from);else if(!wants)play(index,cursor)
+  },
   next(){if(wants)play(cycle(index+1))},
   duck(source,on){if(on)quiet.add(source);else quiet.delete(source);levels()}
  }

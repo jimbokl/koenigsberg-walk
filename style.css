@@ -284,7 +284,7 @@ body:not(.cinema) #autoViews,.cinema #listen,body:not([data-mode=tram]) #listen{
 #pieceSeek{flex:1}
 #playback{display:flex;justify-content:center;gap:16px;align-items:center}
 #trackToggle{color:var(--ink);background:var(--gold);width:46px;height:46px;border-radius:50%}
-#trackList{margin:10px -8px;padding:9px 0;border-block:1px solid #fcf1d625}
+#trackList{overflow:auto;max-height:clamp(125px,25svh,240px);scrollbar-width:thin;margin:10px -8px;padding:9px 0;border-block:1px solid #fcf1d625}
 #trackList button{width:100%;padding:0 10px;height:34px;justify-content:start;font-size:13px}
 #trackList span{opacity:.7;width:21px;text-align:left;font-size:12px}
 #trackList time{margin-left:auto}

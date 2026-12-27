@@ -193,7 +193,7 @@ export async function makeWorld(canvas0,progress){
   if(skiff.visible){skiff.position.set(x,-3.43+sin(t*1.7)*.044,z);skiff.rotation.y=-yaw;skiff.rotation.z=.022*sin(t*1.21)}
   water.uniforms.t.value=t;
   street(camera,state,t,weather,time,profile);
-  snowfall(camera,t,weather,profile.flakes);festiveCity.frame(camera,t)
+  snowfall(camera,t,weather,profile.flakes,state);festiveCity.frame(camera,t)
   gl.render(scene,camera);budget.frame()
  }
  progress(86);scene.updateMatrixWorld(true);
@@ -202,5 +202,5 @@ export async function makeWorld(canvas0,progress){
   return {o,c:sphere.center,radius:sphere.radius}
  });
  const {setQuality,getQuality,getQualityMode,getStats}=budget;
- return {nav,camera,canvas,gl,tracks,trains,environment,renderFrame,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
+ return {nav,scene,island,camera,canvas,gl,tracks,trains,environment,renderFrame,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
 }

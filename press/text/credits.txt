@@ -1,0 +1,50 @@
+«Последний трамвай уходящего года» · Источники и авторство
+
+Проект и кадры 3D-прогулки — kenigsberg.live
+Связь с автором — https://kenigsberg.live/#feedback
+Сведения о реконструкции — https://kenigsberg.live/concept.md
+
+Рекомендуемая подпись к 3D-кадру
+«Последний трамвай уходящего года». Художественная реконструкция Кёнигсберга начала XX века, kenigsberg.live.
+
+Картография
+Königsberg Stadtplan 1905.svg — Furfur, Wikimedia Commons, CC BY-SA 4.0. В проекте из плана выделены слои, упрощены контуры, совмещены мосты и пути. Производная картография и геометрия кварталов распространяются на условиях CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg
+https://creativecommons.org/licenses/by-sa/4.0/
+https://kenigsberg.live/media/map.json
+
+Другие ориентиры для модели
+План Кнайпхофа 1938 года — https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_karteninfos.cgi?id=4829&typ=o
+Застройка Кнайпхофа — https://kneiphof.ru/about/
+Виды замка — https://tripofrussia.ru/regions/zamok-kenigsberg
+История трамвая — https://www.eastprussia.ru/koenigsberg-tramway/
+Ссылки на источники не дают разрешения на публикацию материалов этих сайтов.
+
+Сравнение «Тогда и сейчас» · кадр 09
+Снимки сделаны с разных точек. Права на исходные изображения проект не заявляет.
+
+1. Старая открытка Кнайпхофа, B178 (ID003746), Bildarchiv Ostpreußen. В карточке Wikimedia Commons указан издатель Landsmannschaft Ostpreußen e. V. и стоит отметка Public Domain. Фотограф и точная дата съёмки не указаны.
+https://commons.wikimedia.org/wiki/File:ID003746_B178_KneiphoefGymnasDom.jpg
+
+2. Остров Канта, 12 июня 2024 года. Автор фотографии — Александр Сигачёв, Wikimedia Commons. CC0 1.0. Для сайта снимок уменьшен. В сравнении оба изображения кадрированы.
+https://commons.wikimedia.org/wiki/File:Kant_island_in_Kaliningrad_-_2024-06-12.jpg
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Оформление и технологии
+Koenigsberg Regular и Italic основаны на Serge (Jovanny Lemonad), Kaliningrad Regular — на Golos Text (The Golos Text Project Authors). Лицензия шрифтов — SIL Open Font License 1.1.
+https://kenigsberg.live/media/OFL-Koenigsberg.txt
+https://kenigsberg.live/media/OFL-Kaliningrad.txt
+Текстуры и небо — Poly Haven, CC0. Графика — Three.js, подготовка моделей — Blender. Подробности и ссылки на лицензии — https://kenigsberg.live/README.md
+
+Звук в интерактивной прогулке
+Пять первых пьес созданы с помощью генеративной модели. Ещё восемь партитур цикла «После полуночи» написаны с ИИ-ассистентом и исполнены локально с виртуальными инструментами. Для двух синтетических голосов использована модель F5-TTS Russian v2 (Misha24-10, CC BY-NC 4.0).
+https://huggingface.co/Misha24-10/F5-TTS_RUSSIAN
+https://creativecommons.org/licenses/by-nc/4.0/
+В трёх коротких роликах звучат «Снег над Прегелем» и «Полночь у замка». Телевизионная подборка broll-clean.mp4 не содержит звука. Разрешение на использование текстов и кадров не распространяется на звуковую дорожку.
+Звуки городской среды, рельсов и копыт основаны на фрагментах записей с Freesound, указанных в проекте как CC0.
+https://freesound.org/people/Prauchi/sounds/835724/
+https://freesound.org/people/ValentinPetiteau/sounds/563547/
+https://freesound.org/people/guynoland/sounds/549882/
+https://freesound.org/people/HenKonen/sounds/797673/
+
+Условия работы с материалами — https://kenigsberg.live/press/text/usage-rights.txt
