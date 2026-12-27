@@ -1,0 +1,100 @@
+import {midnight,epoch,flashes} from './clock.js';
+
+// Interleaved tolls of three bells. The hum and the tierce outlive the bright attack.
+function toll(ctx,i){
+ if(!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime,base=[196,293.66,246.94,196][i%4];
+ for(const [ratio,peak,decay] of [[.5,.053,5],[1,.09,4.7],[1.195,.044,3.8],[1.501,.033,2.4],[2.012,.05,2],[2.714,.023,1],[3.031,.02,.71],[4.18,.012,.36],[6.26,.012,.17]]){
+  const voice=ctx.createOscillator(),gain=ctx.createGain();
+  voice.frequency.value=base*ratio;
+  gain.gain.setValueAtTime(0,t).linearRampToValueAtTime(peak,t+.008).exponentialRampToValueAtTime(.00005,t+decay);
+  voice.connect(gain);gain.connect(ctx.destination);voice.start(t);voice.stop(t+decay)
+ }
+}
+
+export function celebration(api){
+ const d=document.createElement('dialog'),banner=document.createElement('div');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ d.id='klParty';d.className='kl-memory';d.setAttribute('aria-labelledby','klNightTitle');
+ d.innerHTML=`
+ <div class="kl-heading"><div><small>31 декабря · Калининград</small><h2 id="klNightTitle">Новогодняя ночь</h2></div>
+ <button type="button" class="kl-close" aria-label="Закрыть">×</button></div>
+ <p class="kl-help">В 23:45 на улицах соберутся горожане. За десять секунд до полуночи начнётся отсчёт, а с первым ударом колокола над замком расцветёт салют.</p>
+ <p class="kl-help">Выберите зимний вечер или ночь. Для боя колоколов включите звук. Камера останется там, где вы её поставили.</p>
+ <label><input id="klQuiet" type="checkbox">Без вспышек и салюта</label>
+ <button id="klReplay" class="kl-main">Встретить Новый год ещё раз</button>
+ <p class="kl-help">Повтор длится 50 секунд. Это праздничная фантазия о встрече 2027 года.</p>`;
+ banner.className='kl-midnight';banner.hidden=true;
+ banner.innerHTML='<small></small><strong></strong><button id="klSpire" type="button">Подняться над замком</button>';
+ document.body.append(d,banner);
+ const replay=d.querySelector('#klReplay'),quiet=d.querySelector('input'),spire=banner.querySelector('button');
+ const headline=banner.querySelector('strong'),sub=banner.querySelector('small');
+ let start=null,oldSky,muted=false,lastBell=-1,changed=false,greeted=false,until=0;
+ const replayTitle=replay.textContent;
+ function open(){
+  quiet.checked=!midnight.allowFireworks||reduced.matches;quiet.disabled=reduced.matches;
+  replay.textContent=start===null?replayTitle:'Завершить повтор';d.showModal()
+ }
+ d.querySelector('.kl-close').onclick=()=>d.close();
+ quiet.onchange=()=>flashes(!quiet.checked);
+ spire.onclick=()=>{document.getElementById('castle').click();spire.hidden=true};
+ function stop(){
+  start=null;
+  const {time,weather,festive}=api.getSky();
+  if(oldSky&&time===3&&weather===3&&festive)api.setSky(oldSky);
+  oldSky=null;lastBell=-1;changed=false
+ }
+ replay.onclick=()=>{
+  d.close();
+  if(start!==null){stop();update();return}
+  oldSky=api.getSky();api.setSky({time:3,weather:3,festive:true});
+  start=Date.now()+10000;lastBell=-1;changed=false;update()
+ };
+ function notice(title='',tag='',offer=false,count=false){
+  if(!title){if(!banner.hidden)banner.hidden=true;return}
+  if(title===headline.textContent&&!banner.hidden)return;
+  banner.hidden=false;banner.toggleAttribute('data-count',count);
+  headline.textContent=title;sub.textContent=tag;spire.hidden=!offer
+ }
+ function update(){
+  const now=Date.now(),actual=(now-epoch)/1000;
+  let t=actual;
+  if(start!==null){
+   const elapsed=(now-start)/1000;
+   // Count down in real time, then compress the closing five minutes.
+   if(elapsed>=40)stop();
+   else t=elapsed<14?elapsed:14+(elapsed-14)*11;
+  }
+  const enabled=t>=-900&&t<300&&api.getSky().festive;
+  midnight.company=enabled;
+  midnight.snow=enabled&&t>=-600;
+  midnight.lights=enabled&&t>=-300;
+  midnight.burst=enabled&&t>=0&&t<180?t:null;
+  const fade=enabled&&t>=-120&&t<180;
+  if(fade!==muted){api.duck(fade);muted=fade}
+  if(!enabled){
+   if(actual>=21600&&actual<43200&&!greeted){
+    greeted=true;until=now+9400
+   }
+   if(now<until)notice('С первым утром нового года!','1 января 2027  ·  Калининград');
+   else notice();
+   changed=false;lastBell=-1;return
+  }
+  if(t>=0&&t<20){
+   const bell=Math.floor(t/1.65);
+   if(lastBell!==bell){
+    if(api.hasSound())toll(api.getAudioContext?.(),bell);
+    lastBell=bell
+   }
+  }
+  if(t>=180&&!changed){
+   changed=true;if(api.hasSound())api.nextMusic?.()
+  }
+  if(t>=-60&&t< -10)notice('Скоро полночь','Калининград  ·  23:59',true);
+  else if(t>=-10&&t<0)notice(String(Math.ceil(-t)),'До Нового года',false,true);
+  else if(t>=0&&t<6)notice('С Новым годом!','1 января 2027');
+  else if(t>=60&&t<115)notice('Калининградцы, пусть в каждом доме будет тепло!','С берегов Прегеля  ·  2027');
+  else notice()
+ }
+ return {open,update}
+}

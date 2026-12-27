@@ -6,26 +6,50 @@
 <meta name="theme-color" content="#182523">
 <title>Кёнигсберг · Прогулки по городу</title>
 <meta name="description" content="Новогодний Кёнигсберг начала XX века. Прокатитесь на трамвае от замка до собора, загляните на ярмарку и посмотрите на заснеженный город с высоты.">
-<meta property="og:image" content="https://kenigsberg.live/media/intro.jpg?winter">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Последний трамвай уходящего года · Кёнигсберг">
+<meta property="og:description" content="Садитесь у окна. За ним заснеженный Кёнигсберг, огни у собора и две трамвайные линии. Включите рассказ или оставьте музыку до утра.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:alt" content="Зимний трамвай на улицах старого Кёнигсберга">
+<meta property="og:image" content="https://kenigsberg.live/media/last-tram.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?winter">
+<link rel="preload" href="media/Koenigsberg-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?stadt27">
 <link rel="preload" href="media/intro.jpg?winter" as="image">
 <script type="importmap">
 {
   "imports": {
     "three": "./lib/three.module.min.js",
-    "./engine.js": "./engine.js?winter",
-    "./rides.js": "./rides.js?winter",
-    "./rails.js": "./rails.js?winter",
-    "./terrain.js": "./terrain.js?winter",
-    "./plan.js": "./plan.js?winter",
-    "./blocks.js": "./blocks.js?winter",
-    "./motor.js": "./motor.js?winter",
-    "./island/model.js": "./island/model.js?winter",
-    "./cab.js": "./cab.js?winter",
-    "./icons.js": "./icons.js?winter",
-    "./festival.js": "./festival.js?winter",
-    "./winter.js": "./winter.js?winter"
+    "./atlas.js": "./atlas.js?stadt27",
+    "./blocks.js": "./blocks.js?stadt27",
+    "./bridges.js": "./bridges.js?stadt27",
+    "./cab.js": "./cab.js?stadt27",
+    "./citysound.js": "./citysound.js?stadt27",
+    "./concert.js": "./concert.js?stadt27",
+    "./director.js": "./director.js?stadt27",
+    "./engine.js": "./engine.js?stadt27",
+    "./festival.js": "./festival.js?stadt27",
+    "./flight.js": "./flight.js?stadt27",
+    "./guide.js": "./guide.js?stadt27",
+    "./icons.js": "./icons.js?stadt27",
+    "./island/model.js": "./island/model.js?stadt27",
+    "./island/textures.js": "./island/textures.js?stadt27",
+    "./life.js": "./life.js?stadt27",
+    "./memories/card.js": "./memories/card.js?stadt27",
+    "./memories/clock.js": "./memories/clock.js?stadt27",
+    "./memories/party.js": "./memories/party.js?stadt27",
+    "./memories.js": "./memories.js?stadt27",
+    "./motor.js": "./motor.js?stadt27",
+    "./plan.js": "./plan.js?stadt27",
+    "./quality.js": "./quality.js?stadt27",
+    "./rails.js": "./rails.js?stadt27",
+    "./rides.js": "./rides.js?stadt27",
+    "./street.js": "./street.js?stadt27",
+    "./terrain.js": "./terrain.js?stadt27",
+    "./winter.js": "./winter.js?stadt27"
   }
 }
 </script>
@@ -39,17 +63,23 @@
   <nav class="glass" aria-label="Обзорные точки">
    <button id="castle"><i data-i="castle"></i>Замок</button>
    <button id="island"><i data-i="cathedral"></i>Остров Канта</button>
+   <button id="night" aria-pressed="false" title="Обе линии по кругу с музыкой и сменой камер"><i data-i="moon"></i>Ночной рейс</button>
   </nav>
   <div class="glass actions">
    <button id="festive" aria-pressed="true" aria-label="Новогодний город" title="Новогодний город · N"><i data-i="fir"></i></button>
    <button id="time" title="Время суток · T"><i data-i="dawn"></i><span>Утро</span></button>
    <button id="weather" title="Погода · P" aria-label="Погода"><i data-i="cloud"></i></button>
    <b></b>
+   <button id="music" aria-label="Музыка и экскурсия" aria-controls="concert" aria-expanded="false"><i data-i="music"></i></button>
    <button id="sound" title="Включить звуки города" aria-label="Звуки города" aria-pressed="false"><i data-i="mute"></i></button>
    <button id="help" title="Управление и источники" aria-label="Управление и источники"><i data-i="help"></i></button>
    <button id="full" title="На весь экран · F" aria-label="Полный экран"><i data-i="full"></i></button>
   </div>
  </header>
+ <aside class="glass" id="extras">
+  <button id="postcard" aria-label="Создать открытку" title="Создать открытку"><i data-i="mail"></i></button>
+  <button id="event" aria-label="Новогодняя полночь" title="Новогодняя полночь"><i data-i="star"></i></button>
+ </aside>
  <section class="location">
   <small id="german"></small>
   <button id="info" title="Об этом месте"><h1 id="russian"></h1><i data-i="info"></i></button>
@@ -60,7 +90,7 @@
   </div>
  </section>
  <section id="ride" class="location" hidden>
-  <div class="tripHeader"><button id="routes" class="glass">Маршрут</button><small id="remaining"></small></div>
+  <div class="tripHeader"><button id="routes" class="glass">Маршрут</button><small id="remaining"></small><button class="glass" id="autoViews" aria-pressed="true">Авто</button><button class="glass" id="listen" title="Экскурсия от замка" aria-label="Экскурсия от замка"><i data-i="phones"></i></button></div>
   <h1 id="station"></h1>
   <div class="tripButtons glass">
    <button id="cab">Из кабины</button><b></b>
@@ -86,6 +116,21 @@
  <div class="glass" id="vertical"><button aria-label="Выше" title="Выше · E"><i data-i="plus"></i></button><button aria-label="Ниже" title="Ниже · Q"><i data-i="minus"></i></button></div>
  <div id="stick" aria-label="Джойстик движения"><div></div></div>
  <output id="message" aria-live="polite"></output>
+ <section class="glass" id="concert" aria-label="Плейлист" hidden>
+  <div class="heading"><small>Рождество в городе</small><button id="closeMusic" aria-label="Закрыть плейлист"><i data-i="x"></i></button></div>
+  <h2 id="nowPlaying"></h2>
+  <div class="timeline"><input id="pieceSeek" type="range" min="0" max="151" value="0" step=".1" aria-label="Позиция в пьесе"><time id="pieceTime">0:00 / 2:31</time></div>
+  <div id="playback">
+   <button id="trackPrev" aria-label="Предыдущая пьеса"><i data-i="prev"></i></button>
+   <button id="trackToggle" aria-label="Включить музыку"><i data-i="play"></i></button>
+   <button id="trackNext" aria-label="Следующая пьеса"><i data-i="next"></i></button>
+  </div>
+  <div id="trackList"></div>
+  <label>Музыка<input type="range" id="musicRange" min="0" max="100" value="70"></label>
+  <label>Улица<input type="range" id="cityRange" min="0" max="100" value="53"></label>
+  <div id="onboard"><button id="tripVoice"><i data-i="phones"></i><span>Экскурсия от замка</span></button><button id="captions" title="Субтитры" aria-label="Субтитры" aria-pressed="true">СС</button></div>
+  <button id="compare">Остров Канта тогда и сейчас<i data-i="arrow"></i></button>
+ </section>
 </main>
 <dialog id="atlas" aria-labelledby="mapTitle">
  <div class="atlas">
@@ -124,6 +169,10 @@
 <dialog id="guide" class="paper">
  <div class="heading"><h2>Как гулять</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
  <p>Потяните за панораму, чтобы осмотреться. Дважды нажмите на улицу, чтобы переместиться туда. На телефоне двигайтесь джойстиком слева.</p>
+ <div id="settings"><label for="quality">Качество графики</label><select id="quality"><option value="auto">Автоматически</option><option value="low">Экономное</option><option value="medium">Среднее</option><option value="high">Высокое</option></select></div>
+ <p>«Ночной рейс» чередует две линии и камеры. Через несколько секунд кнопки исчезнут. Коснитесь экрана или пошевелите мышью, чтобы их вернуть. Нажмите «Завершить рейс» для обычной поездки.</p>
+ <p>Нота открывает плейлист, экскурсию и старые фотографии. Конверт сохранит открытку, звезда повторит новогоднюю полночь. Рождественские пьесы и голос рассказчика созданы с помощью ИИ специально для прогулки.</p>
+ <button class="ink" id="filmButton"><i data-i="play"></i>Смотреть видеопрогулку</button>
  <dl>
  <dt>Движение</dt><dd>W A S D &nbsp; / &nbsp; стрелки</dd>
  <dt>Ускорение</dt><dd>Shift</dd>
@@ -137,6 +186,7 @@
  <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
+ <p><a id="lettering" href="#type">Шрифты города</a> · <button id="photoPair">Остров тогда и сейчас</button></p>
  <details><summary>О реконструкции и источниках</summary>
  <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
  <p>Модель Кнайпхофа опирается на <a href="https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_karteninfos.cgi?id=4829&amp;typ=o" target="_blank">план 1938 года</a> и <a href="https://kneiphof.ru/about/" target="_blank">исторические материалы</a>. Замок восстановлен по планам и <a href="https://tripofrussia.ru/regions/zamok-kenigsberg" target="_blank">фотографиям</a>. Обычные дома, часть фасадов, движение и озеленение показаны условно.</p>
@@ -144,7 +194,32 @@
  </details>
  <footer><span id="engine"></span><a id="change" href="?engine=webgl">Сменить режим</a></footer>
 </dialog>
-<div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
+<dialog class="paper" id="type" aria-labelledby="typeTitle">
+ <div class="heading"><small>Буквы города</small><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <h2 id="typeTitle">Кёнигсберг</h2>
+ <em>сквозь время</em>
+ <h3>Калининград</h3>
+ <label for="typeInput">Попробуйте свой текст</label>
+ <input id="typeInput" type="text" maxlength="38" autocomplete="off" placeholder="Например, Прегель">
+ <p>Koenigsberg повторяет ритм старых вывесок. У рукописного курсива буквы соединяются, как в подписи к открытке. У Kaliningrad — округлые формы современного города.</p>
+ <a class="ink" href="media/Koenigsberg-Kaliningrad.zip" download>Скачать шрифты</a>
+ <p class="licenses">Основы гарнитур — Serge и Golos Text. <a href="media/OFL-Koenigsberg.txt">Koenigsberg</a> и <a href="media/OFL-Kaliningrad.txt">Kaliningrad</a> доступны по SIL OFL 1.1.</p>
+</dialog>
+<dialog id="film" aria-label="Видеопрогулка"><button class="close glass" aria-label="Закрыть видео"><i data-i="x"></i></button><video controls loop preload="none" playsinline poster="media/intro.jpg?winter" src="media/evening.mp4"></video></dialog>
+<section id="welcome" hidden aria-labelledby="welcomeTitle">
+ <div>
+  <small><img src="icon.svg" alt="">Кёнигсберг · начало XX века</small>
+  <h1 id="welcomeTitle">Последний трамвай<br><em>уходящего года</em></h1>
+  <p>От Королевского замка через заснеженный город<br> к огням Кафедрального собора.</p>
+  <div class="departures">
+   <button class="gold" id="firstTrip"><i data-i="phones"></i>Поехать с экскурсией</button>
+   <button class="glass" id="lastTrip"><i data-i="moon"></i>Ночной рейс с музыкой</button>
+   <button id="freeWalk">Гулять самостоятельно<i data-i="arrow"></i></button>
+  </div>
+ </div>
+ <div id="welcomeLinks"><button id="thenNow">Тогда и сейчас</button><button id="preview"><i data-i="play"></i>Видеопрогулка</button></div>
+</section>
+<div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="media/evening.mp4" id="watch">Смотреть видеопрогулку</a><br><br><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
 <audio id="air" loop preload="none" src="media/air.m4a"></audio>
-<script type="module" src="app.js?winter"></script>
+<script type="module" src="app.js?stadt27"></script>
 </body></html>

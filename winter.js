@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {midnight} from './memories/clock.js';
 const {sin,cos,PI}=Math;
 let seed=101;
 export const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -139,24 +140,25 @@ export function winterSurfaces(land,roof,tex,island,processed,dome,tram){
 // World-anchored precipitation in a wrapping volume. Only recycle distant flakes.
 // Instanced camera-facing quads keep physical sizes consistent across both APIs.
 export function flurries(scene,small){
- const count=small?970:2300,w=small?36:48,h=32;
+ const count=4380,w=small?36:48,h=32;
  const flakes=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
   transparent:true,depthWrite:false,opacity:.76,map:radial([[0,1],[.28,.96],[.58,.48],[1,0]])
  }),count);
  flakes.frustumCulled=false;flakes.instanceMatrix.setUsage(T.DynamicDrawUsage);flakes.renderOrder=5;scene.add(flakes);
  const drops=Array.from({length:count},()=>[noise()*w,noise()*h,noise()*w,.024+noise()**2*.087,noise()*6]);
  const wrap=(v,l)=>v-l*Math.floor(v/l+.5),m=new T.Matrix4(),v=new T.Vector3(),s=new T.Vector3();
- return (camera,t,air)=>{
+ return (camera,t,air,amount)=>{
   flakes.visible=air>=2;if(!flakes.visible)return;
-  const snow=air===3,p=camera.position;
-  for(let i=0;i<count;i++){
+  const snow=air===3,p=camera.position,boost=snow&&midnight.snow?1.2:1;
+  flakes.count=Math.min(count,Math.round(amount*boost));
+  for(let i=0;i<flakes.count;i++){
    let [x,y,z,r,f]=drops[i];
    const dx=wrap(x-p.x+t*.47+sin(t*.72+f)*.66,w),dz=wrap(z-p.z+cos(t*.81+f)*.57,w);
    const dy=wrap(y-p.y-t*(snow?1.1+f*.135:18),h);
    v.set(p.x+dx,p.y+dy,p.z+dz);
-   r*=Math.min(1,Math.max(0,(dx*dx+dy*dy+dz*dz-.5)*.49));
+   r*=boost*Math.min(1,Math.max(0,(dx*dx+dy*dy+dz*dz-.5)*.49));
    s.set(snow?r:.014,snow?r:.32,1);m.compose(v,camera.quaternion,s);flakes.setMatrixAt(i,m)
   }
-  flakes.instanceMatrix.needsUpdate=true
+  flakes.instanceMatrix.clearUpdateRanges();flakes.instanceMatrix.addUpdateRange(0,flakes.count*16);flakes.instanceMatrix.needsUpdate=true
  }
 }

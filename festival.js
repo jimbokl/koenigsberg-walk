@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {X,Z,batch,material} from './blocks.js';
 import {noise as rand,radial} from './winter.js';
+import {midnight} from './memories/clock.js';
 const {sin,cos,PI}=Math,tau=PI*2;
 const gold=0xffce65,butter=0xfff0b4,ember=0xff8c32,ruby=0xe52228,pine=0x164334;
 const shine=radial([[0,1],[.044,1],[.085,.76],[.128,.48],[.2,.25],[.38,.098],[.72,.023],[1,0]]);
@@ -138,8 +139,20 @@ function carriage(train){
   for(let side of [-1,1])bulbs.glow([k*3.78,1.26,.794*side],.68,0xff2e18)
  }
  bulbs.finish();
+ // A second string of star lanterns along the roof, lit five minutes before midnight.
+ const roof=new T.Group(),extra=kit(roof,f);
+ for(const side of [-1,1]){
+  for(let i=0;i<41;i++){
+   const x=(i-20)*.177,y=2.868-.048*cos(i*PI/5);
+   extra.lamp([x,y,side*1.14],.032,i%3?butter:ember);
+   if(i%10===5)star(extra.lit,[x,y+.135,side*1.14],.104)
+  }
+  for(let i=-5;i<=5;i++)extra.lamp([side*3.746,2.77,i*.196],.042,i%2?gold:butter)
+ }
+ extra.finish();g.add(roof);
  const rot=new T.Quaternion();
  return {set(on){g.visible=on},update(camera){
+  roof.visible=midnight.lights;
   f.align(rot.copy(train.quaternion).invert().multiply(camera.quaternion))
  }}
 }
@@ -204,12 +217,34 @@ function arch(kit,p,r){
   glow(v(u,h),s?2.54:4.25,gold)
  }
 }
-export function festival(scene,tracks,nav,train){
+export function festival(scene,tracks,nav,train,ironwork){
  const g=new T.Group(),screen=facing(),car=carriage(train);
  scene.add(g);
  const world=kit(g,screen),trees=[],pattern=fir(screen);
  const shells=fireworks(g,screen);
- const obstacles=[];
+ const obstacles=[],poles=[];
+ const parts=['Gusseisen','Messing','Opal','Schnee'].map(id=>{
+  const part=ironwork[id],mesh=new T.InstancedMesh(part.geometry,part.material,40);
+  mesh.frustumCulled=false;mesh.count=0;mesh.receiveShadow=id!=='Opal';
+  if(id==='Opal')mesh.material.emissiveIntensity=1.36;
+  g.add(mesh);return mesh
+ });
+ let lampX=Infinity,lampZ=Infinity;
+ function lamps(x,z){
+  if((x-lampX)**2+(z-lampZ)**2<1)return;
+  lampX=x;lampZ=z;
+  const near=[];
+  for(const p of poles){
+   const d=(p.x-x)**2+(p.z-z)**2;
+   if(d<93**2)near.push({p,d})
+  }
+  near.sort((a,b)=>a.d-b.d);
+  for(const mesh of parts){
+   mesh.count=Math.min(40,near.length);
+   for(let j=0;j<mesh.count;j++)mesh.setMatrixAt(j,near[j].p.m);
+   mesh.instanceMatrix.needsUpdate=true
+  }
+ }
  function stall(p,a,c){
   if(!clear(p.x,p.z,2.31))return;
   market(world,p,a,c);
@@ -278,7 +313,8 @@ export function festival(scene,tracks,nav,train){
   const p=path.at(s);if(Math.hypot(p.x,p.z)>640)continue;
   const x=p.x+cos(p.a)*3.15,z=p.z+sin(p.a)*3.15;
   if(!nav.valid(x,z))continue;
-  world.lit.box(x,4.213,z,.381,.534,.381,0xffdf98);
+  poles.push({x,z,m:new T.Matrix4().makeTranslation(x,0,z)});
+  world.lit.box(x,4.213,z,.307,.534,.307,0xffdf98);
   world.glow([x,4.46,z],3.72,0xffb44a);
   world.floor.push([[x,.038,z],8.75,0xff9852])
  }
@@ -289,6 +325,7 @@ export function festival(scene,tracks,nav,train){
  },frame(camera,t){
   car.update(camera);
   if(!g.visible)return;
+  lamps(camera.position.x,camera.position.z);
   screen.align(camera.quaternion);shells(camera,t,evening);
   for(let o of trees)o.visible=o.position.distanceToSquared(camera.position)<530**2
  }}
@@ -296,6 +333,8 @@ export function festival(scene,tracks,nav,train){
 
 // Separate particle shells in world space, with drag, a fading trail and gravity.
 function fireworks(group,screen){
+ let seed=20270101;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const shells=[[957,597,121,1.1,0xffc153],[1054,707,142,.48,0xff8653],[935,593,103,-2.74,0xff983c],[1004,677,125,-5.24,0xffdc77],[970,656,134,-7.36,0xf36043],[922,1013,119,-1.2,0xffb042],[723,741,123,-4.42,0xffdc79]];
  const sparks=Array.from({length:78},(_,i)=>{
   const a=i*2.39996,u=i/39-1,w=Math.sqrt(1-u*u),v=42+rand()*22;
@@ -311,11 +350,19 @@ function fireworks(group,screen){
   tails.setMatrixAt(i,m);tails.setColorAt(i,col.setHex(c).multiplyScalar(v))
  };
  return function burst(camera,t,active){
-  tails.visible=active&&!low.matches;
+  const special=midnight.burst!==null;
+  tails.visible=active&&!low.matches&&midnight.allowFireworks;
   if(!tails.visible)return;
-  let n=0;
+  let n=0,index=0;
   for(let [x,z,h,offset,c] of shells){
-   const age=(t+offset+11)%11;
+   const delay=(index++%4)*.68;
+   const age=special?(midnight.burst-delay)%6.4:(t+offset+11)%11;
+   if(age<0)continue;
+   if(special){
+    if(index===1){x=929;z=680;h=104}
+    if(index===2){x=965;z=696;h=88}
+    c=[0xffdc77,0xff8844,0xffd26b,0xffbba2][(index+Math.floor(midnight.burst/6.4))%4]
+   }
    if(age>3.32)continue;
    const o=origin.set(X(x),h,Z(z)),l=o.distanceTo(camera.position);
    if(l>917||l<60)continue;
@@ -326,7 +373,7 @@ function fireworks(group,screen){
     for(let i=0;i<7;i++){
      let u=age-i*.04;
      if(u<0)break;
-     const len=(1-Math.exp(-.98*u))/.98;
+     const len=(1-Math.exp(-.98*u))*(special?1.26:1)/.98;
      show(n++,o.x+vx*len,h+vy*len-5*u*u,o.z+vz*len,(i?3.4:6.4)*(b+.26),i?c:0xffe6a3,bright*b*(i?1.12-i*.151:1.72)*Math.min(1,age*3.1))
     }
    }

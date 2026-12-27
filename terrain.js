@@ -102,7 +102,7 @@ export function terrain(scene,d,tex,plan,gpu){
    detail.box(A,0,B,.11,5.8,.11,iron);
    detail.box(A,0,B,.26,.7,.26,iron);
    detail.box((x+A)*.5,5.59,(z+B)*.5,r+.29,.072,.076,iron,a);
-   detail.box(A,4.22,B,.37,.52,.37,0xfed69e);detail.box(A,4.74,B,.56,.11,.56,iron)
+   detail.box(A,4.22,B,.235,.52,.235,0xfed69e);detail.box(A,4.74,B,.35,.08,.35,iron)
   }
  }
  let mat=material({map:tex.paving}),lawn=material({map:tex.tile});

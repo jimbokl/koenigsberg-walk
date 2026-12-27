@@ -257,3 +257,185 @@ input{padding:0;background:none;border:0;outline:0;width:100%;min-width:0;font-s
 #festive[aria-pressed=true]{box-shadow:0 0 16px #ffcf7426}
 @media(max-width:392px){#home img{display:none}#home{font-size:18px}}
 @media(max-width:333px){header{margin-inline:9px}#home{font-size:15px}#home small{letter-spacing:1px}.actions button{min-width:32px}}
+
+/* Winter departures */
+#hud.sleep{opacity:0}
+#hud.sleep,#hud.sleep *{pointer-events:none!important}
+.sleeping,.sleeping #city{cursor:none}
+#night[aria-pressed=false],#music.on,#event{color:var(--gold)}
+#night[aria-pressed=false]{background:#e8c78b15}
+#night:hover{background:#ffffff30}
+#music[aria-expanded=true],#listen[aria-pressed=true],#autoViews[aria-pressed=true]{color:var(--ink);background:var(--gold)}
+#listen,#autoViews{padding:6px 11px;font-size:12px}
+#listen{padding:6px}
+#listen i,#listen svg{width:17px;height:17px}
+body:not(.cinema) #autoViews,.cinema #listen,body:not([data-mode=tram]) #listen{display:none}
+#extras{position:absolute;right:var(--pad);top:calc(87px + env(safe-area-inset-top))}
+#settings{display:flex;align-items:center;justify-content:space-between;margin:16px 0;gap:6px}
+#settings label{border:none;margin:0;padding:0}
+#quality{font:500 14px Golos,sans-serif;background:#e8dfcb;color:var(--ink);border:0;border-radius:20px;padding:10px}
+#concert{position:absolute;z-index:3;top:calc(85px + env(safe-area-inset-top));right:var(--pad);width:min(360px,calc(100% - var(--pad)*2));display:block;background:#112227f2;max-height:calc(100% - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:10px 20px 14px;border-radius:24px;scrollbar-width:thin;box-shadow:0 12px 50px #0005}
+#closeMusic{margin-right:-9px}
+#concert h2{font-size:23px}
+#concert time{font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
+#concert label,.timeline{display:flex;align-items:center;justify-content:space-between;font-size:13px;border:0;margin:0;gap:12px;padding:0;height:32px}
+.timeline{margin:8px 0 0}
+#concert input{height:28px;accent-color:var(--gold);cursor:pointer;margin:0;min-width:0;width:70%}
+#pieceSeek{flex:1}
+#playback{display:flex;justify-content:center;gap:16px;align-items:center}
+#trackToggle{color:var(--ink);background:var(--gold);width:46px;height:46px;border-radius:50%}
+#trackList{margin:10px -8px;padding:9px 0;border-block:1px solid #fcf1d625}
+#trackList button{width:100%;padding:0 10px;height:34px;justify-content:start;font-size:13px}
+#trackList span{opacity:.7;width:21px;text-align:left;font-size:12px}
+#trackList time{margin-left:auto}
+#trackList button[aria-current=true]{background:#f2d19418;color:var(--gold)}
+#onboard{display:flex;gap:12px;margin:10px 0 0}
+#tripVoice{border:1px solid #f2d19480;color:var(--gold);flex:1}
+#compare{width:100%;font-size:13px;margin-top:6px}
+#compare i,#compare svg{width:16px;height:16px}
+body:has(#concert:not([hidden])) #tramCaptions{display:none}
+#film{width:min(95vw,150vh);max-height:95vh;background:#081718;padding:0;overflow:hidden}
+#film video{display:block;width:100%;max-height:94vh}
+#film .close{position:absolute;top:12px;right:12px;z-index:1;color:var(--paper);width:42px;height:42px}
+#welcome{position:fixed;inset:0;display:grid;align-items:center;overflow:auto;background:linear-gradient(90deg,rgba(8,21,29,.94),rgba(8,21,29,.65) 32%,rgba(8,21,29,.03) 74%),linear-gradient(0deg,#0818206b,transparent 35%);padding:5vh 7vw}
+#welcome small{display:flex;gap:16px;align-items:center;letter-spacing:2.6px}
+#welcome img{width:44px}
+#welcome h1{font-size:clamp(38px,4.4vw,85px);line-height:1.13;margin:4.7vh 0 2.5vh;letter-spacing:-.043em;text-shadow:0 3px 20px #0004}
+#welcome p{font-size:clamp(16px,1.3vw,23px);line-height:1.6;color:#fffbefdb}
+.departures{display:flex;flex-direction:column;gap:12px;margin-top:5vh;width:fit-content}
+.departures button{min-height:51px;gap:12px;padding:0 28px;font-size:15px}
+.departures button:hover,#preview:hover{filter:brightness(1.13)}
+#freeWalk,#preview{font-size:14px}
+#freeWalk,#preview:hover{color:var(--gold)}
+#preview{position:absolute;right:4vw;bottom:5vh;text-shadow:0 1px 5px #000}
+@media(max-width:1210px){
+ #time span{display:none}#time{padding:0}
+ nav button{padding-inline:10px}
+}
+@media(max-width:1090px){
+ nav{top:calc(83px + env(safe-area-inset-top))}
+ #message{top:calc(140px + env(safe-area-inset-top))}
+}
+@media(max-width:650px){
+ #extras{top:calc(123px + env(safe-area-inset-top))}
+ #message{top:calc(170px + env(safe-area-inset-top))}
+ #concert{top:calc(66px + env(safe-area-inset-top));max-height:calc(100% - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px 14px}
+ #concert h2{font-size:21px}
+ #home img{display:none}
+ nav{top:calc(68px + env(safe-area-inset-top))}
+ nav button{padding:0 9px;gap:5px}
+ .tripHeader{gap:5px}
+ #autoViews{padding:5px 8px;font-size:11px}
+ #welcome{background-image:linear-gradient(0deg,#061721fa,#061721af 57%,transparent 100%);background-position:58% center;align-items:end;padding:6vh 6vw}
+ #welcome small{font-size:10px;gap:10px;letter-spacing:1.6px}
+ #welcome img{width:32px}
+ #welcome h1{font-size:8.45vw;margin:22px 0 15px}
+ #welcome p{font-size:15px;max-width:28em}
+ #welcome br:not(h1 br){display:none}
+ .departures{margin:4vh 0 0;width:100%;gap:10px}
+ #preview{top:4vh;bottom:auto;right:6vw}
+}
+@media(max-width:410px){
+ nav button{padding:0 8px;font-size:12px}
+ #home{font-size:17px}#home small{letter-spacing:1px}
+ .actions button{min-width:32px}
+ #night i{display:none}
+}
+@media(max-width:364px){
+ nav i{display:none}
+ #home{font-size:15px}
+ header{margin-inline:8px}
+ .actions button{min-width:30px}
+ #trackList button{font-size:12px;gap:4px;padding-inline:5px}
+}
+@media(max-height:600px){
+ #extras{top:58px}
+ #concert{top:54px;max-height:calc(100% - 64px)}
+ #home span,.actions b{display:none}
+ nav{top:10px;left:40%}
+ nav button{font-size:12px;padding:0 8px}
+ #message{top:65px;max-width:58%}
+ #welcome{padding:18px 5vw}
+ #welcome h1{font-size:clamp(26px,4vw,38px);margin:10px 0}
+ #welcome img{width:28px}
+ #welcome p{font-size:13px}
+ .departures{margin-top:16px;gap:5px}
+ .departures button{min-height:37px;font-size:13px}
+}
+@media(max-width:820px) and (max-height:600px){
+ nav{left:34%}nav i{display:none}
+ #home img{display:block}
+}
+@media(max-width:575px) and (max-height:600px){
+ nav{top:57px;left:43%}
+ #extras{flex-direction:column;top:55px}
+ #message{top:105px}
+}
+
+
+@media(max-width:720px) and (max-height:600px){
+ #hud #modes{left:50%;gap:0;bottom:calc(10px + env(safe-area-inset-bottom))}
+ #hud #modes button{width:min(15.7vw,54px)}
+ #hud .location{bottom:calc(77px + env(safe-area-inset-bottom));max-width:calc(100% - var(--pad)*2)}
+ #openMap{bottom:calc(85px + env(safe-area-inset-bottom));right:12px}
+ #ride h1{max-width:calc(100vw - 120px)}
+ #extras{top:calc(108px + env(safe-area-inset-top));right:12px;flex-direction:row}
+ #hud nav{left:50%;top:calc(56px + env(safe-area-inset-top))}
+ #hud #message{top:calc(155px + env(safe-area-inset-top));max-width:90vw}
+ #stick,#vertical{top:47%}
+}
+@media(max-width:375px) and (max-height:600px){
+ #openMap{bottom:calc(170px + env(safe-area-inset-bottom))}
+}
+@media(min-width:576px) and (max-width:720px) and (max-height:600px){
+ #hud nav{left:34%;top:10px}
+ #extras{top:56px}
+ #hud #message{top:58px;max-width:57vw}
+}
+
+@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Italic.woff2') format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Kaliningrad;src:url('media/Kaliningrad-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+#home,#load h2,#welcomeTitle,#station,#russian,#typeTitle,#nowPlaying{font-family:Koenigsberg,Literata,Georgia,serif;font-weight:400;letter-spacing:.01em}
+#station,#russian{font-size:clamp(28px,2.77vw,47px);line-height:1.04}
+#home{font-size:30px}
+#home small{letter-spacing:2.4px;margin-top:3px}
+#load h2{font-size:46px}
+#welcome h1{font-size:clamp(40px,4.35vw,90px);line-height:1.06;margin:5vh 0 3vh;letter-spacing:0}
+#welcomeTitle em,#type em{font:italic 400 1.23em/.98 Koenigsberg,cursive;display:inline-block;color:var(--gold);letter-spacing:normal;transform:rotate(-5deg);transform-origin:left center;margin-left:.05em;margin-top:.11em}
+#welcomeLinks{position:absolute;bottom:5vh;right:5vw;display:flex;gap:26px;font-size:14px}
+#welcomeLinks button{position:static;text-shadow:0 1px 5px #000;min-height:40px}
+#welcomeLinks button:hover{color:var(--gold)}
+#thenNow:before{content:'';width:14px;height:14px;border:1.5px solid;border-radius:50%;background:linear-gradient(125deg,#faf4e5 50%,transparent 50%)}
+#photoPair{text-decoration:underline;text-underline-offset:3px}
+#type{width:min(580px,95vw);text-align:center;overflow-wrap:anywhere;container-type:inline-size}
+#type small{color:#805827}
+#typeTitle{font-size:14cqw;line-height:1.2;margin:16px 0 0}
+#type em{font-size:14cqw;line-height:1;color:#924729;transform-origin:center}
+#type h3{margin:0 0 20px;font:400 12cqw/1.2 Kaliningrad,Golos,sans-serif;letter-spacing:-.03em}
+#type label{border:0;justify-content:center;margin:0;padding:5px;font-size:13px}
+#typeInput{background:white;border:1px solid #263d382e;border-radius:12px;width:100%;padding:11px;text-align:center;color:var(--ink)}
+#type .licenses{font-size:12px;margin-bottom:0}
+#type a.ink{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:1090px){#home{font-size:25px}#station,#russian{font-size:26px}}
+@media(max-width:650px){
+ #home{font-size:21px}
+ #home small{font-size:8px;letter-spacing:1.2px}
+ #station,#russian{font-size:24px}
+ #welcome h1{font-size:9.55vw;line-height:1.2;margin:22px 0 15px}
+ #welcomeLinks{right:6vw;top:3vh;bottom:auto;gap:20px}
+ #welcomeLinks button{font-size:13px}
+}
+@media(max-width:392px){#home{font-size:19px}}
+@media(max-width:344px){#home{font-size:16px}}
+@media(max-height:600px){
+ #station,#russian{font-size:19px}
+ #welcome h1{font-size:clamp(27px,4.3vw,39px);line-height:1.14;margin:12px 0 8px}
+ #welcomeLinks{top:auto;bottom:3vh;right:3vw;gap:5px;flex-direction:column;align-items:end}
+ #welcomeLinks button{font-size:12px}
+}
+@media(max-height:600px) and (max-width:499px){
+ #welcomeLinks{bottom:auto;top:3px;flex-direction:row;gap:15px}
+ #welcome{padding-bottom:10px}
+ #welcome small{font-size:9px}
+}

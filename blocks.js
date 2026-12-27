@@ -38,10 +38,40 @@ export function floor(dst,r,h,color,scale=3){
   const pts=tri.map(i=>v[i]);dst.face(pts.map(e=>[e.x,h,e.y]),color,pts.map(e=>[e.x/scale,e.y/scale]))
  }
 }
+// Draw into the existing emissive map. Never consume the street layout RNG here.
+function interior(g,x,y,w,seed){
+ g.save();g.translate(x,y);
+ g.beginPath();
+ for(let side of [-1,1])for(let [t,h] of [[4,16],[24,21],[49,21]])
+  g.rect(side<0?-w/2+4:4,t,w/2-7,h);
+ g.clip();
+ const k=seed%7,side=seed%2?1:-1;
+ g.scale(side,1);
+ g.fillStyle='#42241377';
+ g.fillRect(-28,0,9+(seed%6),70);g.fillRect(18,0,12,70);
+ g.fillStyle='#43231b';
+ function oval(x,y,w,h){g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()}
+ if(k===0){ // Spruce and candles
+  for(let i=0;i<4;i++){let p=19+i*9;g.beginPath();g.moveTo(-8,p);g.lineTo(-14-i*3,p+17);g.lineTo(-2+i*3,p+17);g.fill()}
+  g.fillStyle='#fff9b7';for(let i=0;i<9;i++)oval(-8+Math.sin(i*2)*i,28+4*i,1.3,1.3)
+ }else if(k===1){ // Cat on the sill
+  oval(12,65,6,9);oval(12,55,5,4);
+  for(let i of [7,14]){g.beginPath();g.moveTo(i,56);g.lineTo(i,48);g.lineTo(i+4,55);g.fill()}
+ }else if(k===2){
+  for(let i=0;i<5;i++){g.fillRect(7,12*i+12,21,3);for(let n=0;n<3;n++)g.fillRect(8+n*5,12*i+5+n,4,8-n)}
+ }else if(k===3||k===4){
+  g.fillRect(-22,57,38,5);
+  for(let i of k===3?[-13,14]:[-13]){oval(i,39,5,6);oval(i,55,8,11)}
+  g.fillStyle='#fff9cd';g.fillRect(5,46,2,11);oval(6,43,2,3)
+ }else if(k===5){
+  g.fillRect(-12,33,2,38);g.fillStyle='#fcf1ac';g.beginPath();g.moveTo(-17,24);g.lineTo(-5,24);g.lineTo(-1,37);g.lineTo(-21,37);g.fill()
+ }
+ g.restore()
+}
 // Sixteen drawn shopfronts. The same UVs index the warm window mask after dusk.
 function facades(){
  const canvases=[0,1].map(()=>{let a=document.createElement('canvas');a.width=a.height=2048;return a});
- const [g,m]=canvases.map(c=>c.getContext('2d'));
+ const [g,m]=canvases.map(c=>c.getContext('2d')),lit=Array.from({length:16},()=>[]);
  m.fillStyle='#000';m.fillRect(0,0,2048,2048);
  const names=['APOTHEKE','BUCHHANDLUNG','KAFFEE','CONDITOREI','GASTHAUS','WEINHANDLUNG','UHREN','SCHUHE','BÄCKEREI','KAUFMANN','HOTEL','DROGERIE','CIGARREN','SCHNEIDER','PAPIER','BÄCKEREI'];
  for(let index=0;index<16;index++){
@@ -68,6 +98,11 @@ function facades(){
      r(x0,top+y0+4,w/2-7,y0===0?16:21,pick(['#485456','#5a6869','#384246','#312e2c','#6c7776','#293538']));
      r(x0,top+y0+4,w/2-7,3,'#191a1a66');r(x0+2,top+y0+9,3,11,'#ffffff28');
     }
+    if(bulb&&i<3){
+     const n=index*16+i*4+j;
+     interior(m,b+x,d+top,w,n);
+     lit[index].push({x,y:top+36,w})
+    }
     r(x-40,top+h+3,80,5,'#493522');r(x-41,top+h,81,5,trim);
     r(x-36,top-11,72,5,'#54392a6e');r(x-38,top-12,76,4,trim);
     if(index%3===0)for(let k of [-1,1]){r(x+k*43-8,top,15,h,'#455849');for(let s=5;s<h;s+=5)r(x+k*43-7,top+s,13,1,'#192e22')}
@@ -76,7 +111,7 @@ function facades(){
   r(0,477,512,35,'#736152');r(0,480,512,4,trim);
   if(index%4!==0){
    r(0,355,512,157,shop);r(0,357,512,6,'#171714');r(0,365,512,3,'#ba9b69');r(0,398,512,2,'#b6905c');
-   g.font='bold 25px Georgia';g.textAlign='center';g.fillStyle='#fae1ac';g.fillText(names[index].split('').join(' '),b+256,d+391,455);
+   g.font='400 26px Koenigsberg, Georgia';g.textAlign='center';g.fillStyle='#fae1ac';g.fillText(names[index].split('').join(' '),b+256,d+391,455);
    for(let [x,w] of [[17,183],[220,73],[312,183]]){
     r(x-3,406,w+6,91,'#b48a52');r(x-1,408,w+2,86,'#171b17');r(x+3,411,w-6,77,'#516063');
     let rd=g.createLinearGradient(0,d+411,0,d+493);rd.addColorStop(0,'#1b2020');rd.addColorStop(.4,'#59615d');rd.addColorStop(1,'#272320');r(x+3,411,w-6,77,rd);
@@ -101,13 +136,13 @@ function facades(){
   }
   r(0,0,512,16,'#2223');r(0,0,512,7,'#523c2e90')
  }
- return canvases.map(a=>{let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t})
+ return [...canvases.map(a=>{let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}),lit]
 }
 const mix=(p,q,t=.5)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const V=(a,h)=>[a[0],h,a[1]];
 export async function buildBlocks(scene,data,tex,progress){
- const [map,mask]=facades(),walls=material({map,emissiveMap:mask,emissive:0xffe6c6,emissiveIntensity:0}),roof=material({map:tex.tile}),extra=material(),tiles=new Map();
+ const [map,mask,lit]=facades(),walls=material({map,emissiveMap:mask,emissive:0xffe6c6,emissiveIntensity:0}),roof=material({map:tex.tile}),extra=material(),tiles=new Map();
  const warm=[0xb45532,0xc1653b,0x96432d,0xaf5936,0xc3744d,0x8c4c34,0x755446,0x4c5153,0x62625d,0x994832];
  const groups=new Map();
  for(let n=0;n<data.lots.length;n++){
@@ -115,7 +150,7 @@ export async function buildBlocks(scene,data,tex,progress){
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row)
  }
  roof.color.setRGB(6.7,6.1,5.9);
- const blocks=[];
+ const blocks=[],details={smoke:[],shops:[],rooms:[]};
  let t=performance.now();
  for(let rows of groups.values()){
   const w=batch(),r=batch(),e=batch();let cx=0,cz=0;
@@ -135,6 +170,22 @@ export async function buildBlocks(scene,data,tex,progress){
     let N=Math.max(1,Math.round(size/15));
     for(let j=0;j<N;j++){
      let s=mix(u,v,j/N),f=mix(u,v,(j+1)/N);
+     // Reverse the same UV interpolation to pin room animations to lit casements.
+     if(near&&size>6){
+      const theta=Math.atan2(f[1]-s[1],f[0]-s[0]);
+      const nx=Math.sin(theta),nz=-Math.cos(theta),side=(m[0]-center[0])*nx+(m[1]-center[1])*nz>0?1:-1;
+      const seed=details.rooms.length*37+ix*5+k*13+j*23;
+      if(ix%4!==0){
+       const [x,z]=mix(s,f);
+       details.shops.push({x:x+nx*side*.94,z:z+nz*side*.94,theta,width:size/N,seed})
+      }
+      const cell=lit[ix][seed%lit[ix].length];
+      if(cell){
+       const [x,z]=mix(f,s,(cell.x-4)/504);
+       details.rooms.push({x:x+nx*side*.027,z:z+nz*side*.027,y:h-(cell.y-4)*(h+.08)/506,
+        width:(cell.w-7)*size/(N*504),height:66*(h+.08)/506,theta,seed})
+      }
+     }
      w.face([V(s,-.08),V(s,h),V(f,h),V(f,-.08)],color,uv,[.62,1,1,.62])
     }
     const ridge=p.length===4?[L,L,O,O].map(q=>V(q,h+hh)):null;
@@ -159,6 +210,7 @@ export async function buildBlocks(scene,data,tex,progress){
    }
    if(near&&p.length===4){
     let m=mix(L,O,.29),ang=Math.atan2(o[1]-l[1],o[0]-l[0]);
+    if(details.smoke.length%2===0||ix%3===0)details.smoke.push({x:m[0],y:h+hh+1.33,z:m[1],seed:details.smoke.length*7+ix});
     e.box(m[0],h+hh-2.6,m[1],.96,3.8,.78,0x795141,ang);e.box(m[0],h+hh+1.15,m[1],1.2,.23,.98,0xb5a089,ang);
     if(dist<650)for(let [u,v] of [[B,C],[D,A]]){
      if(len(u,v)>9&&rand()>.28){
@@ -172,5 +224,5 @@ export async function buildBlocks(scene,data,tex,progress){
   blocks.push([cx/rows.length,cz/rows.length,w.done(scene,walls),r.done(scene,roof),e.done(scene,extra)]);
   if(performance.now()-t>40){progress(blocks.length/groups.size);await new Promise(r=>setTimeout(r,0));t=performance.now()}
  }
- return {walls,roof,blocks}
+ return {walls,roof,blocks,details}
 }

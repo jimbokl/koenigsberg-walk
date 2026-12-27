@@ -6,7 +6,7 @@ const project=(x,z)=>[.46446*x-.08971*z+750.875,.06444*x+.46243*z+745.713];
 export const footprints=[],vessels=[];
 const ring=P=>[P.flatMap(([x,z])=>project(x,z))];
 footprints.push(ring([[449,268],[511,274],[511,281],[559,285],[559,307],[511,302],[511,309],[446,303]]));
-const batches={},textures=generate(),ink='#463832',iron='#344346',green='#4f7368',brass='#e9af51',limestone='#e3cda9',oak='#865937',red='#a94d30',slate='#596062';
+const batches={},ink='#463832',iron='#344346',green='#4f7368',brass='#e9af51',limestone='#e3cda9',oak='#865937',red='#a94d30',slate='#596062';
 let seed=1938;
 const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rnd()*a.length)],range=(a,b)=>a+rnd()*(b-a);
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),mid=(a,b)=>lerp(a,b,.5),dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),off=(p,x,z)=>[p[0]+x,p[1]+z],unit=(a,b)=>[(b[0]-a[0])/dist(a,b),(b[1]-a[1])/dist(a,b)],move=(p,d,s)=>off(p,d[0]*s,d[1]*s),perp=([x,z])=>[-z,x],up=([x,z],h)=>[x,z,h];
@@ -445,6 +445,7 @@ function docks(){
  boat([142,381],[179,387],6.4,true);boat([541,452],[496,448],7,true);boat([51,234],[57,202],6.1,true)
 }
 export function build(){
+ const textures=generate();
  let model=new T.Group();town();cathedral();institutions();gardens();docks();
  for(let [name,B] of Object.entries(batches)){
  let [g,m]=name.split('@');

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {midnight} from './memories/clock.js';
 const {PI:pi,sin,cos}=Math, tau=2*pi;
 const v=(...a)=>new T.Vector3(...a),z=v(0,0,1);
 let seed=16501;function u(a=0,b=1){seed=(1664525*seed+1013904223)>>>0;return a+(b-a)*seed/4294967296}
@@ -235,11 +236,11 @@ function batch(source,root){
 import {X,Z} from './blocks.js';
 export function citizens(scene,tracks,plan){
  const root=new T.Group(),source=new T.Group(),action=[];root.rotation.x=-pi/2;scene.add(root);
- function add(path,start,side,cart=false,rest=false){
-  const rig=group(source),anim=[],speed=rest?0:(cart?u(1.7,2.7):u(.87,1.3));
+ function add(path,start,side,cart=false,rest=false,models=source,animations=action){
+  const rig=group(models),anim=[],speed=rest?0:(cart?u(1.7,2.7):u(.87,1.3));
   if(cart)carriage(rig,0,0,0,anim,speed,0x293f3c,choose([0x6e3d25,0xad9678,0x4c372d]));
   else person(rig,0,0,.03,0,anim,u()<.46?'man':'woman',speed);
-  action.push((t,x,z)=>{
+  animations.push((t,x,z)=>{
    const n=path.at(start+speed*t);
    let a=n.x-side*Math.cos(n.a),b=n.z-side*Math.sin(n.a);
    if(!plan.valid(a,b,'walk',.3)){a=n.x;b=n.z}
@@ -259,12 +260,31 @@ export function citizens(scene,tracks,plan){
   }
  }
  const update=batch(source,root);
+ // Build the extra groups on the first festive evening only. Outside the event
+ // there are no extra matrix uploads, rig updates or draw calls.
+ const party=new T.Group(),guests=[];
+ let gather;
+ function extra(){
+  const models=new T.Group(),save=seed;
+  seed=20270101;
+  for(const [i,x,y] of [[16,992,712],[16,922,907],[11,806,862],[8,934,775],[11,779,918],[16,945,810],[11,884,694],[8,1070,810]]){
+   const track=tracks[i],s=track.nearest(X(x),Z(y));
+   for(let j=0;j<4;j++)add(track,s+u(-26,26),choose([-1,1])*u(3.2,5.1),false,false,models,guests)
+  }
+  seed=save;root.add(party);gather=batch(models,party)
+ }
  const full=[];root.children.forEach(o=>{if(o.isInstancedMesh)full.push(o)});
  let prev=-1;
  return (t,camera)=>{
   if(t-prev<.051)return;prev=t;
   for(let fn of action)fn(t,camera.position.x,camera.position.z);
   update(camera);
+  party.visible=midnight.company;
+  if(party.visible){
+   if(!gather)extra();
+   for(const fn of guests)fn(t);
+   gather(camera)
+  }
  }
 }
 

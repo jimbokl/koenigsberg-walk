@@ -1,0 +1,64 @@
+#tramCaptions{
+ position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;
+ bottom:calc(207px + env(safe-area-inset-bottom));width:max-content;max-width:min(36em,88vw);
+ padding:.62em 1.15em;border-radius:12px;background:rgba(9,20,25,.86);color:#fff8e6;
+ text-align:center;font:500 clamp(16px,1.42vw,30px)/1.44 Golos,sans-serif;
+ text-wrap:balance;transition:bottom .3s
+}
+body:has(dialog[open]) #tramCaptions{display:none}
+#hud.clean ~ #tramCaptions{bottom:calc(7vh + env(safe-area-inset-bottom))}
+@media(max-width:720px) and (min-height:601px){
+ #tramCaptions{bottom:calc(min(35vh,280px) + env(safe-area-inset-bottom));font-size:15px;max-width:92vw}
+}
+@media(max-height:600px){
+ #tramCaptions{bottom:calc(113px + env(safe-area-inset-bottom));font-size:14px;max-width:70vw}
+}
+@media(max-width:570px){
+ #tramHistory p{font-size:14px}
+}
+#tramHistory{width:min(94vw,78dvh,810px);padding:0;max-height:93dvh;overflow:auto;user-select:text;overscroll-behavior:contain}
+#tramHistory .guideDismiss{position:sticky;z-index:4;top:0;height:0}
+#tramHistory .close{position:absolute;z-index:4;right:13px;top:13px;background:#102220a6;color:#fffbef;border:1px solid #fff5;font:400 25px/1 Golos,sans-serif}
+#tramHistory .close:hover{background:#152926}
+#tramHistory h2{margin-top:5px;font-size:clamp(22px,3vw,32px)}
+#tramHistory details{line-height:1.55}
+#tramHistory ul{padding-left:20px}
+#tramHistory li+li{margin-top:8px}
+#tramHistory .photoNote{font-size:13px;color:#625b4b}
+.guidePoster{position:relative;container-type:inline-size;height:min(70dvh,141vw,785px);overflow:hidden;background:#1a302f;isolation:isolate}
+.guidePoster .guideHalf{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border-radius:0;color:white}
+.guidePoster .guideHalf:active{transform:none}
+.guidePoster .guideHalf img{display:block;position:absolute;max-width:none;user-select:none;pointer-events:none}
+#tramHistory[data-view=poster] .archive{clip-path:polygon(0 0,100% 0,100% calc(50% - 10cqw + 1px),0 calc(50% + 10cqw + 1px))}
+#tramHistory[data-view=poster] .archive img{height:112%;width:197%;left:-7%;top:-10%;object-fit:cover;object-position:8% 13%}
+#tramHistory[data-view=poster] .present{clip-path:polygon(0 calc(50% + 10cqw),100% calc(50% - 10cqw),100% 100%,0 100%)}
+#tramHistory[data-view=poster] .present img{width:100%;height:71%;bottom:-10%;left:0;object-fit:cover;object-position:45% 45%}
+#tramHistory[data-view=poster] .guideHalf{cursor:zoom-in}
+#tramHistory[data-view=poster] .guideHalf:focus-visible::after{content:'';position:absolute;inset:0;background:#f7d89347}
+.guideLettering{position:absolute;inset:0;color:#fffbef;pointer-events:none;user-select:none;white-space:nowrap;overflow:hidden;
+ background:radial-gradient(ellipse 42% 18% at right top,#2519129e,transparent),linear-gradient(180deg,#251912a3,transparent 36%,transparent 68%,#071c18d4),linear-gradient(135deg,#35231b8a,transparent 44%)}
+.guideLettering::before{content:'';position:absolute;top:50%;left:50%;width:150%;height:37cqw;transform:translate(-50%,-50%) rotate(-11.31deg);background:linear-gradient(180deg,transparent,#19181347 34%,#1819166b 50%,#00293866 60%,transparent)}
+.guideLettering span{position:absolute;display:block;text-shadow:0 .03em .15em #0005}
+.guideOldName{left:6.5%;top:7%;font:400 10.1cqw/1 Koenigsberg,Georgia,serif;letter-spacing:.005em}
+.guideNewName{right:6.5%;bottom:calc(7% + 4cqw);font:400 9.2cqw/1 Kaliningrad,Golos,sans-serif;letter-spacing:-.017em}
+.guideOldPlace,.guideNewPlace{font:500 clamp(10px,2.1cqw,14px)/1.4 Golos,sans-serif;text-transform:uppercase;letter-spacing:.13em}
+.guideOldPlace{left:7%;top:calc(7% + 11.6cqw)}
+.guideNewPlace{right:6.8%;bottom:7%}
+.guideBridge{top:50%;left:50%;transform:translate(-50%,-50%) rotate(-11.31deg);font:italic 400 18.5cqw/1 Koenigsberg,Georgia,cursive}
+.guideViews{display:flex;gap:4px;padding:4px;border-radius:26px;margin:14px auto 10px;width:min(92%,460px);background:#1b332f0e}
+.guideViews button{flex:1;padding:12px 0;border-radius:23px;font:500 clamp(13px,3.8vw,15px)/1.2 Golos,Arial,sans-serif}
+.guideViews button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.guideViews button[aria-pressed=false]:hover{background:#1b332f16}
+.guideEssay{padding:10px clamp(18px,3vw,32px) 25px}
+.guideSource{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 auto 18px;font-size:14px}
+.guideSource span{font-weight:600}
+#tramHistory:not([data-view=poster]){width:min(94vw,1060px)}
+#tramHistory:not([data-view=poster]) .guideLettering{display:none}
+#tramHistory:not([data-view=poster]) .guidePoster{height:min(68dvh,65vw);background:#152926}
+#tramHistory:not([data-view=poster]) .guideHalf{opacity:1;cursor:default}
+#tramHistory:not([data-view=poster]) img{width:100%;height:100%;inset:0;object-fit:contain}
+@media(max-height:540px){
+ #tramHistory{width:min(96vw,max(310px,87dvh));max-height:96dvh}
+ .guideViews{margin-top:6px;margin-bottom:2px}
+ .guideViews button{font-size:13px}
+}

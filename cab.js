@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {batch,material} from './blocks.js';
 
-export function cab(train){
+export function cab(train,bell){
  const equipment=new T.Group();
  train.add(equipment);
+ bell.position.set(3.43,1.545,.025);equipment.add(bell);
  const parts=batch(),brass=0xb48447,wood=0x5c3421,black=0x222522,cream=0xe6c78a;
  const metal=new T.MeshStandardMaterial({color:0xe9b86c,metalness:.13,roughness:.34,emissive:0xd08b41,emissiveIntensity:.31});
  const grip=new T.MeshStandardMaterial({color:black,roughness:.68});
@@ -49,7 +50,7 @@ export function cab(train){
   const c=document.createElement('canvas');c.width=512;c.height=88;
   const g=c.getContext('2d');g.fillStyle='#322a20';g.fillRect(0,0,512,88);
   g.strokeStyle='#e7c888';g.lineWidth=5;g.strokeRect(4,4,504,80);
-  g.textAlign='center';g.fillStyle='#ffedbd';g.font='bold 67px Georgia';g.fillText(n,256,66);
+  g.textAlign='center';g.fillStyle='#ffedbd';g.font='400 66px Koenigsberg, Georgia';g.fillText(n,256,70);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
   return new T.MeshBasicMaterial({map:t})
  });
@@ -58,7 +59,7 @@ export function cab(train){
   sign.rotation.y=k*Math.PI/2;return sign
  });
  const number=document.createElement('canvas');number.width=256;number.height=176;
- const ctx=number.getContext('2d');ctx.fillStyle='#ffcf79';ctx.font='bold 156px Georgia';
+ const ctx=number.getContext('2d');ctx.fillStyle='#ffcf79';ctx.font='400 160px Koenigsberg, Georgia';
  ctx.textAlign='center';ctx.fillText('27',128,134);
  const gilding=new T.CanvasTexture(number);gilding.colorSpace=T.SRGBColorSpace;
  const enamel=new T.MeshBasicMaterial({map:gilding,transparent:true,depthWrite:false,alphaTest:.1});

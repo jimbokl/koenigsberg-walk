@@ -6,6 +6,8 @@ import {build as buildIsland,footprints,vessels} from './island/model.js';
 import {plan} from './plan.js';
 import {terrain} from './terrain.js';
 import {winterSurfaces,flurries} from './winter.js';
+import {quality} from './quality.js';
+import {streetLife} from './street.js';
 import {festival} from './festival.js';
 import {cab} from './cab.js';
 import {motorCar} from './motor.js';
@@ -40,13 +42,14 @@ export async function makeWorld(canvas0,progress){
  camera.rotation.order='YXZ';
  const tex={},loader=new T.TextureLoader(),model=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  progress(6);
- const [render,d,city,tram]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb?winter'),
+ const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb?winter'),model.loadAsync('media/foundry.glb'),
+ new Promise(resolve=>setTimeout(resolve,0)).then(()=>buildIsland()),
+ Promise.race([document.fonts.load('400 64px Koenigsberg','BÖRSE 27').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2200))]),
  ...['sky','paving','tile'].map(async n=>{
    let t=tex[n]=await loader.loadAsync('media/'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
    if(n==='tile')t.colorSpace=T.NoColorSpace
  })]);
  progress(29);const {gl,canvas,gpu}=render;
- const island=buildIsland();
  scene.add(island);
  d.walls.push(...footprints,...vessels);
  d.blocks.push(...footprints.slice(1));d.sites.push(footprints[0]);
@@ -55,7 +58,7 @@ export async function makeWorld(canvas0,progress){
  scene.add(sun,light,sun.target);sun.castShadow=true;
  const radius=small?185:224;
  Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:1170});
- sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(small?1536:3072);
+ sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.normalBias=.082;sun.shadow.bias=-.000124;sun.shadow.autoUpdate=false;
  const dome=mesh(scene,new T.SphereGeometry(1950,48,32),new T.MeshBasicMaterial({map:tex.sky,side:T.BackSide,fog:false,depthWrite:false}),false);
  const skyPos=dome.geometry.attributes.position,fogBlend=[];
@@ -79,20 +82,28 @@ export async function makeWorld(canvas0,progress){
  });scene.add(city.scene);
  const land=terrain(scene,d,tex,nav,gpu);
  progress(48);
- const {walls,roof,blocks}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)));
+ const {walls,roof,blocks,details}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)));
  const {water,tracks}=land;
  const trains=[];
  for(let [i,x,y] of [[16,994,710],[16,918,883],[11,816,838],[8,885,747],[26,1016,897],[11,909,661],[8,1211,795],[1,701,494],[14,1105,547],[4,1330,152]]){
   const p=tracks[i];let tramcar=tram.scene.clone();tramcar.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
   scene.add(tramcar);trains.push({i,object:tramcar,s:p.nearest(X(x),Z(y)),path:p})
  }
- const cabView=cab(trains[0].object);
+ // Keep the authored scale and offsets of the Unreal Geometry Script parts.
+ const ironwork={};foundry.scene.updateMatrixWorld(true);
+ foundry.scene.traverse(o=>{
+  if(!o.isMesh)return;
+  const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+  const piece=new T.Mesh(g,o.material);
+  ironwork[o.material.name]=piece
+ });
+ const cabView=cab(trains[0].object,ironwork.Klingel);
  const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
- const festiveCity=festival(scene,tracks,nav,trains[0].object);
+ const festiveCity=festival(scene,tracks,nav,trains[0].object,ironwork);
  const winter=winterSurfaces(land,roof,tex,island,processed,dome,tram.scene);
- const snowfall=flurries(scene,small);
+ const snowfall=flurries(scene,small),street=streetLife(scene,trains[0].object,details);
  const skiff=new T.Group(),boat=batch();
  boat.box(0,0,0,1.54,.21,3.54,0x714928);
  for(let k of [-1,1]){
@@ -132,13 +143,25 @@ export async function makeWorld(canvas0,progress){
  }
 
  function resize(){
-  let w=innerWidth,h=innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio,small?1.52:1.55,Math.sqrt(2350000/(w*h))));
+  const {dpr,pixels}=budget.current,w=innerWidth,h=innerHeight;
+  gl.setPixelRatio(Math.min(devicePixelRatio,dpr,Math.sqrt(pixels/(w*h))));
   gl.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:58;camera.updateProjectionMatrix()
  }
- resize();addEventListener('resize',resize);
  let lastCull=-1e3;
+ const budget=quality(gl,applyBudget);
+ function applyBudget({shadow}){
+  // Three WebGPU caches the shadow bind group. Resizing an allocated map leaves
+  // a destroyed texture bound. Use the saved profile on boot, vary coverage live.
+  if(!sun.shadow.map)sun.shadow.mapSize.setScalar(shadow);
+  const reach=radius*(shadow===512?.57:shadow===1536?.84:1);
+  Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.needsUpdate=true;lastCull=-1e3;resize()
+ }
+ applyBudget(budget.current);addEventListener('resize',resize);
  function renderFrame(state,t,dt){
   let {x,z,h,yaw,pitch,mode}=state;
+  const profile=budget.current;
   camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
   cabView(state);auto(state,camera,nav);horse(state,camera);
   dome.position.copy(camera.position);dome.position.y-=46;dome.rotation.y=-1.24;
@@ -146,15 +169,14 @@ export async function makeWorld(canvas0,progress){
    shadowPoint.copy(camera.position);sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(skyDir,535);sun.shadow.needsUpdate=true;
   }
   if(t-lastCull>.25||sun.shadow.needsUpdate){
-   const far=weather===1?555:small?825:1110;
+   const far=weather===1?555:profile.far;
    land.cull(x,z,Math.min(far,weather===3?580:870));
    for(let [a,b,w,r,e] of blocks){
     let dist=(a-x)**2+(b-z)**2;
-    if(w)w.visible=dist<far*far;if(r)r.visible=dist<far*far;if(e)e.visible=dist<(small?330:510)**2
+    if(w)w.visible=dist<far*far;if(r)r.visible=dist<far*far;if(e)e.visible=dist<profile.details**2
    }
-   for(let o of main){
-    const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
-    o.visible=(c.x-x)**2+(c.z-z)**2<(far+120)**2
+   for(let {o,c,radius} of cityBounds){
+    o.visible=(c.x-x)**2+(c.z-z)**2<(far+radius)**2
    }
    lastCull=t
   }
@@ -163,15 +185,21 @@ export async function makeWorld(canvas0,progress){
    let a=train.path.at(train.s+5.25*t);
    const own=mode==='tram'&&train===trains[0];
    if(own)a=state.vehicle;
-   train.object.visible=own||Math.hypot(x-a.x,z-a.z)<270&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
+   train.object.visible=own||Math.hypot(x-a.x,z-a.z)<profile.tram&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
    train.object.position.set(a.x,.051,a.z);train.object.rotation.y=PI/2-a.a
   }
   crowd(t,camera);skiff.visible=mode==='boat'&&weather!==3;
   if(skiff.visible){skiff.position.set(x,-3.43+sin(t*1.7)*.044,z);skiff.rotation.y=-yaw;skiff.rotation.z=.022*sin(t*1.21)}
   water.uniforms.t.value=t;
-  snowfall(camera,t,weather);festiveCity.frame(camera,t)
-  gl.render(scene,camera)
+  street(camera,state,t,weather,time,profile);
+  snowfall(camera,t,weather,profile.flakes);festiveCity.frame(camera,t)
+  gl.render(scene,camera);budget.frame()
  }
  progress(86);scene.updateMatrixWorld(true);
- return {nav,camera,canvas,gl,tracks,trains,environment,renderFrame,gpu:!!gpu}
+ const cityBounds=main.map(o=>{
+  const sphere=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+  return {o,c:sphere.center,radius:sphere.radius}
+ });
+ const {setQuality,getQuality,getQualityMode,getStats}=budget;
+ return {nav,camera,canvas,gl,tracks,trains,environment,renderFrame,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
 }

@@ -1,5 +1,7 @@
 import {delta,timetable} from './rails.js';
 import {M} from './blocks.js';
+import {citySound} from './citysound.js';
+const ambience=citySound();
 const $=id=>document.getElementById(id);
 const {PI,sin,cos,hypot,atan2}=Math;
 const lines=[
@@ -12,17 +14,22 @@ const lines=[
   ['Зелёный мост',3300,17],['Биржа',3404,4]
  ]}
 ];
-let ctx;
+let ctx,street,cityGain=.53;
+export function cityVolume(value){
+ cityGain=value;
+ if(street)street.gain.setTargetAtTime(cityGain,ctx.currentTime,.12)
+}
 const loops=new Map();
 async function loadWheel(name){
  const response=await fetch('./media/'+name+'.mp3');
  const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
  const src=ctx.createBufferSource(),gain=ctx.createGain();
  src.loop=true;src.buffer=buffer;gain.gain.value=0;
- src.connect(gain);gain.connect(ctx.destination);src.start();
+ src.connect(gain);gain.connect(street);src.start();
  loops.set(name,{src,gain})
 }
-export function mixWheels(state,active){
+export function mixWheels(state,active,dt=0){
+ ambience.update(state,dt,ctx,street,active&&cityGain>0&&!$('air').paused);
  for(const [name,{src,gain}] of loops){
   const horse=name==='horse',on=active&&!$('air').paused&&state.mode===(horse?'carriage':'tram');
   const speed=on?Math.min(1,state.vehicle.speed/(horse?3.5:7)):0;
@@ -34,15 +41,16 @@ export function enableBell(){
  if(!window.AudioContext)return;
  if(!ctx){
   ctx=new AudioContext();
+  street=ctx.createGain();street.gain.value=cityGain;street.connect(ctx.destination);
   for(let name of ['horse','rail'])loadWheel(name).catch(e=>console.warn('Запись недоступна',e))
  }
- ctx.resume().catch(()=>{})
+ ctx.resume().catch(()=>{});return ctx
 }
 function bell(horse){
  if(!ctx||$('air').paused||ctx.state!=='running')return;
  for(let beat of [0,.28])for(let [f,g] of [[841,.062],[1670,.026],[2357,.016],[4220,.003]]){
   const t=ctx.currentTime+beat,n=ctx.createOscillator(),v=ctx.createGain();
-  n.frequency.value=horse?1.32*f:f;n.connect(v);v.connect(ctx.destination);
+  n.frequency.value=horse?1.32*f:f;n.connect(v);v.connect(street);
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.006);
   v.gain.exponentialRampToValueAtTime(.0001,t+(horse?.51:1.55));
   n.start(t);n.stop(t+1.6)
@@ -50,17 +58,18 @@ function bell(horse){
 }
 export function transportTours(w,s,actions){
  let route,path,stop,next,dir,along,wait,speed,pause,inside,turn,lastTitle,mode,dist=0;
- let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide;
+ let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide,view=0,line=0;
  const {nav}=w;
  function pauseRide(p){
   pause=p;$('hold').textContent=p?'Ехать':'Пауза'
  }
  function camera(c){
+  view=c?1:0;
   snap=true;inside=c;turn=c?0:mode==='tram'?.37:.69;s.pitch=c?(mode==='tram'?-.075:-.10):-.224;
   $('cab').textContent=c?'Снаружи':mode==='tram'?'Из кабины':'Кучер'
  }
  function board(k,station=0,kind='tram',fromCab=false){
-  mode=kind;route=lines[k];path=w.tracks[route.track];
+  line=k;mode=kind;route=lines[k];path=w.tracks[route.track];
   route={...route,stops:route.stops.map(([n,d,i])=>[n,path.station(d),i])};
   rail=timetable(path,route.stops,kind==='carriage');
   left=clearance(-1);rightSide=clearance(1);
@@ -85,10 +94,11 @@ export function transportTours(w,s,actions){
   const old=filteredTurn;
   filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*12));
   if(inside){
-   const f=horse?.12:2.79;
-   s.x=x+sin(angle)*f;s.z=z-cos(angle)*f;
+   const f=horse?.12:view===4?-2.76:view>=2?-.01:2.79;
+   const side=view===2?.79:view===3?-.79:0;
+   s.x=x+sin(angle)*f+cos(angle)*side;s.z=z-cos(angle)*f+sin(angle)*side;
    const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*.18;
-   const target=angle+filteredTurn+lead;
+   const target=angle+filteredTurn+lead+(view===4?PI:side*1.35);
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*12));
    s.h=horse?2.45+.017*sin(dist*3.9):2.071;
   }else{
@@ -108,7 +118,14 @@ export function transportTours(w,s,actions){
    s.z=p.z+dir*sin(right)*shift;
    const target=atan2(x-s.x,s.z-z);
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*6.4));
-   s.h=horse?3.65:4.52
+   s.h=horse?3.65:view===5?4.12:4.52
+  }
+  if(view===5){
+   const f=path.at(along-dir*36),g=path.at(along+dir*11);
+   const v=angle-.4;
+   s.x=f.x-19*cos(v);s.z=f.z-19*sin(v);s.h=47;
+   const target=atan2(g.x-s.x,s.z-g.z);
+   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*3.4))
   }
   snap=false
  }
@@ -144,7 +161,12 @@ export function transportTours(w,s,actions){
   next=stop+(terminal?-dir:dir);bell(mode!=='tram')
  }
  function reverse(){
-  terminal=false;dir*=-1;snap=true;turn=inside?0:mode==='tram'?.37:.69
+  terminal=false;
+  if(stop===0&&actions.circuit?.()){
+   const remaining=wait;
+   board(1-line,0,mode,inside);wait=remaining;returning=true;return
+  }
+  dir*=-1;snap=true;turn=inside?0:mode==='tram'?.37:.69
  }
  function update(dt){
   if(!pause){
@@ -196,5 +218,30 @@ export function transportTours(w,s,actions){
   const {x,z,a}=s.vehicle;
   if(!actions.move(x+3.1*cos(a),z+3.1*sin(a)))actions.move(x,z);s.yaw=a;actions.slug('p'+route.stops[stop][2])
  };
- return {board,update,choose,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}}
+ function shot(n){
+  camera(n>=1&&n<=4);view=n;
+  if(n===2||n===3)s.pitch=-.045;
+  if(n===5)s.pitch=-.69;
+  course(0)
+ }
+ function snapshot(){
+  return {line,stop,dir,along,wait,elapsed,mode,inside,view,turn:filteredTurn,paused:pause,speed,next}
+ }
+ function restore(v){
+  if(!v||![0,1].includes(v.line)||!Number.isInteger(v.stop)||!lines[v.line].stops[v.stop]||
+     !['tram','carriage'].includes(v.mode)||![1,-1].includes(v.dir))return false;
+  board(v.line,v.stop,v.mode,!!v.inside);
+  if(route.stops[v.stop+v.dir]){
+   dir=v.dir;next=stop+dir;
+   if(Number.isFinite(v.elapsed)&&!v.wait){
+    const leg=rail.run[Math.min(stop,next)];
+    elapsed=Math.max(0,Math.min(leg.duration,v.elapsed));wait=0;returning=true
+   }
+  }
+  snap=true;update(0);
+  if(v.mode==='tram'&&Number.isInteger(v.view)&&v.view>=0&&v.view<=5)shot(v.view);
+  if(Number.isFinite(v.turn)){turn=Math.max(-PI,Math.min(PI,v.turn));snap=true;update(0)}
+  return true
+ }
+ return {board,update,choose,snapshot,restore,shot,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}}
 }
