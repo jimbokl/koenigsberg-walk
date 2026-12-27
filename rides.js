@@ -127,7 +127,8 @@ export function transportTours(w,s,actions){
   progress.setAttribute('aria-label',progress.title)
  }
  function pauseRide(p){
-  pause=p;$('hold').textContent=p?'Ехать':'Пауза'
+  pause=p;$('hold').textContent=p?'Ехать':'Пауза';
+  $('presentDay').hidden=!p||mode!=='tram'
  }
  function camera(c){
   view=c?1:0;

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {memorial} from './kant.js?impact2';
 import {generate} from './textures.js';
 import {X,Z} from '../blocks.js';
 // Least-squares registration against five bridge landings and the Dom portal.
@@ -566,7 +567,7 @@ function clock(center,dir,h,r){
  }
  face(p.map(a=>a[0]),'#ffffff','clock',p.map(a=>a[1]))
 }
-function cathedral(){
+function cathedral(textures){
  group='Собор';
  const U=unit([449,286],[559,296]),V=perp(U),at=(x,z)=>move(move([449,286],U,x),V,z);
  const slab=(x,z,w,d)=>[at(x-w/2,z-d/2),at(x+w/2,z-d/2),at(x+w/2,z+d/2),at(x-w/2,z+d/2)]
@@ -587,6 +588,7 @@ function cathedral(){
  let z=s*d/2;
  for(let i=0;i<=N;i++){
  let x=x0+(x1-x0)*i/N;
+ if(s===-1&&x===109){stone(x,z,1.3,2.88,9,h-2.8);continue}
  stone(x,z,1.6,3.8,0,6);stone(x,z,1.3,2.88,6,h-2.8);
  stone(x,z,1.65,4.1,5.75,6.17,brickLight);stone(x,z,1.57,3,h-3,h-2.5,brickLight)
  if(i===N)continue;
@@ -603,9 +605,7 @@ function cathedral(){
  }
  for(let z=-7;z<=7;z+=3.5)wall(at(109.04,z-1.5),at(109.04,z+1.5),5.5,23,'#fff','goth');
  for(let z=-6;z<=6;z+=3)wall(at(109.06,z-1.25),at(109.06,z+1.25),26,35-Math.abs(z),'#fff','niche');
- // Kant colonnade by the north-east choir wall
- for(let i=0;i<7;i++)for(let z of [-17,-12.1])stone(94+2.4*i,z,.64,.64,.35,5.3,'#ac6b50')
- prism(slab(101,-14.5,16,6.5),.02,.52,limestone);prism(slab(101,-14.5,16.3,6.7),5.25,5.95,metal);
+ memorial({at,prism,face,wall,up,beam,textures});
  // Westwerk
  stone(6,0,12,36,0,29.3);
  picture('cathedral',at(0,18),at(0,-18),11.74,2.55,.18,2.3);
@@ -1053,7 +1053,7 @@ function gardens(){
  [[143,359],[230,371],12,.77],[[147,363],[225,374],10,.69],
  [[211,321],[226,262],8,.7],[[253,329],[270,274],7,.66],
  [[451,312],[494,324],7,1.12],[[466,320],[501,338],6,1.03],[[453,261],[533,272],10,.93],
- [[554,269],[558,307],6,1.02],[[592,250],[593,311],8,.87],[[381,190],[396,169],3,.57],
+ [[571,268],[580,305],6,1.02],[[592,250],[593,311],8,.87],[[381,190],[396,169],3,.57],
  [[401,224],[416,259],4,.73],[[441,250],[461,241],3,.92],[[524,333],[520,345],3,.73],
  [[97,227],[81,327],8,.59],[[104,190],[141,106],7,.67],[[158,87],[194,75],4,.59]
  ])for(let i=0;i<n;i++)tree(lerp(a,b,(i+.38)/n),s*range(.91,1.15))
@@ -1155,7 +1155,7 @@ function docks(){
 }
 export function build(prepared){
  const textures=generate(prepared);
- let model=new T.Group();town();cathedral();institutions();gardens();docks();
+ let model=new T.Group();town();cathedral(textures);institutions();gardens();docks();
  for(let [name,B] of Object.entries(batches)){
  let [g,m]=name.split('@');
  let geo=new T.BufferGeometry();
@@ -1164,6 +1164,11 @@ export function build(prepared){
  if(m)geo.setAttribute('uv',new T.Float32BufferAttribute(B.tex,2))
  geo.setIndex(B.idx);geo.computeVertexNormals();
  let mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:textures[m]||null,flatShading:true});
+ if(m==='kantIron'){mat.alphaTest=.28;mat.alphaToCoverage=true}
+ if(m==='granite'){mat.emissiveMap=textures[m];mat.emissive.setHex(0xfaf0e0);mat.emissiveIntensity=.08}
+ if(m==='porphyry'||m==='kantName'||m==='coffers'){
+  mat.emissiveMap=textures[m];mat.emissive.setHex(m==='kantName'?0xffd0a6:0xffae79);mat.emissiveIntensity=m==='kantName'?.4:.145
+ }
  if(m==='portals')mat.alphaTest=.48;
  if(textures[m]?.userData.windowLight)mat.userData.windowLight=textures[m].userData.windowLight;
  mat.shadowSide=T.DoubleSide;

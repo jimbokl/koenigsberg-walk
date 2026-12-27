@@ -1,5 +1,5 @@
-import {createFocus} from './guide/focus.js?impact1';
-import {scenes} from './guide/scenes.js?impact1';
+import {createFocus} from './guide/focus.js?impact2';
+import {scenes} from './guide/scenes.js?impact2';
 
 // Distances along the smoothed paths of the three routes, in metres. Each cue has
 // a short boarding window so a late arrival never starts a story out of place.
@@ -57,7 +57,7 @@ const asset = path => new URL('./guide/'+path+(path.startsWith('ring-')?'?tram33
 function addStyle(){
  if(document.getElementById('tramGuideStyles'))return;
  const el=document.createElement('link');
- el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css?impact1');
+ el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css?impact2');
  document.head.append(el)
 }
 
@@ -356,9 +356,9 @@ export function createGuide({msg,duck}){
   start,stop,update,active:()=>enabled,setMuted,busy:()=>!!playing,focus,
   view(state,ride,dt){
    const cue=cues[pointer];
-   // Begin a dissolve just before the spoken name when approaching a landmark.
+   // Begin fading to black just before the spoken name when approaching a landmark.
    const anticipate=cue&&cue.stop===ride.stop&&ride.along<=cue.from&&
-    cue.from-ride.along<Math.max(.15,ride.speed*.54);
+    cue.from-ride.along<Math.max(.15,ride.speed*.78);
    const nearby=cue&&cue.stop===ride.stop&&ride.along<=cue.from&&ride.speed>0&&
     cue.from-ride.along<ride.speed*4.8;
    const turning=ride.line===0&&ride.stop===3&&ride.elapsed<8;

@@ -127,7 +127,7 @@ export function createStory({tours,state,guide,music,openGift,openEra}){
   ticket.className='';ticket.hidden=false;
   send('start')
  }
- function update(dt){
+ function update(dt,through=false){
   if(!live)return;
   const ride=tours.snapshot();
   // A slow last download can run into the direction change. The driver
@@ -150,8 +150,9 @@ export function createStory({tours,state,guide,music,openGift,openEra}){
     click(music)
    }else if(punched&&elapsed>5)ticket.classList.add('klDeparted')
   }
-  if(station!==5||guide.busy()||Math.abs(ride.wait-2.5)<.44||document.querySelector('dialog[open]'))return;
+  if(station!==5||guide.busy()||(!through&&Math.abs(ride.wait-2.5)<.44)||document.querySelector('dialog[open]'))return;
   live=false;music.open(false);
+  if(through){send('complete');return}
   revealSeat();
   end.showModal();end.scrollTop=0;
   send('complete')

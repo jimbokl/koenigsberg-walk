@@ -53,7 +53,7 @@ export function batch(){
    if(k>1)i.push(n,n+k-1,n+k)
   }
  }
- function box(x,y,z,w,h,d,color,angle=0){
+ function box(x,y,z,w,h,d,color,angle=0,capTop=true){
   const a=Math.cos(angle),b=Math.sin(angle);
   const x1=w*a/2,z1=w*b/2,x2=d*b/2,z2=d*a/2;
   const v=(u,r,H)=>[x+(u*x1-r*x2),H,z+(u*z1+r*z2)];
@@ -62,7 +62,7 @@ export function batch(){
   for(let k=0;k<4;k++){
    const j=(k+1)%4;face([low[k],high[k],high[j],low[j]],color,null,[.67,1,1,.67])
   }
-  face([high[3],high[2],high[1],high[0]],color)
+  face(capTop?[high[3],high[2],high[1],high[0]]:low,color)
  }
  function done(scene,m,shadow=true){
   if(!i.length)return;

@@ -214,3 +214,53 @@ html.largeUI #atlas #results{min-height:126px}
 }
 #results .klCredit{margin:0 15px 10px;color:#62584b;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 #results .klCredit a{color:inherit;text-underline-offset:2px}
+
+#itinerary #wholeTrip{display:flex;width:100%;margin:12px 0;justify-content:center;min-height:42px;padding:8px;font-size:14px;white-space:normal}
+#ride #presentDay{min-height:40px;color:var(--gold);font-weight:600;white-space:nowrap}
+#ride:has(#presentDay:not([hidden])) .tripButtons b{display:none}
+@media(min-width:921px) and (max-width:1180px){
+ #ride:has(#presentDay:not([hidden])) #lenses::after{display:none}
+}
+@media(max-width:425px){#ride .tripButtons #presentDay{font-size:11px;padding-inline:5px}}
+body:has(#seeToday[open]) :is(#hud,#storyCut){visibility:hidden}
+#seeToday{border-radius:0;box-shadow:none;margin:0;border:0;padding:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:transparent;color:#fff4db;font-family:Golos,sans-serif}
+#seeToday[open]{display:flex;flex-direction:column;justify-content:space-between}
+#seeToday::backdrop{background:transparent;backdrop-filter:none}
+#seeToday .cityNow{position:absolute;inset:0;clip-path:inset(0 0 0 calc(100% - var(--portion)));display:grid;place-items:center;background:#10181b}
+#seeToday .softBackdrop{position:absolute;inset:-36px;background:center/cover;filter:blur(24px) brightness(.46)}
+#seeToday.split .cityNow img{object-fit:cover}
+#seeToday.split .cityNow:after{content:'';position:absolute;inset-block:0;left:calc(100% - var(--portion));border-left:2px solid #ffdf9ad9}
+#seeToday img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#seeToday [role=status]{z-index:1;font-size:14px;text-align:center;padding:1em}
+#seeToday header,#seeToday footer{margin:0;border:0;display:flex;position:relative;padding:clamp(14px,3vw,40px);gap:10px}
+#seeToday header{align-items:flex-start;justify-content:space-between;background:linear-gradient(#081218de,transparent);padding-top:max(18px,env(safe-area-inset-top))}
+#seeToday h2{font:400 clamp(20px,3.2vw,48px)/1.07 Koenigsberg,Georgia,serif;text-shadow:0 2px 6px #000b;margin:6px 0 0;color:inherit;text-wrap:balance}
+#seeToday small{color:#ffdc95;font:600 clamp(11px,1vw,15px)/1.2 Golos,sans-serif;text-shadow:0 1px 5px #000}
+#seeToday footer{flex-direction:column;align-items:center;padding-top:32px;padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#081218eb 30%,#081218)}
+#seeToday button{font:500 14px/1.1 Golos,sans-serif;border:1px solid #ffffff36;min-height:40px;padding:8px 14px;border-radius:26px;white-space:nowrap;background:#101e24db;color:inherit}
+#seeToday button:hover{border-color:var(--gold)}
+#seeToday button[aria-pressed=true]{background:#ffde9e;color:#292219}
+#seeToday .nowSelect,#seeToday .nowCredit{display:flex;gap:6px;align-items:center;justify-content:center;text-align:center}
+#seeToday input{accent-color:#ffdc95;width:min(90vw,540px);margin:0;cursor:ew-resize}
+#seeToday .nowCredit,#seeToday p{margin:0;font:400 12px/1.35 Golos,sans-serif;text-align:center;color:#dddeda}
+#seeToday a{color:#ffdfaa;text-underline-offset:2px}
+#seeToday #nowNext{font-size:13px;border:0;min-height:32px;color:#ffdfaa;background:#28404b;flex-shrink:0}
+@media(max-width:560px),(max-height:520px){
+ #seeToday button{padding:7px 9px;font-size:12px}
+ #seeToday header,#seeToday footer{padding-inline:10px;gap:6px}
+ #seeToday .nowSelect{gap:4px}
+ #seeToday .nowCredit,#seeToday p,#seeToday #nowNext{font-size:11px}
+}
+@media(max-height:500px){
+ #seeToday header{padding-block:6px 15px}
+ #seeToday footer{padding-block:16px 5px;gap:3px}
+ #seeToday footer p{display:none}
+ #seeToday button{min-height:30px}
+ #seeToday h2{font-size:19px}
+}
+
+@media(max-width:365px) and (orientation:portrait){
+ body[data-mode=tram]:has(#presentDay:not([hidden])) #openMap #mini{width:37px}
+ body[data-mode=tram]:has(#presentDay:not([hidden])) #openMap span{font-size:0;gap:0;padding:4px 9px}
+ body[data-mode=tram]:has(#presentDay:not([hidden])) #openMap{bottom:calc(97px + env(safe-area-inset-bottom))}
+}

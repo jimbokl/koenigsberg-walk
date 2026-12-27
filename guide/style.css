@@ -96,3 +96,11 @@ body:has(dialog[open]) #tramCaptions{display:none}
   top:calc(52px + env(safe-area-inset-top));padding-block:3px;line-height:1.16
  }
 }
+
+/* Leave the sloping stone and the lettering visible through the central bay. */
+@media(min-width:1120px) and (min-height:600px){
+ html:not(.largeUI) #hud:not(.clean)~#tramCaptions[data-cue=organ]{top:42%;bottom:auto;left:var(--pad);width:23vw;max-width:23vw;transform:translateY(-50%);text-align:left}
+}
+@media(orientation:portrait) and (min-height:670px){
+ html:not(.largeUI) #hud:not(.clean)~#tramCaptions[data-cue=organ]{top:calc(198px + env(safe-area-inset-top));bottom:auto}
+}

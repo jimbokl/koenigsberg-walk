@@ -256,6 +256,8 @@ export async function makeWorld(canvas0,progress){
  function renderFrame(state,t,dt,force=false){
   let {x,z,h,yaw,pitch,mode}=state;
   const profile=budget.current;
+  const near=state.guideNear??.17;
+  if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
   camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
   cabView(state);auto(state,camera,nav);horse(state,camera);
   const glazing=mode==='tram'&&state.vehicle.cab?inside:outside;

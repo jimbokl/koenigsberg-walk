@@ -126,7 +126,8 @@ export function crossings(scene,bridges,detail,ground){
    }
    lantern(s,o,y+(lamps===1?.15:.82),1)
   }
-  box(n/2,-.51,0,n+2,.509,w,base);
+  // The paved surfaces supply the top faces. Close these girders underneath.
+  detail.box(...local(n/2,-.51,0),n+2,.509,w,base,th,false);
   // Individual footways, kerbs, side gutters and the centre joint of the leaves.
   const top=(l,r,h,col,scale)=>{
    const coords=[[-1,l],[-1,r],[n+1,r],[n+1,l]];
@@ -148,7 +149,7 @@ export function crossings(scene,bridges,detail,ground){
   }
   for(const k of [-1,1]){
    const o=k*side;
-   box(n/2,-.66,k*(road+half)*.5,n+1,.78,half-road,base);
+   detail.box(...local(n/2,-.66,k*(road+half)*.5),n+1,.78,half-road,base,th,false);
    top(k*road,k*half,.126,0xe3dbce,2.15);
    box(n/2,.002,k*(road-.16),n+.8,.004,.32,0x776b59);
    const count=Math.ceil(n/1.1);
@@ -251,7 +252,7 @@ export function crossings(scene,bridges,detail,ground){
  const highSpan=spans.find(b=>b.style?.key==='hohe');
  if(highSpan)highHouse(highSpan,detail,metal);
  const iron=metal.done(scene,material());
- const cut=lace.done(scene,material({map:fretwork(),alphaTest:.38,side:T.DoubleSide}),false);
+ const cut=lace.done(scene,material({map:fretwork(),alphaTest:.38,alphaToCoverage:true,side:T.DoubleSide}),false);
  if(iron)iron.name='Прегель · фонари и опоры';
  if(cut)cut.name='Прегель · чугунное кружево';
  return {

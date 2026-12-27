@@ -23,7 +23,7 @@ function section(o){
 function fittings(g,lamps,bridges){
  const p=g.attributes.position;
  for(let i=0;i<p.count;i+=20){
-  const y=p.getY(i),h=p.getY(i+16)-y;
+  const y=p.getY(i),h=p.getY(i+1)-y; // Top of the side, regardless of which face caps the box.
   const bridge=close(y,-.51)&&close(h,.509),bulb=close(y,3.8)&&close(h,.76);
   if(!bridge&&!bulb&&!(close(y,4.22)&&close(h,.52)))continue;
   const x=(p.getX(i)+p.getX(i+9))*.5,z=(p.getZ(i)+p.getZ(i+9))*.5;

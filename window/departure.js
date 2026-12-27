@@ -22,6 +22,14 @@
   <div><button type="button" id="earlySound" aria-pressed="true">Со звуком</button>
   <button type="button" id="earlyCancel">Отменить</button></div>
  </div>`;
+ let first=!location.hash;
+ for(const store of ['localStorage','sessionStorage']){
+  try{if(window[store].getItem('kl.firstTram.v1')==='1')first=false}catch{}
+ }
+ if(first){
+  desk.querySelector('#wl-terms').textContent='3 экскурсии подряд · 9 минут · Со звуком';
+  desk.querySelector('#wl-stub strong').textContent='Собор → Биржа → Замок'
+ }
  actions.before(desk);screen.dataset.counter='open';
  const line=document.createElement('div');
  line.id='wl-route';line.setAttribute('aria-label','От замка через Кафедральный собор до Ломзе, шесть остановок');

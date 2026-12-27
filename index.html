@@ -37,14 +37,14 @@
 <!-- Deferred, but requested before the city so a tap works on a slow link. -->
 <script defer fetchpriority="high" src="window/measure/measure.js?window1"></script>
 <script defer fetchpriority="high" src="window/loading/loading.js?impact1"></script>
-<script defer fetchpriority="high" src="window/departure.js?impact1"></script>
+<script defer fetchpriority="high" src="window/departure.js?impact2"></script>
 <link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?window1">
+<link rel="stylesheet" href="style.css?impact2">
 <link rel="stylesheet" href="premiere/desk.css?window1">
 <link rel="stylesheet" href="history/album.css?window1">
 <link rel="stylesheet" href="window/history/history.css?window1">
-<link rel="stylesheet" href="window/cover.css?impact1">
+<link rel="stylesheet" href="window/cover.css?impact2">
 <link rel="stylesheet" href="window/comfort.css?impact1">
 <link rel="stylesheet" href="window/story.css?impact1">
 <link rel="stylesheet" href="window/loading/loading.css?impact1">
@@ -71,7 +71,7 @@
     "three": "./lib/three.module.min.js",
     "./history/castle-ring.js": "./history/castle-ring.js?window1",
     "./history/streets.js": "./history/streets.js?window1",
-    "./history/crossings.js": "./history/crossings.js?window1",
+    "./history/crossings.js": "./history/crossings.js?impact2",
     "./history/altstadt.js": "./history/altstadt.js?window1",
     "./history/market.js": "./history/market.js?window1",
     "./history/langgasse.js": "./history/langgasse.js?window1",
@@ -81,7 +81,7 @@
     "./landmark-details.js": "./landmark-details.js?window1",
     "./royal-details.js": "./royal-details.js?window1",
     "./atlas.js": "./atlas.js?impact1",
-    "./blocks.js": "./blocks.js?impact1",
+    "./blocks.js": "./blocks.js?impact2",
     "./bridges.js": "./bridges.js?impact1",
     "./cab-instruments.js": "./cab-instruments.js?window1",
     "./premiere/seats.js": "./premiere/seats.js?impact1",
@@ -89,15 +89,15 @@
     "./citysound.js": "./citysound.js?window1",
     "./concert.js": "./concert.js?window1",
     "./director.js": "./director.js?impact1",
-    "./engine.js": "./engine.js?impact1",
+    "./engine.js": "./engine.js?impact2",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
     "./festival.js": "./festival.js?window1",
     "./flight.js": "./flight.js?window1",
-    "./guide.js": "./guide.js?impact1",
+    "./guide.js": "./guide.js?impact2",
     "./icons.js": "./icons.js?window1",
-    "./island/model.js": "./island/model.js?impact1",
+    "./island/model.js": "./island/model.js?impact2",
     "./island/textures.js": "./island/textures.js?impact1",
     "./life.js": "./life.js?window1",
     "./memories/card.js": "./memories/card.js?window1",
@@ -108,7 +108,7 @@
     "./plan.js": "./plan.js?window1",
     "./quality.js": "./quality.js?impact1",
     "./rails.js": "./rails.js?window1",
-    "./rides.js": "./rides.js?impact1",
+    "./rides.js": "./rides.js?impact2",
     "./street.js": "./street.js?impact1",
     "./terrain.js": "./terrain.js?window1",
     "./winter.js": "./winter.js?impact1",
@@ -137,7 +137,7 @@
     "./premiere/snow.js": "./premiere/snow.js?window1",
     "./premiere/snowAir.js": "./premiere/snowAir.js?window1",
     "./premiere/snowIce.js": "./premiere/snowIce.js?window1",
-    "./premiere/snowSurface.js": "./premiere/snowSurface.js?window1",
+    "./premiere/snowSurface.js": "./premiere/snowSurface.js?impact2",
     "./premiere/ticket/sketch.js": "./premiere/ticket/sketch.js?impact1",
     "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?impact1",
     "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?window1",
@@ -182,6 +182,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  </header>
  <aside class="glass" id="extras">
   <button id="returnNow" class="glass" hidden><i data-i="tram"></i><span>В трамвай</span></button>
+  <button id="tour" aria-pressed="false" title="Облёт замка и острова"><i data-i="play"></i><span>Автооблёт</span></button>
   <button id="cityPhotos" aria-label="Исторические фотографии" aria-haspopup="dialog" title="Исторические фотографии"><i data-i="archive"></i></button>
   <button id="postcard" aria-label="Создать открытку" title="Создать открытку"><i data-i="mail"></i></button>
   <button id="moreTrips" aria-label="Зимние прогулки и подарки" aria-haspopup="dialog" title="Прогулки, билеты и подарки"><i data-i="more"></i></button>
@@ -192,7 +193,6 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <button id="info" title="Об этом месте"><h1 id="russian"></h1><i data-i="info"></i></button>
   <div class="row">
    <button id="go" class="gold"><span>К воротам</span><i data-i="arrow"></i></button>
-   <button class="glass" id="tour" title="Автоматический облёт замка и острова"><i data-i="play"></i>Облёт</button>
    <div id="browse" class="glass"><button id="prev" title="Предыдущее место" aria-label="Предыдущее место"><i data-i="prev"></i></button><b></b><button id="next" title="Следующее место" aria-label="Следующее место"><i data-i="next"></i></button></div>
   </div>
  </section>
@@ -203,6 +203,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <div class="tripButtons glass">
    <button id="cab" title="Быстрая смена вида · C">Из кабины</button><button id="lenses" aria-label="Выбрать ракурс" title="Выбрать ракурс · V" aria-haspopup="dialog" aria-controls="seats"><i data-i="lens"></i></button><b></b>
    <button id="hold">Пауза</button>
+   <button id="presentDay" aria-haspopup="dialog" hidden>Как сейчас</button>
    <button id="skip" title="К следующей остановке" aria-label="Следующая остановка"><i data-i="skip"></i></button><b></b>
    <button id="leave">Выйти</button>
   </div>
@@ -221,7 +222,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <button data-mode="car"><i data-i="car"></i>Машина</button>
   <button data-mode="boat"><i data-i="boat"></i>Лодка</button>
  </div>
- <button id="openMap" title="Открыть карту · M"><canvas id="mini" width="304" height="304"></canvas><em>С</em><span class="glass"><i data-i="map"></i>Карта <kbd>M</kbd></span></button>
+ <button id="openMap" aria-label="Открыть карту" title="Открыть карту · M"><canvas id="mini" width="304" height="304"></canvas><em>С</em><span class="glass"><i data-i="map"></i>Карта <kbd>M</kbd></span></button>
  <div class="glass" id="vertical"><button aria-label="Выше" title="Выше · E"><i data-i="plus"></i></button><button aria-label="Ниже" title="Ниже · Q"><i data-i="minus"></i></button></div>
  <div id="stick" aria-label="Джойстик движения"><div></div></div>
  <output id="message" aria-live="polite"></output>
@@ -304,6 +305,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
 <dialog id="itinerary" class="paper" aria-labelledby="linesTitle">
  <div class="heading"><h2 id="linesTitle">Где садимся?</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
  <p>Основа схемы — план 1905 года. Кольцо вокруг замка, названия остановок и расписание придуманы для прогулки.</p>
+ <button id="wholeTrip" class="gold">Три экскурсии подряд · 9 минут</button>
  <div class="lineChoice">
   <section class="lineSheet">
    <button id="unfold" aria-expanded="false" aria-controls="railSheet"><i data-i="map"></i>Все линии на плане</button>
@@ -362,7 +364,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <dt>Назад</dt><dd>Esc · закрыть окно, выйти из ночного показа или полёта</dd>
  </dl>
  <p>В «Карте и поиске» откройте «Справочник». Вкладка «Сегодня» показывает современные адреса. Наберите «Калининград», чтобы пройти шесть мест по старым снимкам.</p>
- <p>Нажмите «Облёт», чтобы за полторы минуты пролететь от замка к собору. Пробел ставит полёт на паузу, Esc возвращает управление.</p>
+ <p>«Автообход» ведёт пешком через город, «Автопоездка» в машине идёт вокруг замка, а «Автопрогулка» на реке огибает остров. Для ручного управления нажмите ту же кнопку или начните движение. В режиме полёта «Автооблёт» за полторы минуты проведёт вас от замка к собору. Пробел ставит полёт на паузу, Esc возвращает к исходной точке. В трамвае и повозке «Автопоездка» чередует ракурсы. Выбор камеры вручную отключает смену видов.</p>
  <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Кнопка с камерой открывает шесть видов из трамвая и снаружи. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
@@ -493,5 +495,5 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
 })();
 </script>
 <script type="module" src="window/gift-early.js?window1"></script>
-<script type="module" id="cityApp" src="app.js?impact1"></script>
+<script type="module" id="cityApp" src="app.js?impact2"></script>
 </body></html>
