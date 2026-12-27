@@ -29,7 +29,7 @@ function approach(state,nav,t){
  state.pitch=mix(state.pitch,Math.atan2(1.82+Math.tan(.46)*Math.hypot(X(u)-x,Z(v)-z)-state.h,r),aim)
 }
 
-export function createEra({world,state,msg,jump,enter,setMode,getSky,setSky,scene=world.scene,island=world.island,camera=world.camera}){
+export function createEra({world,state,msg,jump,enter,setMode,getSky,setSky,slug,scene=world.scene,island=world.island,camera=world.camera}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const tram=()=>document.querySelector('#modes [data-mode="tram"]');
  let live=null;
@@ -130,7 +130,10 @@ export function createEra({world,state,msg,jump,enter,setMode,getSky,setSky,scen
    setMode('fly');
    live={layer,view,route,previous,sky:change?sky:null,f:reduced.matches?0:1,motion:reduced.matches?null:{demo:true,t:0}};
    if(change)setSky({time:2,weather:3});
-   live.ui=overlay({close:stop,go,seek,play,to,hasTram:!!tram()});
+   live.ui=overlay({close(){
+    stop();
+    if(location.hash==='#era')slug?.('island')
+   },go,seek,play,to,hasTram:!!tram()});
    window.addEventListener('hashchange',stop,true);
    update(0);
    return true

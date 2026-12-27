@@ -253,6 +253,14 @@ h1 em {
 }
 .letter p:not(.hello) + p { margin-top: 12px }
 .letter .link { margin-top: 14px; font-size: 14px }
+.letter .winter-set {
+  margin-top: 6px;
+  padding-block: 15px 7px;
+  border-top: 1px solid #a87e4950;
+  width: 100%;
+  justify-content: flex-start;
+}
+.winter-set small { display: block; margin-top: 5px; font-weight: 400; color: #594c3e }
 
 .gallery {
   border-top: 1px solid var(--rule);
@@ -346,13 +354,15 @@ dialog button { width: 44px; height: 44px; justify-content: center; color: var(-
 #caption-message { color: var(--gold); font-size: 14px }
 #stage { min-height: 0; background: #02090d; display: grid; place-items: center; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) }
 #stage img,#stage video { width: 100%; height: 100%; object-fit: contain }
+#stage video:focus-visible { outline-offset: -3px }
+.view-error { max-width: 32ch; padding: 10px 16px; text-align: center }
 #stage img { touch-action: pan-y pinch-zoom }
 .view-foot { padding-block: 18px; gap: 24px }
 #pager button { border-radius: 50%; border: 1px solid #fff9 }
 #back svg { transform: rotate(180deg) }
 #view-title { font-size: 30px }
 #view-info { margin-top: 4px; font-size: 14px; color: #e2e4df }
-#view-info a { color: var(--gold) }
+#view-info a { display: inline-block; margin-left: 1em; color: var(--gold) }
 #save { margin-left: auto }
 
 @media (hover: hover) {
@@ -443,6 +453,7 @@ dialog button { width: 44px; height: 44px; justify-content: center; color: var(-
   .view-foot div[aria-live] { order: -1; width: 100% }
   #view-title { font-size: 25px }
   #view-info { font-size: 13px; line-height: 1.35 }
+  #view-info a { display: block; width: fit-content; margin: 8px 0 0 }
 }
 @media (max-width: 560px) {
   :root { --space: 34px }
@@ -512,11 +523,16 @@ dialog button { width: 44px; height: 44px; justify-content: center; color: var(-
   .intro .link { font-size: 12px }
   .heading { gap: 6px }
   .clip { gap: 7px }
+  #copy-caption { font-size: 0; gap: 0; width: 44px }
+  .view-head { gap: 5px }
+  #pager { gap: 6px }
+  #save { padding-inline: 12px }
 }
 @supports (font-size: 1cqw) { .letter .hello { font-size: min(11.25cqw,42px) } }
 @media (max-height: 530px) and (orientation: landscape) {
   dialog { width: 100vw; height: 100dvh }
   .view-head,.view-foot { padding-block: 3px }
+  .view-head :focus-visible,.view-foot :focus-visible { outline-offset: -3px }
   .view-foot { flex-wrap: nowrap; gap: 12px }
   .view-foot div[aria-live] { order: 0; width: auto }
   #view-title { font-size: 21px }

@@ -80,7 +80,7 @@
     body.replaceChildren();
     for (const [i, block] of text.split('\n\n').entries()) {
       let lines = block.split('\n');
-      if ((i === 0 || lines[0].length < 55) && !lines[0].includes('https://')) {
+      if (activeTab.dataset.kind !== 'short' && (i === 0 || lines[0].length < 55) && !lines[0].includes('https://')) {
         body.append(el('h3', '', lines.shift()));
       }
       if (!lines.length) continue;
@@ -267,7 +267,7 @@
   function showInfo(item) {
     const info = $('view-info');
     info.replaceChildren(details(item));
-    if (item.comparison) info.append(' · ', creditLink());
+    if (item.comparison) info.append(creditLink());
     if (item.video && !item.url.endsWith('broll-clean.mp4')) info.append(' · Права на звук уточняйте отдельно');
   }
   function preview(item) {
@@ -275,10 +275,17 @@
       location.href = item.url;
       return;
     }
+    // The comparison has a credits link instead of a copy button. Preserve a
+    // visible keyboard focus when either control disappears on an arrow key.
+    if (viewer.open && ($('view-info').contains(document.activeElement)
+      || (document.activeElement === $('copy-caption') && !item.caption))) {
+      $('close').focus({preventScroll:true});
+    }
     current = item;
     const media = el(item.video ? 'video' : 'img');
     if (item.video) {
       media.controls = true;
+      media.setAttribute('aria-label', item.title + ' · ' + item.note);
       media.playsInline = true;
       media.preload = 'metadata';
       media.muted = true;
@@ -286,7 +293,9 @@
       media.alt = item.title;
     }
     media.onerror = () => {
-      if (stage.contains(media)) stage.replaceChildren('Просмотр недоступен. Попробуйте скачать файл.');
+      if (!stage.contains(media)) return;
+      if (document.activeElement === media) $('close').focus({preventScroll:true});
+      stage.replaceChildren(el('p', 'view-error', 'Просмотр недоступен. Попробуйте скачать файл.'));
     };
     stage.replaceChildren(media);
     media.src = item.url;
@@ -299,6 +308,12 @@
     $('pager').hidden = item.video || visible.length < 2;
     $('save').href = item.url;
     if (!viewer.open) viewer.showModal();
+    if (item.video) {
+      media.focus({preventScroll:true});
+      // Start on this user gesture. The native controls remain available if
+      // playback is blocked, e.g. by power saving on a mobile device.
+      media.play().catch(() => {});
+    }
   }
   function step(delta) {
     if (current.video || visible.length < 2) return;
@@ -308,6 +323,8 @@
   $('forward').onclick = () => step(1);
   $('close').onclick = () => viewer.close();
   viewer.onclose = () => {
+    if (viewer.open) return;
+    start = null;
     const video = stage.querySelector('video');
     if (video) {
       video.pause();
@@ -317,8 +334,11 @@
     stage.replaceChildren();
   };
   viewer.onkeydown = event => {
-    if (event.key === 'ArrowLeft') step(-1);
-    if (event.key === 'ArrowRight') step(1);
+    if (current.video || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   };
   let start;
   stage.onpointerdown = event => { if (event.isPrimary && !current.video) start = event };
@@ -345,6 +365,7 @@
     const label = el('span', '', item.title);
     label.append(el('small', '', details(item)));
     open.append(icon('play'), label);
+    open.setAttribute('aria-label', 'Смотреть · ' + item.title + ' · ' + item.note);
     open.setAttribute('aria-haspopup','dialog');
     open.onclick = () => preview(item);
     row.append(open, download(item));
@@ -431,10 +452,17 @@
     near($(id), async () => {
       status.setAttribute('aria-busy','true');
       const available = (await Promise.all(files.map(probe))).filter(Boolean);
+      // A late group above the anchor or inside it changes its position. Only
+      // keep the anchor aligned while the visitor is still parked there.
+      const target = document.querySelector('#video:target, #rights:target');
+      const top = target?.getBoundingClientRect().top;
+      const align = target && top >= -1 && (top <= 21 ||
+        (top < innerHeight && document.documentElement.scrollHeight - scrollY - innerHeight <= 1));
       available.forEach(add);
       status.hidden = available.length > 0;
       status.removeAttribute('aria-busy');
       if (id === 'photos') updatePack();
+      if (align) target.scrollIntoView({block:'start'});
     });
   }
   discover('photos',photos,showPhoto,$('photo-status'));

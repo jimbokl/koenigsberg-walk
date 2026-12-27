@@ -1,13 +1,15 @@
 import {midnight,epoch,flashes} from './clock.js';
 
 // Interleaved tolls of three bells. The hum and the tierce outlive the bright attack.
-function toll(ctx,i){
+function toll(ctx,i,active){
  if(!ctx||ctx.state!=='running')return;
  const t=ctx.currentTime,base=[196,293.66,246.94,196][i%4];
  for(const [ratio,peak,decay] of [[.5,.053,5],[1,.09,4.7],[1.195,.044,3.8],[1.501,.033,2.4],[2.012,.05,2],[2.714,.023,1],[3.031,.02,.71],[4.18,.012,.36],[6.26,.012,.17]]){
   const voice=ctx.createOscillator(),gain=ctx.createGain();
   voice.frequency.value=base*ratio;
   gain.gain.setValueAtTime(0,t).linearRampToValueAtTime(peak,t+.008).exponentialRampToValueAtTime(.00005,t+decay);
+  active.set(voice,gain);
+  voice.onended=()=>{active.delete(voice);voice.disconnect();gain.disconnect()};
   voice.connect(gain);gain.connect(ctx.destination);voice.start(t);voice.stop(t+decay)
  }
 }
@@ -31,6 +33,19 @@ export function celebration(api){
  const headline=banner.querySelector('strong'),sub=banner.querySelector('small');
  let start=null,oldSky,muted=false,lastBell=-1,changed=false,greeted=false,until=0;
  const replayTitle=replay.textContent;
+ const bells=new Map();
+ function hush(){
+  for(const [voice,node] of bells){
+   const t=node.context.currentTime;
+   const level=node.gain.value;
+   node.gain.cancelScheduledValues(t);
+   node.gain.setValueAtTime(level,t).linearRampToValueAtTime(0,t+.025);
+   voice.stop(t+.03)
+  }
+  bells.clear()
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+ document.getElementById('film')?.addEventListener('toggle',e=>{if(e.target.open)hush()});
  function open(){
   quiet.checked=!midnight.allowFireworks||reduced.matches;quiet.disabled=reduced.matches;
   replay.textContent=start===null?replayTitle:'Завершить повтор';d.showModal()
@@ -39,7 +54,7 @@ export function celebration(api){
  quiet.onchange=()=>flashes(!quiet.checked);
  spire.onclick=()=>{api.enter?.();document.getElementById('castle').click();spire.hidden=true};
  function stop(){
-  start=null;
+  start=null;hush();
   const {time,weather,festive}=api.getSky();
   if(oldSky&&time===3&&weather===3&&festive)api.setSky(oldSky);
   oldSky=null;lastBell=-1;changed=false
@@ -72,6 +87,7 @@ export function celebration(api){
   midnight.burst=enabled&&t>=0&&t<180?t:null;
   const fade=enabled&&t>=-120&&t<180;
   if(fade!==muted){api.duck(fade);muted=fade}
+  if(bells.size&&(!enabled||!api.getAudioContext?.()))hush();
   if(!enabled){
    if(actual>=21600&&actual<43200&&!greeted){
     greeted=true;until=now+9400
@@ -83,7 +99,7 @@ export function celebration(api){
   if(t>=0&&t<20){
    const bell=Math.floor(t/1.65);
    if(lastBell!==bell){
-    if(api.hasSound())toll(api.getAudioContext?.(),bell);
+    if(api.hasSound())toll(api.getAudioContext?.(),bell,bells);
     lastBell=bell
    }
   }

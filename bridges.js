@@ -43,7 +43,8 @@ export function bridgeHunt(nav,state,jump,msg){
    mask|=1<<i;
    try{localStorage.setItem(stored,String(mask))}catch{}
    refresh();msg(mask===127?'Семь мостов найдены · Ответ открыт на карте':name+' · '+count()+' из 7');
-   if(mask===127)show();
+   // A through ride must keep rolling even when it collects the final bridge.
+   if(mask===127&&state.mode==='walk')show();
    break
   }
  }

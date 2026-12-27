@@ -2,7 +2,7 @@ import {X,Z,M} from './blocks.js';
 import {places} from './plan.js';
 
 const $=id=>document.getElementById(id);
-const normalize=t=>t.toLowerCase().replace(/ё/g,'е').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').trim();
+const normalize=t=>t.toLowerCase().replace(/ё/g,'е').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();
 
 export function atlas(nav,state,selected,jump,move){
  const dialog=$('atlas'),map=$('map'),search=$('search'),list=$('results');
@@ -21,10 +21,10 @@ export function atlas(nav,state,selected,jump,move){
  }
  function choose(i){dialog.close();jump(i)}
  function filter(){
-  const q=normalize(search.value);
+  const terms=normalize(search.value).split(' ');
   list.replaceChildren();
   nav.entries.forEach(([name,subtitle,x,z],i)=>{
-   if(!keys[i].includes(q))return;
+   if(!terms.every(word=>keys[i].includes(word)))return;
    const b=document.createElement('button'),sub=document.createElement('span');
    b.textContent=name;sub.textContent=subtitle;b.append(sub);
    b.setAttribute('aria-current',String(i===selected()));
@@ -47,7 +47,7 @@ export function atlas(nav,state,selected,jump,move){
  $('center').onclick=()=>{[cx,cy]=M(state.x,state.z);focus=selected();draw()};
  $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);
  search.oninput=filter;
- search.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()};
+ search.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')list.querySelector('button')?.click()};
  map.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.002),e.offsetX-map.clientWidth/2,e.offsetY-map.clientHeight/2)};
  addEventListener('resize',draw);
  const pointers=new Map();
@@ -67,7 +67,7 @@ export function atlas(nav,state,selected,jump,move){
  };
  map.onpointercancel=e=>pointers.delete(e.pointerId);
  map.onpointerup=e=>{
-  pointers.delete(e.pointerId);if(moved)return;
+  if(!pointers.delete(e.pointerId)||moved)return;
   const u=cx+(e.offsetX-map.clientWidth/2)/scale,v=cy+(e.offsetY-map.clientHeight/2)/scale;
   let id=-1,dist=13/scale;
   places.forEach(([,,a,b],i)=>{const d=Math.hypot(a-u,b-v);if(d<dist){dist=d;id=i}});
@@ -76,6 +76,6 @@ export function atlas(nav,state,selected,jump,move){
   if(move(x,z,mode))dialog.close();
   else $('mapHint').textContent='Выберите точку ближе к центру'
  };
- dialog.onclose=()=>{$('mapHint').textContent='Нажмите на карту, чтобы переместиться'};
+ dialog.onclose=()=>{pointers.clear();moved=false;$('mapHint').textContent='Нажмите на карту, чтобы переместиться'};
  return show
 }

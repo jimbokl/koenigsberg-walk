@@ -12,7 +12,9 @@ function read(key,fallback){
 function remember(key,value){try{localStorage.setItem(key,value)}catch{}}
 export function quality(gl,onChange){
  const backend=document.documentElement.dataset.engine;
- let mode=read(preference,'auto'),saved=read(learned,'medium'),active=mode==='auto'?saved:mode;
+ const override=new URLSearchParams(location.search).get('quality');
+ let mode=levels.includes(override)||override==='auto'?override:read(preference,'auto');
+ let saved=read(learned,'medium'),active=mode==='auto'?saved:mode;
  const debug=new URLSearchParams(location.search).get('perf')==='1';
  let panel;
  if(debug){
@@ -31,6 +33,11 @@ export function quality(gl,onChange){
  function setQuality(next){
   if(next!=='auto'&&!levels.includes(next))return;
   remember(preference,mode=next);
+  if(override){
+   const url=new URL(location.href);
+   url.searchParams.delete('quality');
+   if(url.href!==location.href)history.replaceState(null,'',url)
+  }
   change(mode==='auto'?saved:mode)
  }
  // Ignore background pauses, modal dialogs and startup. Keep 30 fps TV playback stable.

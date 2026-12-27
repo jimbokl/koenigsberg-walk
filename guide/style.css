@@ -7,11 +7,24 @@
 }
 body:has(dialog[open]) #tramCaptions{display:none}
 #hud.clean ~ #tramCaptions{bottom:calc(7vh + env(safe-area-inset-bottom))}
-@media(max-width:720px) and (min-height:601px){
- #tramCaptions{bottom:calc(min(35vh,280px) + env(safe-area-inset-bottom));font-size:15px;max-width:92vw}
+/* Reserve space for the second row of controls on tablets and phones. */
+@media(max-width:920px) and (min-height:601px){
+ #tramCaptions{bottom:calc(280px + env(safe-area-inset-bottom));font-size:15px;max-width:min(36em,92vw)}
+}
+@media(max-width:650px) and (min-height:601px){
+ #tramCaptions{bottom:calc(clamp(250px,35vh,280px) + env(safe-area-inset-bottom))}
 }
 @media(max-height:600px){
- #tramCaptions{bottom:calc(113px + env(safe-area-inset-bottom));font-size:14px;max-width:70vw}
+ #tramCaptions{bottom:calc(150px + env(safe-area-inset-bottom));font-size:14px;max-width:min(36em,76vw)}
+}
+@media(max-height:600px) and (max-width:720px){
+ #tramCaptions{bottom:calc(207px + env(safe-area-inset-bottom));max-width:92vw;font-size:13px}
+}
+@media(max-height:375px) and (min-width:470px) and (max-width:720px){
+ #hud:not(.clean) ~ #tramCaptions{left:calc(50% - 60px);max-width:calc(100vw - 145px);padding-block:.45em}
+}
+@media(max-height:340px) and (min-width:470px) and (max-width:549px){
+ #hud:not(.clean) ~ #tramCaptions{bottom:calc(202px + env(safe-area-inset-bottom));font-size:12px}
 }
 @media(max-width:570px){
  #tramHistory p{font-size:14px}

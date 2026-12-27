@@ -2,9 +2,9 @@
 // a short boarding window so a late arrival never starts a story out of place.
 const cathedral = [
  [0, 0, 55, 'welcome', 'Добрый вечер. Садитесь поближе к окну.', 3.13, 'Видите, как медленно падает снег?'],
- [0, 65, 101, 'tower', 'На башню замка каждый день поднимались четверо музыкантов.', 4.38, 'Представьте, двести сорок ступеней!'],
+ [0, 65, 101, 'tower', 'На башню замка каждый день поднимались четверо музыкантов.', 4.45, 'Представьте, двести сорок ступеней!'],
  [0, 137, 162, 'choral', 'В одиннадцать утра и в девять вечера над крышами звучал хорал.'],
- [1, 170, 225, 'towns', 'Альтштадт, Лёбенихт и Кнайпхоф.', 2.8, 'Три города на берегах одной реки. И у каждого своя ратуша.'],
+ [1, 170, 225, 'towns', 'Альтштадт, Лёбенихт и Кнайпхоф.', 2.72, 'Три города на берегах одной реки. И у каждого своя ратуша.'],
  [1, 258, 319, 'island', 'Кнайпхоф занимал целый остров.', 2.45, 'Посмотрите за реку. Видите шпиль собора?'],
  [2, 357, 386, 'bridge', 'А вот и Кузнечный мост.', 1.94, 'Пока вагон пересекает реку, предлагаю вам одну задачу.'],
  [2, 411, 460, 'riddle', 'А можно ли пройти по всем семи мостам города так, чтобы ни на один не ступить дважды?'],
@@ -12,7 +12,7 @@ const cathedral = [
  [3, 595, 622, 'park', 'А вы узнали остров Канта?', 2.14, 'Там, где сегодня шумят деревья, когда-то стояли дома.'],
  [3, 632, 677, 'close', 'Как близко друг к другу.', 2.15, 'Кажется, можно протянуть руку и коснуться соседнего окна.'],
  [3, 691, 735, 'organ', 'У северной стены собора похоронен Иммануил Кант.', 3.92, 'Когда в следующий раз пойдёте по парку, попробуйте представить эту улицу.'],
- [3, 781, 817, 'honey', 'Впереди Медовый мост.', 1.85, 'Согласитесь, самое сладкое название в городе.'],
+ [3, 781, 817, 'honey', 'Впереди Медовый мост.', 1.65, 'Согласитесь, самое сладкое название в городе.'],
  [4, 820, 842, 'wharf', 'По легенде, чтобы получить согласие на постройку моста, в ход пустили бочки с мёдом.'],
  [4, 852, 881, 'home', 'Вот и соседний остров.', 1.85, 'На обратном пути послушаем город.'],
  [4, 901, 924, 'wish', 'Пусть в новом году и вас кто-нибудь ждёт у окна.', 2.95, 'С праздником, Калининград!']
@@ -26,23 +26,43 @@ const exchange = [
  [1, 2994, 3053, 'long', 'За мостом начинается Длинная улица.', 3.06, 'Она пересекала остров от одного моста до другого.'],
  [2, 3111, 3143, 'gloves', 'Здесь можно было купить сорочку, воротничок, пару перчаток.'],
  [2, 3144, 3190, 'choice', 'Я бы выбрала перчатки.', 1.59, 'Тёплые, с подкладкой.'],
- [2, 3243, 3274, 'green', 'Вот и Зелёный мост.', 1.65, 'За ним, у самой воды, стоит Биржа.'],
+ [2, 3243, 3274, 'green', 'Вот и Зелёный мост.', 1.27, 'За ним, у самой воды, стоит Биржа.'],
  [3, 3282, 3299, 'lions', 'У лестницы главного входа сидят два льва.', 3.11, 'У каждого свой щит.'],
  [3, 3305, 3348, 'hall', 'В зале Биржи устраивали выставки и концерты.'],
  [3, 3364, 3388, 'depart', 'Конечная.', 1.29, 'А можно остаться в вагоне? Так не хочется выходить.']
 ].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
-const asset = path => new URL('./guide/'+path+(path.endsWith('.mp3')?'?duet28':''), import.meta.url).href;
+const asset = path => new URL('./guide/'+path+(path.endsWith('.mp3')?'?duet29':''), import.meta.url).href;
 function addStyle(){
  if(document.getElementById('tramGuideStyles'))return;
  const el=document.createElement('link');
- el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css');
+ el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css?tram29');
  document.head.append(el)
 }
 
 export function createGuide({msg,duck}){
  let selected=0,cues=cathedral;
  let enabled=false, captions=true, paused=false, muted=false;
- let ctx, playing, pointer=0, lastStation, tripPaused=false;
+ let ctx, activation, playing, pointer=0, lastStation, tripPaused=false;
+ const clips=new Map();
+ // Keep compressed audio only. Route selection and playback share even an
+ // in-flight response; decoding uses a copy because Web Audio detaches it.
+ function load(cue){
+  if(clips.has(cue))return clips.get(cue);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  const request=fetch(asset(cue.id+'.mp3'),{signal:controller.signal,cache:'force-cache'})
+   .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));
+  clips.set(cue,request);
+  if(clips.size>3)clips.delete(clips.keys().next().value);
+  return request
+ }
+ function warmRoutes(){
+  if(!window.AudioContext||document.hidden||!document.getElementById('itinerary')?.open)return;
+  load(cathedral[0]);load(exchange[0])
+ }
+ function warmNext(){
+  if(!paused&&ctx&&cues[pointer])load(cues[pointer])
+ }
  const caption=document.createElement('div');
  caption.id='tramCaptions';
  caption.setAttribute('role','status');
@@ -64,7 +84,6 @@ export function createGuide({msg,duck}){
   const item=playing;
   if(!item)return;
   playing=null;
-  item.controller.abort();
   clearTimeout(item.timer);
   if(item.source){
    item.source.onended=null;
@@ -73,7 +92,7 @@ export function createGuide({msg,duck}){
   }
   if(item.voice){
    item.voice.onend=item.voice.onerror=null;
-   speechSynthesis.cancel()
+   if(item.started)speechSynthesis.cancel()
   }
   setDuck(false);
   show()
@@ -82,6 +101,8 @@ export function createGuide({msg,duck}){
   if(playing!==item)return;
   item.silent=true;
   item.voice=null;
+  item.time=undefined;
+  item.subtitle=[item.cue.text,item.cue.second].filter(Boolean).join(' ');
   item.ready=true;
   item.remaining=Math.max(4500,item.subtitle.length*78);
   setDuck(false);
@@ -91,50 +112,69 @@ export function createGuide({msg,duck}){
  // narration behind unrelated system speech.
  function fallback(item){
   const synth=window.speechSynthesis;
-  const ru=synth?.getVoices().find(v=>v.localService && /^ru\b/i.test(v.lang));
-  if(!ru || synth.speaking || synth.pending)return readSilently(item);
+  const ru=synth?.getVoices?.().find(v=>v.localService && /^ru\b/i.test(v.lang));
+  if(!ru || !window.SpeechSynthesisUtterance || synth.speaking || synth.pending || synth.paused)return readSilently(item);
   const u=item.voice=new SpeechSynthesisUtterance(item.subtitle);
   u.lang='ru-RU';u.voice=ru;u.rate=.95;
-  u.onend=()=>{if(playing===item)release()};
+  u.onend=()=>{if(playing===item){item.voice=null;release()}};
   u.onerror=()=>readSilently(item);
   item.ready=true;
   show();
   if(!paused)playVoice(item)
  }
  function playVoice(item){
-  setDuck(true);
-  if(item.started)speechSynthesis.resume();
-  else{
-   item.started=true;
-   speechSynthesis.speak(item.voice)
-  }
+  try{
+   const synth=window.speechSynthesis;
+   if(!item.started&&(synth.speaking||synth.pending||synth.paused))return readSilently(item);
+   setDuck(true);
+   if(item.started)synth.resume();
+   else{
+    item.started=true;
+    item.remaining=Math.max(11000,item.subtitle.length*160);
+    synth.speak(item.voice)
+   }
+  }catch{readSilently(item)}
  }
 
  async function narrate(cue){
 
-  const item=playing={cue,subtitle:[cue.text,cue.second].filter(Boolean).join(' '),controller:new AbortController()};
+  const item=playing={cue,subtitle:[cue.text,cue.second].filter(Boolean).join(' ')};
   if(!ctx)return fallback(item);
-  item.timer=setTimeout(()=>item.controller.abort(),3800);
+  const request=load(cue);
+  function unavailable(){
+   if(playing!==item||item.ready)return;
+   if(clips.get(cue)===request)clips.delete(cue);
+   fallback(item);
+   warmNext()
+  }
+  // The deadline covers decoding as well as fetching. A late MP3 must never
+  // play over the accessibility fallback or restart a superseded story.
+  item.timer=setTimeout(unavailable,cue===cues[0]?8000:5000);
   try{
-   const response=await fetch(asset(cue.id+'.mp3'),{signal:item.controller.signal});
-   if(!response.ok)throw Error('Missing audio');
-   const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
-   if(playing!==item)return;
+   const bytes=await request;
+   if(playing!==item||item.ready)return;
+   if(!bytes)throw Error('Missing audio');
+   const buffer=await ctx.decodeAudioData(bytes.slice(0));
+   // A warm clip can decode before resume() finishes after switching lines.
+   if(!paused&&ctx.state!=='running')await activation;
+   if(playing!==item||item.ready)return;
    clearTimeout(item.timer);
    if(!paused && ctx.state!=='running')throw Error('Audio unavailable');
-   const node=item.source=ctx.createBufferSource();
+   const node=ctx.createBufferSource();
    node.buffer=buffer;
    node.connect(ctx.destination);
    node.onended=()=>{if(playing===item)release()};
+   item.start=ctx.currentTime+.12;
+   node.start(item.start);
+   item.source=node;
    item.ready=true;
    item.subtitle=cue.text;
-   item.start=ctx.currentTime+.12;
    show();
    if(!paused)setDuck(true);
-   node.start(item.start)
+   warmNext()
   }catch{
    clearTimeout(item.timer);
-   if(playing===item)fallback(item)
+   unavailable()
   }
  }
  function syncPause(){
@@ -142,17 +182,25 @@ export function createGuide({msg,duck}){
   const hold=tripPaused||document.hidden||!!document.querySelector('dialog[open]');
   if(hold===paused)return;
   paused=hold;
-  if(ctx)(hold?ctx.suspend():ctx.resume()).catch(()=>{});
+  if(playing)playing.time=undefined;
+  if(ctx){
+   if(hold)ctx.suspend().catch(()=>{});
+   else activation=ctx.resume().catch(()=>{})
+  }
   if(playing?.voice){
    if(!hold)playVoice(playing);
    else if(playing.started)speechSynthesis.pause()
   }
   setDuck(!!playing?.ready && !hold && !playing.silent)
+  if(!hold&&playing?.ready)warmNext()
  }
- document.addEventListener('visibilitychange',syncPause);
+ document.addEventListener('visibilitychange',()=>{syncPause();warmRoutes()});
+ const itinerary=document.getElementById('itinerary');
+ if(itinerary)new MutationObserver(warmRoutes).observe(itinerary,{attributes:true,attributeFilter:['open']});
  document.addEventListener('toggle',event=>{
   if(event.target.tagName==='DIALOG')syncPause()
  },true);
+ document.addEventListener('close',syncPause,true);
 
  function start(line=0){
   if(enabled)return;
@@ -165,9 +213,10 @@ export function createGuide({msg,duck}){
   lastStation=null;
   try{
    ctx??=new AudioContext();
-   ctx.resume().catch(()=>{});
+   activation=ctx.resume().catch(()=>{});
   }catch{ctx=null}
-  syncPause()
+  syncPause();
+  if(ctx&&!paused)load(cues[0])
  }
  function stop(){
   enabled=false;
@@ -193,7 +242,7 @@ export function createGuide({msg,duck}){
     item.subtitle=item.cue.second;
     show()
    }
-   if(item.silent){
+   if(item.silent||item.voice){
     const now=performance.now();
     item.remaining-=Math.min(250,now-(item.time??now));
     item.time=now;

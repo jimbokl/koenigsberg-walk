@@ -21,9 +21,10 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const cycle=i=>(i+pieces.length)%pieces.length;
 export function concert(msg,isWinter){
  const air=$('air'),panel=$('concert'),list=$('trackList'),sound=$('sound'),trigger=$('music');
- const prefetched=new Map(),quiet=new Set();
- let ctx,bus,now=null,next=null,token=0,index=0,cursor=0,wants=false,playing=false,city=false,hidden=false;
- let failures=0,cityLevel=.53,musicLevel=.7;
+ const prefetched=new Map(),quiet=new Set(),live=new Set(),reload=new Set();
+ const blocked=()=>document.hidden||$('film').open;
+ let ctx,bus,now=null,next=null,token=0,index=0,cursor=0,wants=false,playing=false,city=false,hidden=blocked();
+ let cityLevel=+$('cityRange').value/100,musicLevel=+$('musicRange').value/100,airToken=0;
  const rows=pieces.map(([,title,secs],i)=>{
   const b=document.createElement('button');
   b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<time>'+clock(secs)+'</time>';
@@ -45,31 +46,42 @@ export function concert(msg,isWinter){
   sound.setAttribute('aria-pressed',String(city||wants));
   sound.title=city||wants?'Выключить звук':'Включить звук';
   sound.setAttribute('aria-label',sound.title);
-  icon(sound.firstElementChild,city||wants?'volume':'mute')
+  icon(sound.firstElementChild,city||wants?'volume':'mute');
+  timeline()
+ }
+ function timeline(){
+  const seek=$('pieceSeek'),p=position();
+  if(!seek.matches(':active')){
+   seek.max=pieces[index][2];seek.value=p;
+   $('pieceTime').textContent=clock(p)+' / '+clock(pieces[index][2])
+  }
  }
  function levels(){
   const muted=hidden||!city;
   air.volume=muted?0:Math.min(1,cityLevel*(quiet.size?.52:1.65));
   cityVolume(muted?0:cityLevel*(quiet.size?.32:1));
-  if(bus)bus.gain.setTargetAtTime(musicLevel*(quiet.size?.16:1),ctx.currentTime,.22)
+  if(bus)bus.gain.setTargetAtTime(hidden?0:musicLevel*(quiet.size?.16:1),ctx.currentTime,.22)
  }
  function init(){
-  ctx=enableBell();
-  if(!ctx)return false;
-  if(!bus){bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);levels()}
-  return true
+  try{
+   ctx=enableBell();
+   if(!ctx||ctx.state==='closed')return false;
+   if(!bus){bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);levels()}
+   return true
+  }catch{return false}
  }
  function cityOn(on){
+  const id=++airToken;
   city=on;levels();
   if(on&&!hidden){
-   init();air.play().catch(()=>{if(city&&!hidden)msg('Звуки улицы недоступны')})
+   init();air.play().catch(()=>{if(id===airToken&&city&&!hidden)msg('Звуки улицы недоступны')})
   }else air.pause();
   display()
  }
  function data(i){
   // Only a small working set, even after a night of listening.
   if(!prefetched.has(i)){
-   const req=fetch('media/music/'+pieces[i][0]+'.mp3?concert28',{cache:'force-cache',signal:AbortSignal.timeout?.(35000)}).then(r=>{
+   const req=fetch('media/music/'+pieces[i][0]+'.mp3?concert28',{cache:reload.has(i)?'reload':'force-cache',signal:AbortSignal.timeout?.(35000)}).then(r=>{
     if(!r.ok)throw Error(r.status);
     return r.arrayBuffer()
    }).catch(err=>{if(prefetched.get(i)===req)prefetched.delete(i);throw err});
@@ -78,13 +90,44 @@ export function concert(msg,isWinter){
   }
   return prefetched.get(i)
  }
+ // A rapid sequence of seeks must not keep multiple five-minute PCM buffers
+ // decoding together. Superseded jobs skip their turn before allocating audio.
+ let decoding=Promise.resolve();
+ async function decode(i,id){
+  const req=data(i),bytes=await req;
+  const job=decoding.then(async()=>{
+   if(id!==token)return;
+   try{
+    const buf=await ctx.decodeAudioData(bytes.slice(0));
+    if(!buf.duration)throw Error('Empty track');
+    reload.delete(i);
+    return buf
+   }catch(error){
+    if(prefetched.get(i)===req)prefetched.delete(i);
+    reload.add(i);
+    throw error
+   }
+  });
+  decoding=job.then(()=>{},()=>{});
+  return job
+ }
  function retire(track,seconds){
   if(!track)return;
   const {src,level}=track,t=ctx.currentTime;
-  src.onended=null;
-  level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(0,t,seconds/5);
-  src.stop(t+seconds);
-  src.onended=()=>{src.disconnect();level.disconnect();src.onended=null}
+  if(t<=track.when||!seconds){
+   src.stop(t);track.disconnect();return
+  }
+  if(track.stop<=t+seconds)return;
+  track.stop=t+seconds;
+  if(level.gain.cancelAndHoldAtTime)level.gain.cancelAndHoldAtTime(t);
+  else level.gain.cancelScheduledValues(t);
+  level.gain.setTargetAtTime(0,t,seconds/5);
+  src.stop(track.stop)
+ }
+ function retireAll(seconds){
+  // During an overlap the outgoing source is still audible after now changes.
+  for(const track of live)retire(track,track===next?Math.min(seconds,.17):seconds);
+  now=next=null;preparing=false
  }
  function position(){
   return now?Math.max(0,Math.min(now.length,ctx.currentTime-now.start)):cursor
@@ -94,11 +137,14 @@ export function concert(msg,isWinter){
   src.buffer=buf;src.connect(level);level.connect(bus);
   level.gain.setValueAtTime(0,start);
   level.gain.linearRampToValueAtTime(1,start+fade);
-  const track={i,src,level,length:buf.duration,start:start-offset};
-  src.onended=()=>{src.disconnect();level.disconnect();src.onended=null;
+  const track={i,src,level,length:buf.duration,start:start-offset,when:start,disconnect(){
+   live.delete(track);src.onended=null;src.disconnect();level.disconnect()
+  }};
+  src.onended=()=>{
+   track.disconnect();
    if(now===track)advance()
   };
-  src.start(start,offset);
+  src.start(start,offset);live.add(track);
   return track
  }
  let preparing=false;
@@ -107,9 +153,7 @@ export function concert(msg,isWinter){
   const id=token,old=now,i=cycle(index+1);
   preparing=true;
   try{
-   const bytes=await data(i);
-   if(id!==token||now!==old)return;
-   const buf=await ctx.decodeAudioData(bytes.slice(0));
+   const buf=await decode(i,id);
    if(id!==token||now!==old)return;
    const start=Math.max(ctx.currentTime+.04,old.start+old.length-2.6);
    next=source(i,buf,start,0,1.66)
@@ -121,29 +165,26 @@ export function concert(msg,isWinter){
    now=next;next=null;preparing=false;index=now.i;display()
   }else{now=null;play(cycle(index+1))}
  }
- async function play(i,offset=0){
-  if(!init()){msg('Музыка недоступна в этом браузере');return}
+ async function play(i,offset=0,skipped=0){
   const id=++token;
   wants=true;cursor=offset;index=cycle(i);
-  if(next){retire(next,.17);next=null}
-  if(now){retire(now,.48);now=null}
-  preparing=false;playing=false;display();
+  retireAll(.48);playing=false;display();
+  if(hidden)return;
+  if(!init()){pause();msg('Музыка недоступна в этом браузере');return}
   try{
-   const bytes=await data(index);
+   const buffer=await decode(index,id);
    if(id!==token)return;
-   const buffer=await ctx.decodeAudioData(bytes.slice(0));
-   if(id!==token)return;
-   now=source(index,buffer,ctx.currentTime,Math.min(offset,buffer.duration-.1),.6);
-   failures=0;playing=true;display()
+   now=source(index,buffer,ctx.currentTime,Math.max(0,Math.min(offset,buffer.duration-.1)),.6);
+   playing=true;display()
   }catch(e){
    if(id!==token)return;
-   if(++failures<pieces.length)return play(cycle(index+1));
-   failures=0;pause();msg('Музыка недоступна. Проверьте подключение.')
+   if(skipped+1<pieces.length)return play(cycle(index+1),0,skipped+1);
+   pause();msg('Музыка недоступна. Проверьте подключение.')
   }
  }
- function pause(){
-  token++;cursor=position();wants=playing=preparing=false;
-  retire(now,.25);retire(next,.25);now=next=null;display()
+ function pause(temporary=false){
+  token++;cursor=position();wants=temporary&&wants;playing=false;
+  retireAll(temporary?0:.25);display()
  }
  function toggle(){if(wants)pause();else play(index,cursor)}
  function revealTrack(){
@@ -151,7 +192,7 @@ export function concert(msg,isWinter){
   if(y<0||y+b.offsetHeight>list.clientHeight)list.scrollTop+=y-(list.clientHeight-b.offsetHeight)/2
  }
  function open(on){
-  panel.hidden=!on;if(on)revealTrack();if(!on)panel.dispatchEvent(new Event("dismiss"));trigger.setAttribute('aria-expanded',String(on))
+  panel.hidden=!on;if(on){timeline();revealTrack()}if(!on)panel.dispatchEvent(new Event("dismiss"));trigger.setAttribute('aria-expanded',String(on))
  }
  trigger.onclick=()=>open(panel.hidden);
  $('closeMusic').onclick=()=>open(false);
@@ -165,20 +206,19 @@ export function concert(msg,isWinter){
   if(wants||city){pause();cityOn(false)}
   else{cityOn(true);if(isWinter())play(index,cursor)}
  };
- let resume=false;
  function sync(){
-  const blocked=document.hidden||$('film').open;
-  if(blocked===hidden)return;
-  hidden=blocked;
+  if(blocked()===hidden)return;
+  hidden=blocked();
   if(hidden){
-   resume=wants;if(wants)pause();
+   pause(true);
    air.pause();levels()
   }else{
-   if(city)cityOn(true);
-   if(resume){resume=false;play(index,cursor)}
+   if(city)cityOn(true);else levels();
+   if(wants)play(index,cursor)
   }
  }
  document.addEventListener('visibilitychange',sync);
+ new MutationObserver(sync).observe($('film'),{attributes:true,attributeFilter:['open']});
  $('film').addEventListener('toggle',sync);
  $('film').addEventListener('close',sync);
  setInterval(()=>{
@@ -187,16 +227,11 @@ export function concert(msg,isWinter){
    if(remaining<23&&!next&&!preparing)prepare();
    if(next&&ctx.currentTime>=next.start+.35)advance()
   }
-  if(panel.hidden)return;
-  const seek=$('pieceSeek'),p=position();
-  if(!seek.matches(':active')){
-   seek.max=pieces[index][2];seek.value=p;
-   $('pieceTime').textContent=clock(p)+' / '+clock(pieces[index][2])
-  }
+  if(!panel.hidden)timeline()
  },350);
  display();levels();
  return {
-  active:()=>wants||city,context:()=>ctx,open,cityOn,
+  active:()=>wants||city,context:()=>!hidden&&(city&&cityLevel||wants&&musicLevel)?ctx:undefined,open,cityOn,
   start(piece){
    cityOn(true);
    const from=piece?pieces.findIndex(([id])=>id===piece):-1;

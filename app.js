@@ -69,7 +69,33 @@ function setMode(mode){
  $('vertical').hidden=mode!=='fly';$('stick').hidden=riding();
  document.body.dataset.mode=mode
 }
-function slug(s){if(landing&&!ready)return;history.replaceState(null,'','#'+s)}
+function slug(s){
+ if(landing&&!ready)return;
+ const url=new URL(location.href);
+ if(ready)url.searchParams.delete('card');
+ url.hash=s;
+ history.replaceState(null,'',url)
+}
+// Preserve a map selection or the start of a free flight when this URL is reopened.
+function positionLink(){
+ const {mode,x,z,h,yaw,pitch}=state;
+ if(!['walk','fly','boat'].includes(mode))return;
+ const view=mode==='boat'&&weather===3?'ice':mode;
+ slug('view='+[view,x.toFixed(2),z.toFixed(2),h.toFixed(2),atan2(sin(yaw),cos(yaw)).toFixed(4),pitch.toFixed(4)].join(','))
+}
+function restorePosition(value){
+ const bits=value.split(',');
+ if(bits.length!==6||!bits.slice(1).every(v=>/^-?\d{1,4}(?:\.\d{1,4})?$/.test(v)))return false;
+ const mode=bits[0],[x,z,h,yaw,pitch]=bits.slice(1).map(Number);
+ if(Math.abs(yaw)>3.142||Math.abs(pitch)>1.571||nav.cell(x,z)===4)return false;
+ if(mode==='fly'&&h>=5&&h<=420){
+  setMode(mode);Object.assign(state,{x,z,h});label(closest(x,z))
+ }else if(mode==='ice'||mode==='boat'){
+  if(!move(x,z,'boat'))return false;
+  if((mode==='ice')!==(weather===3)){weather=mode==='ice'?3:0;environment(null)}
+ }else if(mode!=='walk'||!move(x,z,'walk'))return false;
+ Object.assign(state,{yaw,pitch});return true
+}
 function label(id,wide=''){
  selected=id;overview=wide;
  $('browse').hidden=!!wide;$('tour').hidden=!wide;
@@ -136,13 +162,15 @@ function coverCalendar(){
  }
 }
 const inFlight={};
+let launchId=0;
 async function special(key,hash=null){
  if(!available.includes(key)||!feature(key))return;
  music.open(false);
  if(key==='dawn'&&!hash)music.start('morgen');
  const args={world,state,msg,tours,enter,slug,music,setSky,director,stopGuide,
   jump,aerial,setMode,getSky:()=>({time,weather,festive}),scene:world.scene,island:world.island,camera:world.camera};
- const valid=()=>hash===null||hash===location.hash;
+ const request=++launchId;
+ const valid=()=>request===launchId&&(hash===null||location.hash===hash);
  try{
   await (inFlight[key]??={
    ticket:async()=>{ticket=(await import('./premiere/ticket.js')).createTicket(args)},
@@ -170,13 +198,14 @@ async function special(key,hash=null){
   delete inFlight[key];
   console.warn('Зимняя прогулка',key,e);
   if(!valid())return;
-  if(!hash){$('winterDesk').showModal();$('deskTitle').textContent='Попробуйте ещё раз'}
+  if(!hash){$('deskTitle').textContent='Попробуйте ещё раз';$('winterDesk').showModal()}
   else{aerial('island');msg('Не удалось открыть прогулку по ссылке')}
  }
 }
 function deskControls(){
  const desk=$('winterDesk');
- const open=()=>{music.open(false);reset();desk.showModal()};
+ const title=$('deskTitle').innerHTML;
+ const open=()=>{music.open(false);reset();$('deskTitle').innerHTML=title;desk.showModal()};
  $('moreTrips').onclick=$('winterTrips').onclick=open;
  $('boarding').onclick=()=>tours.choose();
  $('lines').addEventListener('click',e=>{
@@ -200,20 +229,25 @@ function deskControls(){
 function route(){
  const key=location.hash.slice(1);
  const idTrip=key.split('=')[0];
+ if(key.startsWith('view=')&&restorePosition(key.slice(5)))return;
  if(key==='feedback'){location.replace('feedback/');return}
  if(key==='lines'){
-  tours.board(0);requestAnimationFrame(()=>tours.choose());return
+  tours.board(0);slug('lines');
+  requestAnimationFrame(()=>{if(location.hash==='#lines')tours.choose()});return
  }
  if(available.includes(idTrip)&&feature(idTrip)){
   const hash=location.hash;
   aerial('island');history.replaceState(null,'',hash);
   special(idTrip,hash);return
  }
- if(key==='stories'){aerial('castle');requestAnimationFrame(()=>$('winterDesk').showModal());return}
+ if(key==='stories'){
+  aerial('castle');slug('stories');
+  requestAnimationFrame(()=>{if(location.hash==='#stories')$('winterDesk').showModal()});return
+ }
  if(key==='then-now'||key==='type'){
   const dest=key;
   aerial(dest==='then-now'?'island':'castle');slug(dest);
-  requestAnimationFrame(()=>dest==='then-now'?guide.openHistory():$('type').showModal());
+  requestAnimationFrame(()=>{if(location.hash==='#'+dest)dest==='then-now'?guide.openHistory():$('type').showModal()});
   return
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
@@ -256,7 +290,7 @@ function transport(mode){
   msg(weather===3?'Коньки · Разгонитесь и скользите по льду':'Лодка · Вперёд по направлению взгляда')
  }else if(mode==='fly'){
   if(state.mode==='fly')return;
-  state.h=58;state.pitch=-.39;setMode(mode);label(selected);
+  state.h=58;state.pitch=-.39;setMode(mode);label(selected);positionLink();
   msg('Высота · Q и E или колёсико мыши')
  }else if(overview)jump(overview==='castle'?0:2);
  else if(state.mode!=='walk'){
@@ -327,7 +361,7 @@ function streetAt(x,y){
  if(t>840)return;
  const a=state.x+vec.x*t,b=state.z+vec.z*t;
  const water=nav.cell(a,b)===1;
- if(move(a,b,water?'boat':'walk'))msg(water?'На воде':'Пешком')
+ if(move(a,b,water?'boat':'walk')){positionLink();msg(water?'На воде':'Пешком')}
 }
 function changeSeason(){
  if(festive)holiday=[time,weather];else classic=[time,weather];
@@ -392,8 +426,19 @@ function controls(){
  $('play').onclick=()=>{if(elapsed>=duration)elapsed=0;playPause(!paused)};
  $('seek').oninput=()=>{elapsed=+$('seek').value;follow()};
  $('stop').onclick=endTour;
- const open=atlas(nav,state,()=>selected,jump,move);
- $('home').onclick=$('castle').onclick=()=>aerial('castle');
+ const open=atlas(nav,state,()=>selected,jump,(x,z,mode)=>{
+  if(!move(x,z,mode))return false;
+  positionLink();return true
+ });
+ $('castle').onclick=()=>aerial('castle');
+ $('home').onclick=()=>{
+  if(!festive){aerial('castle');return}
+  ++launchId;director.end();stopGuide();music.open(false);dawn?.stop();reset();
+  coverLight=coverSecond=-1;coverCalendar();
+  tours.board(0);$('hold').click();frameCover();slug('');
+  $('hud').hidden=true;$('hud').classList.remove('clean');$('welcome').hidden=false;
+  $('firstTrip').focus({preventScroll:true})
+ };
  $('island').onclick=()=>aerial('island');
  $('prev').onclick=()=>jump((selected+places.length-1)%places.length);
  $('next').onclick=()=>jump((selected+1)%places.length);
@@ -454,11 +499,21 @@ function controls(){
   $('change').href=link
  });
  document.addEventListener('close',e=>{
+  if(e.target.open)return;
+  if(location.hash==='#lines'&&e.target.id==='itinerary')slug('tram');
+  if(location.hash==='#stories'&&e.target.id==='winterDesk')slug('castle');
+  if(/^#ticket(?:=|$)/.test(location.hash)&&e.target.id==='kl-ticket')slug('island');
   if(location.hash==='#then-now'&&e.target.id==='tramHistory')slug('island');
   if(location.hash==='#type'&&e.target.id==='type')slug('castle');
   director.reveal();reset()
  },true);
- addEventListener('hashchange',()=>{glass?.close();$('winterDesk').close();enter();route()});
+ addEventListener('hashchange',()=>{
+  ++launchId;stopGuide();glass?.close();dawn?.stop();music.open(false);
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  $('hud').classList.remove('clean');
+  enter();
+  if(!location.hash&&festive)$('home').click();else route()
+ });
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||!$('welcome').hidden)return;
   if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
@@ -492,6 +547,7 @@ function controls(){
  let drag=null,tap=null;
  canvas.onpointerdown=e=>{
   if(!e.isPrimary)return;
+  if($('hud').classList.contains('clean')){$('hud').classList.remove('clean');return}
   endTour();
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0}
