@@ -11,7 +11,7 @@ import {atlas} from './atlas.js';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,hypot,atan2,PI}=Math, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-const modes=[...document.querySelectorAll('[data-mode]')];
+const modes=[...document.querySelectorAll('#modes [data-mode]')];
 const timeNames=['Утро','День','Вечер','Ночь'],weatherNames=['Ясно','Туман','Дождь','Снег'];
 const slugs=['gate','court','dom','langgasse','exchange','lake','fish','altstadt','rathaus','steindamm','synagogue','garden','church'];
 const state={mode:'fly',x:0,z:0,h:78,yaw:0,pitch:0};
@@ -209,7 +209,7 @@ function streetAt(x,y){
 function environment(air){
  if(air)weather=(weather+1)%4;else time=(time+1)%4;
  world.environment(time,weather);
- const boat=document.querySelector('[data-mode=boat]');
+ const boat=document.querySelector('#modes [data-mode=boat]');
  icon(boat.firstElementChild,weather===3?'skate':'boat');
  boat.lastChild.textContent=weather===3?'Коньки':'Лодка';iceX=iceZ=0;
  if(state.mode==='boat')slug(weather===3?'ice':'boat');
