@@ -1,3 +1,93 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Кёнигсберг · План 1905 года</title>
-<style>body{margin:0;color:#153332;background:ivory;font-family:Georgia,serif}main{padding:1rem 5vw}a{color:inherit}img{width:100%;display:block}button{background:#153332;color:white;border:0;border-radius:20px;padding:12px 20px}</style>
-<main><h1>Кёнигсберг · 1905</h1><p>План города &nbsp;·&nbsp; <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg">Furfur</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p><button onclick="location.href='media/1905.svg'">Открыть в полном размере</button></main><a href="media/1905.svg"><img src="media/1905.svg" alt="План улиц и мостов Кёнигсберга"></a></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#182523">
+<title>Кёнигсберг · Прогулки по городу</title>
+<meta name="description" content="Пройдите от Королевского замка до острова Канта, прокатитесь на трамвае или посмотрите на старый Кёнигсберг с высоты. Интерактивная 3D-реконструкция.">
+<meta property="og:image" content="https://kenigsberg.live/media/intro.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="media/intro.jpg" as="image">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="city" aria-label="Трёхмерная прогулка по Кёнигсбергу"></canvas>
+<main id="hud" hidden>
+ <header>
+  <button id="home" title="К началу прогулки"><img src="icon.svg" alt=""><span>Кёнигсберг<small>Начало XX века</small></span></button>
+  <nav class="glass" aria-label="Обзорные точки">
+   <button id="castle"><i data-i="castle"></i>Замок</button>
+   <button id="island"><i data-i="cathedral"></i>Остров Канта</button>
+  </nav>
+  <div class="glass actions">
+   <button id="time" title="Время суток · T"><i data-i="dawn"></i><span>Утро</span></button>
+   <button id="weather" title="Погода · P" aria-label="Погода"><i data-i="cloud"></i></button>
+   <b></b>
+   <button id="sound" title="Включить звуки города" aria-label="Звуки города" aria-pressed="false"><i data-i="mute"></i></button>
+   <button id="help" title="Управление и источники" aria-label="Управление и источники"><i data-i="help"></i></button>
+   <button id="full" title="На весь экран · F" aria-label="Полный экран"><i data-i="full"></i></button>
+  </div>
+ </header>
+ <section class="location">
+  <small id="german"></small>
+  <button id="info" title="Об этом месте"><h1 id="russian"></h1><i data-i="info"></i></button>
+  <div class="row">
+   <button id="go" class="gold"><span>К воротам</span><i data-i="arrow"></i></button>
+   <div class="glass"><button id="prev" title="Предыдущее место" aria-label="Предыдущее место"><i data-i="prev"></i></button><b></b><button id="next" title="Следующее место" aria-label="Следующее место"><i data-i="next"></i></button></div>
+  </div>
+ </section>
+ <div id="modes" class="glass" role="group" aria-label="Способ передвижения">
+  <button data-mode="walk"><i data-i="walk"></i>Пешком</button>
+  <button data-mode="fly"><i data-i="fly"></i>Полёт</button>
+  <button data-mode="tram"><i data-i="tram"></i>Трамвай</button>
+  <button data-mode="boat"><i data-i="boat"></i>Лодка</button>
+ </div>
+ <button id="openMap" title="Открыть карту · M"><canvas id="mini" width="304" height="304"></canvas><em>С</em><span class="glass"><i data-i="map"></i>Карта <kbd>M</kbd></span></button>
+ <div class="glass" id="vertical"><button aria-label="Выше" title="Выше · E"><i data-i="plus"></i></button><button aria-label="Ниже" title="Ниже · Q"><i data-i="minus"></i></button></div>
+ <div id="stick" aria-label="Джойстик движения"><div></div></div>
+ <output id="message" aria-live="polite"></output>
+</main>
+<dialog id="atlas" aria-labelledby="mapTitle">
+ <div class="atlas">
+  <section>
+   <div class="heading"><h2 id="mapTitle">Карта города</h2><button class="close" aria-label="Закрыть карту"><i data-i="x"></i></button></div>
+   <label><i data-i="search"></i><input id="search" type="search" placeholder="Место или улица" aria-label="Найти место или улицу"></label>
+   <div id="results"></div>
+  </section>
+  <div class="plan">
+   <canvas id="map" aria-label="Выберите точку для перехода"></canvas>
+   <div class="glass"><button id="plus" aria-label="Приблизить"><i data-i="plus"></i></button><button id="minus" aria-label="Отдалить"><i data-i="minus"></i></button><button id="center" aria-label="Моё положение"><i data-i="center"></i></button></div>
+   <span class="glass" id="mapHint">Нажмите на карту, чтобы переместиться</span>
+  </div>
+ </div>
+</dialog>
+<dialog id="story" class="paper">
+ <div class="heading"><small id="placeName"></small><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <h2 id="placeTitle"></h2><p id="description"></p>
+ <button class="ink" id="locate"><i data-i="map"></i>Показать на карте</button>
+</dialog>
+<dialog id="guide" class="paper">
+ <div class="heading"><h2>Как гулять</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <p>Потяните за панораму, чтобы осмотреться. Дважды нажмите на улицу, чтобы переместиться туда. На телефоне двигайтесь джойстиком слева.</p>
+ <dl>
+ <dt>Движение</dt><dd>W A S D &nbsp; / &nbsp; стрелки</dd>
+ <dt>Ускорение</dt><dd>Shift</dd>
+ <dt>Высота полёта</dt><dd>Q · E &nbsp; / &nbsp; колёсико</dd>
+ <dt>Карта и поиск</dt><dd>M</dd>
+ <dt>Сутки и погода</dt><dd>T · P</dd>
+ <dt>Скрыть панель</dt><dd>H</dd>
+ </dl>
+ <p>Трамвай едет сам. Нажмите «Трамвай» ещё раз, чтобы сменить вагон. Чтобы сойти, выберите «Пешком». В лодке поворачивайте камеру по ходу движения.</p>
+ <details><summary>О реконструкции и источниках</summary>
+ <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
+ <p>Модель Кнайпхофа опирается на <a href="https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_karteninfos.cgi?id=4829&amp;typ=o" target="_blank">план 1938 года</a> и <a href="https://kneiphof.ru/about/" target="_blank">исторические материалы</a>. Замок восстановлен по планам и <a href="https://tripofrussia.ru/regions/zamok-kenigsberg" target="_blank">фотографиям</a>. Обычные дома, часть фасадов, движение и озеленение показаны условно.</p>
+ <p>Звуки природы <a href="https://freesound.org/people/Prauchi/sounds/835724/" target="_blank">Prauchi</a> и <a href="https://freesound.org/people/ValentinPetiteau/sounds/563547/" target="_blank">ValentinPetiteau</a>. <a href="https://github.com/jimbokl/koenigsberg-walk" target="_blank">Код и материалы</a>.</p>
+ </details>
+ <footer><span id="engine"></span><a id="change" href="?engine=webgl">Сменить режим</a></footer>
+</dialog>
+<div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
+<audio id="air" loop preload="none" src="media/air.m4a"></audio>
+<script type="module" src="app.js"></script>
+</body></html>

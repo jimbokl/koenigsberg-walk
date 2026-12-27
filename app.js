@@ -1,0 +1,318 @@
+import {Vector3} from 'three';
+import {makeWorld} from './engine.js';
+import {X,Z,M} from './blocks.js';
+import {places} from './plan.js';
+import {icon} from './icons.js';
+import {atlas} from './atlas.js';
+
+const $=id=>document.getElementById(id);
+const {sin,cos,hypot,atan2,PI}=Math, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+const modes=[...document.querySelectorAll('[data-mode]')];
+const timeNames=['Утро','День','Вечер','Ночь'],weatherNames=['Ясно','Туман','Дождь','Снег'];
+const slugs=['gate','court','dom','langgasse','exchange','lake','fish','altstadt','rathaus','steindamm','synagogue','garden','church'];
+const state={mode:'fly',x:0,z:0,h:78,yaw:0,pitch:0};
+let world,nav,selected=0,overview='',seconds=0,train,turn=0,time=0,weather=0;
+let mx=0,mz=0,lift=0,toast,refresh=true,ready=false;
+const down=new Set(),keys=(...list)=>list.some(k=>down.has(k))?1:0;
+const modal=()=>document.querySelector('dialog[open]');
+const vec=new Vector3();
+
+function msg(text){
+ $('message').textContent=text;$('message').classList.add('show');
+ clearTimeout(toast);toast=setTimeout(()=>$('message').classList.remove('show'),2350)
+}
+function setMode(mode){
+ $('message').classList.remove('show');
+ state.mode=mode;refresh=true;
+ for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ $('vertical').hidden=mode!=='fly';$('stick').hidden=mode==='tram';
+ document.body.dataset.mode=mode
+}
+function slug(s){history.replaceState(null,'','#'+s)}
+function label(id,wide=''){
+ selected=id;overview=wide;
+ const [n,d]=nav.entries[id];
+ $('russian').textContent=n;$('german').textContent=wide==='island'?'Kneiphof':d;
+ $('go').firstElementChild.textContent=wide==='castle'?'К воротам':wide==='island'?'К собору':id===0?'Во двор':id===1?'К собору':id===2?'На Длинную':id===3?'К ратуше':'Об этом месте';
+ for(let name of ['castle','island'])$(name).setAttribute('aria-pressed',String(name===wide));
+ refresh=true
+}
+function aerial(which){
+ const island=which==='island';
+ const [x,z,h,u,v,a]=island?(innerWidth<innerHeight?[858,1028,155,919,893,15]:[835,990,127,900,888,7]):[850,736,78,913,695,innerWidth<innerHeight?38:35];
+ const dx=X(u)-X(x),dz=Z(v)-Z(z);
+ Object.assign(state,{x:X(x),z:Z(z),h,yaw:atan2(dx,-dz),pitch:atan2(a-h,hypot(dx,dz))});
+ setMode('fly');label(island?3:0,which);slug(which)
+}
+function closest(x,z){
+ let id=0,best=Infinity;
+ places.forEach(([,,a,b],i)=>{
+  let dist=hypot(X(a)-x,Z(b)-z);
+  if(dist<best){id=i;best=dist}
+ });
+ return id
+}
+function move(x,z,mode='walk',id=null){
+ const pos=nav.nearest(x,z,mode,95);
+ if(!pos)return false;
+ [state.x,state.z]=pos;
+ state.h=mode==='boat'?-2.17:1.82;state.pitch=mode==='boat'?-.09:.045;
+ setMode(mode);label(id??closest(...pos));return true
+}
+function jump(id){
+ const [n,,x,z,a,b]=nav.entries[id];
+ if(!move(X(x),Z(z),'walk',id)){msg('Эта точка за границей модели');return}
+ state.yaw=atan2(X(a)-state.x,state.z-Z(b));
+ state.pitch=[.1,.22,.46,.104,.11,.015,.05,.08,.23][id]??.115;
+ slug(slugs[id]||'p'+id)
+}
+function route(){
+ const key=location.hash.slice(1);
+ const id=slugs.indexOf(key)>=0?slugs.indexOf(key):/^p\d+$/.test(key)?Number(key.slice(1)):-1;
+ if(id>=0&&id<nav.entries.length)jump(id);
+ else aerial(key==='island'?'island':'castle')
+}
+function story(){
+ const [n,d,,,,,text]=nav.entries[selected];
+ $('placeName').textContent=d;$('placeTitle').textContent=n;
+ $('description').textContent=text||'Название и положение улицы взяты с городского плана 1905 года. Точка привязана к подписи на плане.';
+ $('story').showModal()
+}
+function transport(mode){
+ if(mode==='tram'){
+  const trains=world.trains;
+  if(state.mode==='tram')train=trains[(trains.indexOf(train)+1)%trains.length];
+  else if(overview)train=trains[overview==='island'?2:0];
+  else {
+   const distance=a=>{let p=a.path.at(a.s+seconds*5.25);return hypot(p.x-state.x,p.z-state.z)};
+   train=trains.reduce((a,b)=>distance(a)<distance(b)?a:b)
+  }
+  setMode('tram');turn=0;state.pitch=-.17;ride();
+  label(closest(state.x,state.z));msg('Трамвай едет сам · Нажмите ещё раз, чтобы сменить вагон')
+ }else if(mode==='boat'){
+  const atStart=overview||!nav.nearest(state.x,state.z,'boat',90);
+  if(atStart){move(X(855),Z(789.8),'boat');state.yaw=2.087}
+  else {move(state.x,state.z,'boat');state.yaw=2.06}
+  msg('Лодка · Вперёд по направлению взгляда')
+ }else if(mode==='fly'){
+  if(state.mode==='fly')return;
+  state.h=58;state.pitch=-.39;setMode(mode);
+  msg('Высота · Q и E или колёсико мыши')
+ }else if(overview)jump(overview==='castle'?0:2);
+ else if(state.mode!=='walk'){
+  const offset=state.mode==='tram'?3.4:0;
+  if(!move(state.x+cos(state.yaw)*offset,state.z+sin(state.yaw)*offset))jump(selected)
+ }
+}
+function ride(){
+ const p=train.path.at(train.s+5.25*seconds);
+ const behind=train.path.at(train.s+5.25*seconds-11);
+ const heading=atan2(p.x-behind.x,behind.z-p.z);
+ state.x=behind.x;state.z=behind.z;state.yaw=heading+turn;state.h=4.46
+}
+function step(dx,dz){
+ const pieces=Math.ceil(hypot(dx,dz)/.27);
+ if(!pieces)return;
+ dx/=pieces;dz/=pieces;
+ for(let j=0;j<pieces;j++){
+  const {x,z,mode}=state;
+  if(nav.valid(x+dx,z+dz,mode)){state.x+=dx;state.z+=dz}
+  else if(nav.valid(x+dx,z,mode))state.x+=dx;
+  else if(nav.valid(x,z+dz,mode))state.z+=dz
+ }
+}
+function motion(dt){
+ if(state.mode==='tram'){ride();return}
+ let forward=keys('KeyW','ArrowUp')-keys('KeyS','ArrowDown')+mz;
+ let right=keys('KeyD','ArrowRight')-keys('KeyA','ArrowLeft')+mx;
+ const fly=state.mode==='fly',boat=state.mode==='boat';
+ const fast=keys('ShiftLeft','ShiftRight');
+ let speed=(fly?clamp(state.h*.26,14,54):boat?5.5:2.55)*(fast?2.45:1)*dt/Math.max(1,hypot(forward,right));
+ if(fly){
+  const dh=keys('KeyE')-keys('KeyQ')+lift;
+  if(dh)state.h=clamp(state.h+dt*dh*(fast?66:34),5,420)
+ }
+ if(!forward&&!right)return;
+ let a=state.yaw;
+ step((sin(a)*forward+cos(a)*right)*speed,(sin(a)*right-cos(a)*forward)*speed);
+ if(overview)label(selected)
+}
+function look(dx,dy){
+ const v=PI/Math.max(innerHeight,480)*.8;
+ if(state.mode==='tram')turn+=dx*v;
+ state.yaw+=dx*v;state.pitch=clamp(state.pitch-dy*v,-1.51,1.48)
+}
+function streetAt(x,y){
+ const p=world.camera.position;
+ vec.set(2*x/innerWidth-1,1-2*y/innerHeight,.5).unproject(world.camera).sub(p).normalize();
+ if(vec.y>=-.008)return;
+ const t=((state.mode==='boat'?-3.37:0)-state.h)/vec.y;
+ if(t>840)return;
+ const a=state.x+vec.x*t,b=state.z+vec.z*t;
+ const water=nav.cell(a,b)===1;
+ if(move(a,b,water?'boat':'walk'))msg(water?'На воде':'Пешком')
+}
+function environment(air){
+ if(air)weather=(weather+1)%4;else time=(time+1)%4;
+ world.environment(time,weather);
+ $('time').lastElementChild.textContent=timeNames[time];
+ icon($('time').firstElementChild,['dawn','sun','dusk','moon'][time]);
+ icon($('weather').firstElementChild,['cloud','fog','rain','snow'][weather]);
+ $('weather').classList.toggle('on',!!weather);
+ $('weather').title=weatherNames[weather]+' · P';
+ msg(timeNames[time]+' · '+weatherNames[weather])
+}
+function reset(){
+ down.clear();lift=mx=mz=0;
+ $('stick').firstElementChild.style.transform=''
+}
+function controls(){
+ const canvas=world.canvas;
+ const open=atlas(nav,state,()=>selected,jump,move);
+ $('home').onclick=$('castle').onclick=()=>aerial('castle');
+ $('island').onclick=()=>aerial('island');
+ $('prev').onclick=()=>jump((selected+places.length-1)%places.length);
+ $('next').onclick=()=>jump((selected+1)%places.length);
+ $('info').onclick=story;
+ $('go').onclick=()=>{
+  if(overview)jump(overview==='castle'?0:2);
+  else if(selected<4)jump([1,2,3,8][selected]);else story()
+ };
+ modes.forEach(b=>b.onclick=()=>transport(b.dataset.mode));
+ $('time').onclick=()=>environment(false);
+ $('weather').onclick=()=>environment(true);
+ $('air').volume=.53;
+ $('sound').onclick=async()=>{
+  const sound=$('air');
+  try{if(sound.paused)await sound.play();else sound.pause()}
+  catch{msg('Не удалось включить звук');return}
+  icon($('sound').firstElementChild,sound.paused?'mute':'volume');
+  $('sound').title=sound.paused?'Включить звуки города':'Выключить звуки города';
+  $('sound').setAttribute('aria-pressed',String(!sound.paused))
+ };
+ $('help').onclick=()=>$('guide').showModal();
+ for(const d of document.querySelectorAll('dialog')){
+  d.querySelector('.close').onclick=()=>d.close();
+  d.addEventListener('click',e=>{
+   const r=d.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
+  });
+  d.addEventListener('close',reset)
+ }
+ if(!document.fullscreenEnabled)$('full').hidden=true;
+ $('full').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{msg('Полный экран недоступен')}
+ };
+ document.onfullscreenchange=()=>icon($('full').firstElementChild,document.fullscreenElement?'shrink':'full');
+ $('engine').textContent=document.documentElement.dataset.engine+' · '+document.documentElement.dataset.spatial;
+ $('change').href=(world.gpu?'?engine=webgl':'?engine=gpu')+location.hash;
+ $('change').textContent=world.gpu?'Включить WebGL2':'Проверить WebGPU';
+ $('guide').addEventListener('toggle',()=>{$('change').hash=location.hash});
+ addEventListener('hashchange',route);
+ addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
+  down.add(e.code);
+  if(e.code.startsWith('Arrow'))e.preventDefault();
+  if(e.repeat)return;
+  if(e.code==='KeyM')open();
+  if(e.code==='KeyH')$('hud').classList.toggle('clean');
+  if(e.code==='Escape')$('hud').classList.remove('clean');
+  if(e.code==='KeyF')$('full').click();
+  if(e.code==='KeyT')environment(false);
+  if(e.code==='KeyP')environment(true);
+  if(e.code==='Slash')$('help').click();
+ });
+ addEventListener('keyup',e=>down.delete(e.code));
+ addEventListener('blur',reset);
+ let drag=null,tap=null;
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0}
+ };
+ canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=hypot(dx,dy);
+  look(dx,dy);drag.x=e.clientX;drag.y=e.clientY
+ };
+ canvas.onpointercancel=()=>drag=null;
+ canvas.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.d<6){
+   if(tap&&performance.now()-tap.t<350&&hypot(tap.x-e.clientX,tap.y-e.clientY)<25){
+    streetAt(e.clientX,e.clientY);tap=null
+   }else tap={x:e.clientX,y:e.clientY,t:performance.now()}
+  }
+  drag=null
+ };
+ canvas.onwheel=e=>{
+  e.preventDefault();
+  if(state.mode==='fly')state.h=clamp(state.h*Math.exp(e.deltaY*.00125),5,420);
+  else if(state.mode!=='tram')step(-sin(state.yaw)*e.deltaY*.011,cos(state.yaw)*e.deltaY*.011)
+ };
+ [...$('vertical').children].forEach((b,i)=>{
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);lift=i?-1:1;state.h=clamp(state.h+3*lift,5,420)};
+  b.onlostpointercapture=()=>lift=0
+ });
+ const stick=$('stick');
+ stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)};
+ stick.onpointermove=e=>{
+  if(!stick.hasPointerCapture(e.pointerId))return;
+  const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+  const q=Math.max(r.width*.35,hypot(x,y));
+  mx=x/q;mz=-y/q;stick.firstElementChild.style.transform='translate('+mx*24+'px,'+(-mz*24)+'px)'
+ };
+ stick.onlostpointercapture=()=>{mx=mz=0;stick.firstElementChild.style.transform=''}
+}
+
+let last=0,lastMini=0,prev;
+function frame(now){
+ const dt=clamp((now-last)/1000,0,.08);last=now;
+ if(!modal()&&!document.hidden){
+  seconds+=dt;motion(dt);
+  world.renderFrame(state,seconds,dt);
+  if(refresh||now-lastMini>125){
+   const {x,z,yaw,mode}=state;
+   if(!prev||refresh||hypot(prev.x-x,prev.z-z)>1||Math.abs(yaw-prev.yaw)>.04){
+    const [u,v]=M(x,z);
+    if(!refresh&&!overview&&mode!=='fly'){
+     const entry=nav.entries[selected];
+     if(hypot(X(entry[2])-x,Z(entry[3])-z)>84){
+      const id=closest(x,z);
+      if(id!==selected&&hypot(X(places[id][2])-x,Z(places[id][3])-z)<70)label(id)
+     }
+    }
+    nav.draw($('mini'),u,v,mode==='fly'?1.68:2.9,u,v,yaw,true,selected);
+    prev={x,z,yaw};refresh=false
+   }
+   lastMini=now
+  }
+ }
+ if(!ready){
+  ready=true;progress(100);$('hud').hidden=false;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   document.body.dataset.ready='true';
+   $('load').style.opacity=0;$('load').style.pointerEvents='none';
+   setTimeout(()=>$('load').hidden=true,480)
+  }))
+ }
+ requestAnimationFrame(frame)
+}
+function progress(n){
+ $('status').textContent=(n<30?'Загружаем город':n<85?'Собираем кварталы':'Открываем панораму')+' · '+n+'%';
+ document.querySelector('.line div').style.width=n+'%'
+}
+async function start(){
+ world=await makeWorld($('city'),progress);nav=world.nav;
+ route();controls();progress(94);frame(performance.now())
+}
+start().catch(e=>{
+ console.error(e);
+ if(document.documentElement.dataset.engine==='WebGPU'&&!location.search.includes('engine=webgl')){
+  const url=new URL(location.href);url.searchParams.set('engine','webgl');location.replace(url);return
+ }
+ $('status').textContent='Не удалось открыть 3D-город';
+ $('fallback').hidden=false
+})
