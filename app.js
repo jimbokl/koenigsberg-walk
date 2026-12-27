@@ -3,7 +3,7 @@ import {createSeats} from './premiere/seats.js';
 import {bridgeHunt} from './bridges.js';
 import {parking,drive} from './motor.js';
 import {transportTours,mixWheels} from './rides.js';
-import {flight,duration} from './flight.js';
+import {flight,duration,nightFlight,nightDuration} from './flight.js';
 import {Vector3} from 'three';
 import {makeWorld} from './engine.js';
 import {X,Z,M} from './blocks.js';
@@ -38,27 +38,36 @@ function msg(text){
  $('message').textContent=text;$('message').classList.add('show');
  clearTimeout(toast);toast=setTimeout(()=>$('message').classList.remove('show'),2350)
 }
-let touring=false,paused=false,elapsed=0;
+let touring=false,skyFlying=false,paused=false,elapsed=0;
 function playPause(hold){
  paused=hold;
  icon($('play').firstElementChild,hold?'play':'pause');
  $('play').setAttribute('aria-label',hold?'Продолжить облёт':'Приостановить облёт')
 }
 function follow(){
- const current=flight(state,elapsed);
+ const current=(skyFlying?nightFlight:flight)(state,elapsed);
  if(current!==selected||overview)label(current);
  $('seek').value=elapsed;
  $('clock').textContent=Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
 }
-function startTour(){
- setMode('fly');reset();elapsed=0;touring=true;playPause(false);
+function startTour(sky=false,gesture=false){
+ setMode('fly');reset();elapsed=0;touring=true;skyFlying=sky;
+ playPause(sky&&!gesture&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ $('seek').max=sky?nightDuration:duration;
+ $('flySound').hidden=!sky||gesture;
  $('player').hidden=false;$('hud').classList.add('touring');
- follow();slug('flight')
+ if(sky){
+  if(!festive)changeSeason();
+  if(time!==2||weather!==3)setSky({time:2,weather:3});
+  director.startSky(()=>paused,gesture)
+ }
+ follow();slug(sky?'fpv':'flight')
 }
 function endTour(){
  if(!touring)return;
  touring=false;state.roll=0;$('player').hidden=true;$('hud').classList.remove('touring');
- slug(selected===0?'castle':'island')
+ if(skyFlying){skyFlying=false;director.end()}
+ if(location.hash==='#fpv'||location.hash==='#flight')positionLink()
 }
 function setMode(mode){
  if(mode!=='tram'){director?.end();stopGuide()}
@@ -259,7 +268,8 @@ function route(){
   return
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
- if(key==='fpv'){aerial('castle');slug('fpv');watch(true);return}
+ if(key==='fpv-film'){aerial('castle');slug('fpv-film');watch(true);return}
+ if(key==='fpv'){startTour(true);return}
  if(key==='flight'){startTour();return}
  const seat=/^tram(-exchange|-ring)?-(right|left|rear|sky)$/.exec(key);
  if(seat){
@@ -329,7 +339,11 @@ function motion(dt){
  if(touring){
   if(keys('KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyE','KeyQ'))endTour();
   else{
-   if(!paused){elapsed=Math.min(elapsed+dt,duration);follow();if(elapsed>=duration)playPause(true)}
+   if(!paused){
+    elapsed=skyFlying?(elapsed+dt)%nightDuration:Math.min(elapsed+dt,duration);
+    follow();
+    if(!skyFlying&&elapsed>=duration)playPause(true)
+   }
    return
   }
  }
@@ -446,8 +460,18 @@ function controls(){
  };
  $('placePhotos').onclick=()=>{$('story').close();photos.open(photos.place(selected))};
  const seats=createSeats(tours,director,music);
- $('tour').onclick=startTour;
- $('play').onclick=()=>{if(elapsed>=duration)elapsed=0;playPause(!paused)};
+ $('tour').onclick=()=>startTour();
+ $('skyTrip').onclick=$('deskFlight').onclick=()=>{
+  $('winterDesk').close();enter();startTour(true,true)
+ };
+ $('flySound').onclick=()=>{
+  director.skySound();$('flySound').hidden=true;
+  if(paused)playPause(false)
+ };
+ $('play').onclick=()=>{
+  if(elapsed>=+$('seek').max)elapsed=0;
+  playPause(!paused);director.reveal()
+ };
  $('seek').oninput=()=>{elapsed=+$('seek').value;follow()};
  $('stop').onclick=endTour;
  const open=atlas(nav,state,()=>selected,jump,(x,z,mode)=>{
@@ -550,6 +574,7 @@ function controls(){
   if(e.code==='Escape'){
    if($('hud').classList.contains('clean')){$('hud').classList.remove('clean');return}
    if(!$('concert').hidden){music.open(false);return}
+   if(skyFlying){endTour();return}
    if(director.active()){director.end();return}
   }
   if(e.target.matches('input,select,textarea')||e.code==='Space'&&e.target.matches('button:focus-visible'))return;
@@ -579,6 +604,7 @@ function controls(){
  canvas.onpointerdown=e=>{
   if(!e.isPrimary)return;
   if($('hud').classList.contains('clean')){$('hud').classList.remove('clean');return}
+  if(skyFlying)return;
   endTour();
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0}
@@ -600,8 +626,9 @@ function controls(){
   drag=null
  };
  canvas.onwheel=e=>{
-  endTour();
   e.preventDefault();
+  if(skyFlying){director.reveal();return}
+  endTour();
   if(state.mode==='fly')state.h=clamp(state.h*Math.exp(e.deltaY*.00125),5,420);
   else if(!riding()&&state.mode!=='car')step(-sin(state.yaw)*e.deltaY*.011,cos(state.yaw)*e.deltaY*.011)
  };
@@ -710,7 +737,7 @@ cinema.querySelector('.close').onclick=()=>cinema.close();
 cinema.onclose=()=>{
  if(cinema.open)return;
  fpv.pause();tramFilm.pause();
- if(location.hash==='#fpv')slug('castle')
+ if(location.hash==='#fpv-film')slug('castle')
 };
 for(const id of ['deskFpv','fallbackFpv','fpvTab','filmButton'])$(id).onclick=e=>{e.preventDefault();watch(true)};
 $('watch').onclick=$('preview').onclick=$('tramTab').onclick=e=>{e.preventDefault();watch(false)};
@@ -761,7 +788,7 @@ async function start(){
 }
 // A shared film link should also work on machines unable to create a WebGL context.
 async function launchCity(){
- if(location.hash==='#fpv'){
+ if(location.hash==='#fpv-film'){
   $('status').textContent='Полёт над Королевским замком';
   watch(true);
   const leave=()=>cinema.close();

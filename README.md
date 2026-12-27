@@ -1,10 +1,10 @@
 # Кёнигсберг · Прогулки по городу
 
-[Последний трамвай уходящего года](https://kenigsberg.live/) · [До и после](https://kenigsberg.live/#then-now) · [Шрифты города](https://kenigsberg.live/#type) · [Концепция](concept.md) · [Бэклог](backlog.md)
+[Последний трамвай уходящего года](https://kenigsberg.live/) · [До и после](https://kenigsberg.live/#then-now) · [Шрифты города](https://kenigsberg.live/#type) · [Карта сайта и пути посетителей](projectstructure.md) · [Концепция](concept.md) · [Бэклог](backlog.md)
 
 [Детали снимка](https://kenigsberg.live/#details=gruen) · [Снимок и 3D](https://kenigsberg.live/?season=classic#compare=langgasse) · [Фотоархив](https://kenigsberg.live/#photos) · [Рамка на ратуше](https://kenigsberg.live/#frame=rathaus) · [Общий вид банка](https://kenigsberg.live/?season=classic#house=bank) · [Источники и лицензии](history/SOURCES.md)
 
-[Фильм «Полёт над замком»](https://kenigsberg.live/#fpv) · [Облёт за 90 секунд](https://kenigsberg.live/#flight) · [Замок](https://kenigsberg.live/#castle) · [Кнайпхоф, современный остров Канта](https://kenigsberg.live/#island) · [Замковый двор](https://kenigsberg.live/#court) · [Кафедральный собор](https://kenigsberg.live/#dom)
+[Ночной полёт по кругу](https://kenigsberg.live/#fpv) · [Фильм «Полёт над замком»](https://kenigsberg.live/#fpv-film) · [Облёт за 90 секунд](https://kenigsberg.live/#flight) · [Замок](https://kenigsberg.live/#castle) · [Кнайпхоф, современный остров Канта](https://kenigsberg.live/#island) · [Замковый двор](https://kenigsberg.live/#court) · [Кафедральный собор](https://kenigsberg.live/#dom)
 
 [Новогодний трамвай](https://kenigsberg.live/#tram) идёт от замка к собору. Второй маршрут ведёт [к Бирже](https://kenigsberg.live/#tram-exchange). На [третьем маршруте](https://kenigsberg.live/?winter=#tram-ring) нажмите «Слушать», чтобы за 2 минуты 42 секунды объехать Королевский замок вместе с двумя рассказчиками. Экскурсионное кольцо придумано для прогулки. Кнопка с ёлкой или клавиша N переключает зимний вечер и [обычную прогулку](https://kenigsberg.live/?season=classic#tram). У каждого режима свои настройки времени и погоды на время сеанса. Вечерний салют учитывает системную настройку уменьшения движения.
 

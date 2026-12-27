@@ -5,7 +5,7 @@ const options=new URLSearchParams(location.search);
 const program=options.get('extras')==='0'||options.get('cinematicDirector')==='0'
  ?null:import('./premiere/shots.js').catch(()=>null);
 export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
- let active=false,auto=true,timer,lock,requesting=false,elapsed=0,shot=0,transition=0,switched=false,full=false;
+ let skyPaused=null,active=false,auto=true,timer,lock,requesting=false,elapsed=0,shot=0,transition=0,switched=false,full=false;
  const shots=[0,1,0,5,0,1,4,0,1,5,0],beats=[38,54,49,32,63,42,30,53,56,36,47];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hud=$('hud'),curtain=$('curtain');
@@ -16,20 +16,20 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   if(active&&auto)film?.start()
  });
  async function awake(){
-  if(!active||document.hidden||lock||requesting||!navigator.wakeLock)return;
+  if((!active&&!skyPaused)||document.hidden||lock||requesting||!navigator.wakeLock)return;
   requesting=true;
   try{
    const lease=await navigator.wakeLock.request('screen');
-   if(!active){await lease.release();return}
+   if(!active&&!skyPaused){await lease.release();return}
    lock=lease;lease.addEventListener('release',()=>{if(lock===lease)lock=null})
   }catch{}finally{requesting=false}
  }
  function reveal(){
-  if(!active)return;
+  if(!active&&!skyPaused)return;
   hud.classList.remove('sleep');document.body.classList.remove('sleeping');
   clearTimeout(timer);
   timer=setTimeout(()=>{
-   if(!active||document.querySelector('dialog[open]')||!$('concert').hidden||tours.snapshot().paused)return;
+   if((!active&&!skyPaused)||document.querySelector('dialog[open]')||!$('concert').hidden||(skyPaused?skyPaused():tours.snapshot().paused))return;
    hud.classList.add('sleep');document.body.classList.add('sleeping')
   },4400)
  }
@@ -45,10 +45,11 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   lastMask='0';elapsed=0;transition=0;reveal()
  }
  function end(exitFull=true){
-  if(!active)return;
+  if(!active&&!skyPaused)return;
   // move() may already have positioned the next walk or aerial view.
-  const reset=state.x===cameraX&&state.z===cameraZ&&(film?.composed()||tours.snapshot().view>1&&auto);
-  active=false;clearTimeout(timer);transition=0;pressed=false;film?.clear();
+  const reset=active&&state.x===cameraX&&state.z===cameraZ&&(film?.composed()||tours.snapshot().view>1&&auto);
+  if(active)film?.clear();
+  active=false;skyPaused=null;clearTimeout(timer);transition=0;pressed=false;
   hud.classList.remove('sleep','clean');document.body.classList.remove('sleeping','cinema');
   curtain.style.opacity=0;
   if(lock){lock.release().catch(()=>{});lock=null}
@@ -66,11 +67,25 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   active=true;elapsed=shot=transition=0;changeAuto(!reduced.matches);
   nightSky(2);hud.classList.remove('clean');document.body.classList.add('cinema');
   $('night').setAttribute('aria-pressed','true');$('night').lastChild.textContent='Завершить рейс';
+  screen();
+  msg('Ночной рейс · Коснитесь экрана, чтобы вернуть управление')
+ }
+ function screen(){
   awake();
   if(document.fullscreenEnabled&&!document.fullscreenElement){
    full=true;document.documentElement.requestFullscreen().catch(()=>{full=false})
   }
-  msg('Ночной рейс · Коснитесь экрана, чтобы вернуть управление')
+ }
+ // The flight has its own camera. Only the screen, playlist and HUD are shared.
+ function startSky(isPaused,gesture){
+  skyPaused=isPaused;
+  hud.classList.remove('clean');document.body.classList.add('cinema');
+  music.open(false);reveal();awake();
+  if(gesture)skySound()
+ }
+ function skySound(){
+  if(!skyPaused)return;
+  music.start();screen();reveal()
  }
  function update(dt){
   if(!active)return;
@@ -130,5 +145,5 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  document.addEventListener('visibilitychange',awake);
  $('autoViews').onclick=()=>changeAuto(!auto);
  $('night').onclick=start;
- return {start,end,update,circuit,reveal,select,fixedView:()=>active&&!auto,automatic:()=>active&&auto,active:()=>active,manual:()=>active&&auto&&changeAuto(false)}
+ return {start,startSky,skySound,end,update,circuit,reveal,select,fixedView:()=>active&&!auto,automatic:()=>active&&auto,active:()=>active||!!skyPaused,manual:()=>active&&auto&&changeAuto(false)}
 }
