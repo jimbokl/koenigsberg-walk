@@ -357,6 +357,7 @@ function institutions(){
 }
 const ico=new T.IcosahedronGeometry(1,1).getAttribute('position');
 function crown(p,h,r,c,elong=1.12){
+ let original=group;group='Листва';
  let v=[],ao=[];
  for(let i=0;i<ico.count;i++){
  let x=ico.getX(i),y=ico.getY(i),z=ico.getZ(i);
@@ -364,6 +365,7 @@ function crown(p,h,r,c,elong=1.12){
  v.push(up(off(p,x*r*dr,z*r*dr),h+y*elong*r*dr));ao.push(.78+.36*y);
  if(v.length===3){face(v,c,'',null,ao);v=[];ao=[]}
  }
+ group=original
 }
 function tree(p,s=1){
  const h=range(6.7,10.6)*s,r=range(2.2,3.55)*s;
@@ -371,7 +373,16 @@ function tree(p,s=1){
  let colors=pick([['#747c35','#909442','#808d45'],['#4a6833','#728542','#7e9043'],['#51652e','#81913f','#69792c'],['#87964b','#8c9a50','#98a452']])
  for(let q of circle(p,r*.75,6,h)){
  let t=h+range(-1.4,1.4);
- rod(up(p,h*.35),up(q,t),.39*s,ink);crown(q,t,r*range(.75,1.13),pick(colors),1.26)
+ rod(up(p,h*.35),up(q,t),.39*s,ink);
+ let original=group;group='Иней';
+ for(let i=0;i<5;i++){
+  const a=i*2.39+h,b=off(q,Math.cos(a)*r*.77,Math.sin(a)*r*.77),l=t+r*(.26+i*.29);
+  rod(up(lerp(p,q,.78),t-r*.48),up(b,l),.123*s,ink);
+  const c=off(b,Math.cos(a+.74)*r*.51,Math.sin(a+.74)*r*.51);
+  rod(up(b,l),up(c,l+r*.47),.061*s,'#7c7774');
+  rod(up(b,l),up(lerp(c,q,.33),l+r*.63),.055*s,'#c6cddd')
+ }
+ group=original;crown(q,t,r*range(.75,1.13),pick(colors),1.26)
  }
  crown(p,h+r,r*1.17,colors[2])
 }

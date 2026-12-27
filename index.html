@@ -5,15 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#182523">
 <title>Кёнигсберг · Прогулки по городу</title>
-<meta name="description" content="Пройдите от Королевского замка до острова Канта, прокатитесь на трамвае или посмотрите на старый Кёнигсберг с высоты. Интерактивная 3D-реконструкция.">
-<meta property="og:image" content="https://kenigsberg.live/media/intro.jpg">
+<meta name="description" content="Новогодний Кёнигсберг начала XX века. Прокатитесь на трамвае от замка до собора, загляните на ярмарку и посмотрите на заснеженный город с высоты.">
+<meta property="og:image" content="https://kenigsberg.live/media/intro.jpg?winter">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<link rel="preload" href="media/intro.jpg" as="image">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<link rel="stylesheet" href="style.css?winter">
+<link rel="preload" href="media/intro.jpg?winter" as="image">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.min.js",
+    "./engine.js": "./engine.js?winter",
+    "./rides.js": "./rides.js?winter",
+    "./rails.js": "./rails.js?winter",
+    "./terrain.js": "./terrain.js?winter",
+    "./plan.js": "./plan.js?winter",
+    "./blocks.js": "./blocks.js?winter",
+    "./motor.js": "./motor.js?winter",
+    "./island/model.js": "./island/model.js?winter",
+    "./cab.js": "./cab.js?winter",
+    "./icons.js": "./icons.js?winter",
+    "./festival.js": "./festival.js?winter",
+    "./winter.js": "./winter.js?winter"
+  }
+}
+</script>
 </head>
 <body>
 <canvas id="city" aria-label="Трёхмерная прогулка по Кёнигсбергу"></canvas>
+<div id="curtain"></div>
 <main id="hud" hidden>
  <header>
   <button id="home" title="К началу прогулки"><img src="icon.svg" alt=""><span>Кёнигсберг<small>Начало XX века</small></span></button>
@@ -22,6 +41,7 @@
    <button id="island"><i data-i="cathedral"></i>Остров Канта</button>
   </nav>
   <div class="glass actions">
+   <button id="festive" aria-pressed="true" aria-label="Новогодний город" title="Новогодний город · N"><i data-i="fir"></i></button>
    <button id="time" title="Время суток · T"><i data-i="dawn"></i><span>Утро</span></button>
    <button id="weather" title="Погода · P" aria-label="Погода"><i data-i="cloud"></i></button>
    <b></b>
@@ -109,10 +129,12 @@
  <dt>Ускорение</dt><dd>Shift</dd>
  <dt>Высота полёта</dt><dd>Q · E &nbsp; / &nbsp; колёсико</dd>
  <dt>Карта и поиск</dt><dd>M</dd>
+ <dt>Новогодний город</dt><dd>N · кнопка с ёлкой</dd>
  <dt>Сутки и погода</dt><dd>T · P</dd>
  <dt>Скрыть панель</dt><dd>H</dd>
  </dl>
  <p>Нажмите «Облёт», чтобы за полторы минуты пролететь от замка к собору. Пробел ставит полёт на паузу, Esc возвращает управление.</p>
+ <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
  <details><summary>О реконструкции и источниках</summary>
@@ -124,5 +146,5 @@
 </dialog>
 <div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
 <audio id="air" loop preload="none" src="media/air.m4a"></audio>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?winter"></script>
 </body></html>

@@ -15,7 +15,9 @@ const modes=[...document.querySelectorAll('#modes [data-mode]')];
 const timeNames=['Утро','День','Вечер','Ночь'],weatherNames=['Ясно','Туман','Дождь','Снег'];
 const slugs=['gate','court','dom','langgasse','exchange','lake','fish','altstadt','rathaus','steindamm','synagogue','garden','church'];
 const state={mode:'fly',x:0,z:0,h:78,yaw:0,pitch:0};
-let world,nav,tours,hunt,selected=0,overview='',seconds=0,time=0,weather=0,iceX=0,iceZ=0;
+let festive=new URLSearchParams(location.search).get('season')!=='classic';
+let classic=[0,0],holiday=[2,3];
+let world,nav,tours,hunt,selected=0,overview='',seconds=0,time=festive?2:0,weather=festive?3:0,iceX=0,iceZ=0;
 const riding=()=>state.mode==='tram'||state.mode==='carriage';
 let mx=0,mz=0,lift=0,toast,refresh=true,ready=false;
 const down=new Set(),keys=(...list)=>list.some(k=>down.has(k))?1:0;
@@ -51,7 +53,7 @@ function endTour(){
 function setMode(mode){
  endTour();
  $('message').classList.remove('show');
- state.mode=mode;refresh=true;nav.route=null;iceX=iceZ=0;
+ $('curtain').style.opacity='0';state.mode=mode;refresh=true;nav.route=null;iceX=iceZ=0;
  document.querySelector('.location').hidden=riding();
  $('ride').hidden=!riding();
  for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
@@ -193,7 +195,8 @@ function motion(dt){
 function look(dx,dy){
  const v=PI/Math.max(innerHeight,480)*.8;
  if(riding())tours.look(dx*v);
- state.yaw+=dx*v;state.pitch=clamp(state.pitch-dy*v,-1.51,1.48)
+ else state.yaw+=dx*v;
+ state.pitch=clamp(state.pitch-dy*v,-1.51,1.48)
 }
 function streetAt(x,y){
  if(riding())return;
@@ -206,9 +209,29 @@ function streetAt(x,y){
  const water=nav.cell(a,b)===1;
  if(move(a,b,water?'boat':'walk'))msg(water?'На воде':'Пешком')
 }
+function changeSeason(){
+ if(festive)holiday=[time,weather];else classic=[time,weather];
+ festive=!festive;
+ [time,weather]=festive?holiday:classic;
+ environment(null);
+ if(state.mode==='walk'&&!nav.valid(state.x,state.z)){
+  const spot=nav.nearest(state.x,state.z);
+  if(spot)[state.x,state.z]=spot
+ }
+ if(festive&&state.mode==='car'){
+  const spot=parking(nav,state.x,state.z,state.heading);
+  if(spot)[state.x,state.z]=spot
+ }
+ const link=new URL(location.href);
+ if(festive)link.searchParams.delete('season');else link.searchParams.set('season','classic');
+ history.replaceState(null,'',link);
+ msg(festive?'Новогодний Кёнигсберг':'Обычная прогулка')
+}
 function environment(air){
- if(air)weather=(weather+1)%4;else time=(time+1)%4;
- world.environment(time,weather);
+ if(air===true)weather=(weather+1)%4;
+ if(air===false)time=(time+1)%4;
+ world.environment(time,weather,festive);
+ $('festive').setAttribute('aria-pressed',String(festive));
  const boat=document.querySelector('#modes [data-mode=boat]');
  icon(boat.firstElementChild,weather===3?'skate':'boat');
  boat.lastChild.textContent=weather===3?'Коньки':'Лодка';iceX=iceZ=0;
@@ -218,7 +241,7 @@ function environment(air){
  icon($('weather').firstElementChild,['cloud','fog','rain','snow'][weather]);
  $('weather').classList.toggle('on',!!weather);
  $('weather').title=weatherNames[weather]+' · P';
- msg(timeNames[time]+' · '+weatherNames[weather])
+ if(air!==null)msg(timeNames[time]+' · '+weatherNames[weather])
 }
 function reset(){
  down.clear();lift=mx=mz=0;
@@ -241,6 +264,7 @@ function controls(){
   else if(selected<4)jump([1,2,3,8][selected]);else story()
  };
  modes.forEach(b=>b.onclick=()=>transport(b.dataset.mode));
+ $('festive').onclick=changeSeason;
  $('time').onclick=()=>environment(false);
  $('weather').onclick=()=>environment(true);
  $('air').volume=.53;
@@ -270,7 +294,11 @@ function controls(){
  $('engine').textContent=document.documentElement.dataset.engine+' · '+document.documentElement.dataset.spatial;
  $('change').href=(world.gpu?'?engine=webgl':'?engine=gpu')+location.hash;
  $('change').textContent=world.gpu?'Включить WebGL2':'Проверить WebGPU';
- $('guide').addEventListener('toggle',()=>{$('change').hash=location.hash});
+ $('guide').addEventListener('toggle',()=>{
+  const link=new URL(location.href);
+  link.searchParams.set('engine',world.gpu?'webgl':'gpu');
+  $('change').href=link
+ });
  addEventListener('hashchange',route);
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
@@ -289,6 +317,7 @@ function controls(){
   if(e.code==='KeyH')$('hud').classList.toggle('clean');
   if(e.code==='Escape')$('hud').classList.remove('clean');
   if(e.code==='KeyF')$('full').click();
+  if(e.code==='KeyN')changeSeason();
   if(e.code==='KeyT')environment(false);
   if(e.code==='KeyP')environment(true);
   if(e.code==='Slash')$('help').click();
@@ -380,7 +409,7 @@ function progress(n){
 }
 async function start(){
  world=await makeWorld($('city'),progress);nav=world.nav;
- hunt=bridgeHunt(nav,state,jump,msg);tours=transportTours(world,state,{setMode,slug,label,move});route();controls();progress(94);frame(performance.now())
+ hunt=bridgeHunt(nav,state,jump,msg);tours=transportTours(world,state,{setMode,slug,label,move});environment(null);route();controls();progress(94);frame(performance.now())
 }
 start().catch(e=>{
  console.error(e);

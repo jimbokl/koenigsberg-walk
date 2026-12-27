@@ -51,11 +51,15 @@ export async function plan(d){
   let c=0;for(let [p,k] of cells.get((v>>5)*100+(u>>5))||[])if(ctx.isPointInPath(p,u,v,'evenodd'))c=k;
   return c
  }
+ let props=[];
+ function decorations(items){props=items}
  function valid(x,z,mode='walk',pad=mode==='boat'?1.06:.34){
   if(mode==='fly')return cell(x,z)!==4;
+  if(mode!=='boat')for(const [u,v,r] of props)if((x-u)**2+(z-v)**2<(r+pad)**2)return false;
   for(let [a,b] of [[0,0],[pad,0],[-pad,0],[0,pad],[0,-pad]]){
    const f=cell(x+a,z+b);
-   if(mode==='boat'?f!==1&&f!==2:f!==0&&f!==2)return false
+   if(mode==='boat'?f!==1&&f!==2:f!==0&&f!==2)return false;
+   if(!pad)break
   }
   return true
  }
@@ -107,5 +111,5 @@ export async function plan(d){
   g.translate(x,z);g.scale(1/scale,1/scale);g.rotate(yaw);
   g.beginPath();g.moveTo(0,-24);g.lineTo(15,14);g.lineTo(0,8);g.lineTo(-15,14);g.closePath();g.fillStyle='#c04e2d';g.lineWidth=4;g.strokeStyle='#fff9e6';g.stroke();g.fill();g.restore()
  }
- return {cell,valid,nearest,draw,entries}
+ return {cell,valid,nearest,draw,entries,decorations}
 }

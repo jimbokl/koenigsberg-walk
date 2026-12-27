@@ -5,6 +5,8 @@ import {X,Z,buildBlocks,rand,mesh,material,batch} from './blocks.js';
 import {build as buildIsland,footprints,vessels} from './island/model.js';
 import {plan} from './plan.js';
 import {terrain} from './terrain.js';
+import {winterSurfaces,flurries} from './winter.js';
+import {festival} from './festival.js';
 import {cab} from './cab.js';
 import {motorCar} from './motor.js';
 import {citizens,coach} from './life.js';
@@ -38,7 +40,7 @@ export async function makeWorld(canvas0,progress){
  camera.rotation.order='YXZ';
  const tex={},loader=new T.TextureLoader(),model=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  progress(6);
- const [render,d,city,tram]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb'),
+ const [render,d,city,tram]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb?winter'),
  ...['sky','paving','tile'].map(async n=>{
    let t=tex[n]=await loader.loadAsync('media/'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
    if(n==='tile')t.colorSpace=T.NoColorSpace
@@ -88,10 +90,9 @@ export async function makeWorld(canvas0,progress){
  const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
- const drops=new T.BufferGeometry(),pts=new Float32Array(4000*3);
- for(let i=0;i<pts.length;i++)pts[i]=rand()*54-27;
- drops.setAttribute('position',new T.BufferAttribute(pts,3));
- const precipitation=new T.Points(drops,new T.PointsMaterial({color:0xe9f3ff,size:.068,transparent:true,opacity:.76,depthWrite:false}));scene.add(precipitation);precipitation.frustumCulled=false;
+ const festiveCity=festival(scene,tracks,nav,trains[0].object);
+ const winter=winterSurfaces(land,roof,tex,island,processed,dome,tram.scene);
+ const snowfall=flurries(scene,small);
  const skiff=new T.Group(),boat=batch();
  boat.box(0,0,0,1.54,.21,3.54,0x714928);
  for(let k of [-1,1]){
@@ -102,7 +103,7 @@ export async function makeWorld(canvas0,progress){
  boat.face([[-.8,.525,-1.84],[0,.65,-3.04],[.8,.525,-1.84]],0x915c35);
  for(let k of [-1,1])boat.face([[k*.8,.54,-1.84],[k*.69,.54,-1.84],[0,.656,-2.91],[0,.656,-3.04]],0xd29b5f);
  boat.box(0,.09,1.79,1.54,.38,.1,0x674228);boat.done(skiff,material(),false);scene.add(skiff);
- function environment(hour=0,air=0){
+ function environment(hour=0,air=0,festive=false){
   weather=air;time=hour;land.freeze(air===3);
   const [fog,sky,ground,amb,dir,brightness,col,sphere,riv]=[
    [0xc5c5c1,0xe2edff,0xd3c1b0,1.53,[-.48,.57,.97],3.08,0xffedcf,0xfff8ef,0x2d6872],
@@ -113,20 +114,23 @@ export async function makeWorld(canvas0,progress){
   let over=air>0,night=hour===3;
   const haze=new T.Color(fog);
   if(over)haze.lerp(new T.Color(night?0x27344c:air===3?0xe2e4e6:0xb8c3cc),.8);
-  scene.fog=new T.FogExp2(haze, [ .00112,.0052,.00275,.00375][air]);
+  const blue=air===3&&hour===2;
+  if(blue)haze.setHex(0x8c8fac);
+  scene.fog=new T.FogExp2(haze, [ .00112,.0052,.00275,.00232][air]);
   scene.background=haze;dome.visible=air===0;dome.material.color.setHex(sphere);
   skyDir.set(...dir).normalize();sun.color.setHex(col);sun.intensity=over?brightness*.24:brightness;
   sun.shadow.needsUpdate=true;shadowPoint.x=9e5;
   light.color.setHex(sky);light.groundColor.setHex(ground);light.intensity=amb*(over?1.27:1);
+  if(blue){
+   light.color.setHex(0xabc6ff);light.groundColor.setHex(0x949fc9);light.intensity=1.39;
+   sun.intensity=1.19;sun.color.setHex(0xffcfb2)
+  }
   water.uniforms.tint.value.setHex(riv);water.uniforms.sky.value.copy(haze);water.uniforms.sun.value.copy(skyDir);
-  roof.color.setRGB(...(air===3?[2.9,3.6,4.2]:[1.9,1.8,1.86]));
-  land.mat.color.setScalar(air===3?2.36:air===2?.63:1);
-  land.leaves.color.setRGB(...(air===3?[1.57,1.61,1.89]:[.78,.74,.54]));
-  walls.emissiveIntensity=[.033,.015,.35,1.15][hour];
-  windowMat.forEach(m=>{m.emissive.setHex(0xffb15e);m.emissiveIntensity=m.name==='lamp'?1:night?.48:hour===2?.14:.01});
-  precipitation.visible=air>=2;precipitation.material.size=air===3?.094:.046
+  walls.emissiveIntensity=[.033,.015,blue?.86:.35,1.15][hour];
+  windowMat.forEach(m=>{m.emissive.setHex(0xffb15e);m.emissiveIntensity=m.name==='lamp'?1:night?.48:blue?.51:hour===2?.14:.01});
+  winter(hour,air);festiveCity.set(festive,hour)
  }
- environment();
+
  function resize(){
   let w=innerWidth,h=innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio,small?1.52:1.55,Math.sqrt(2350000/(w*h))));
   gl.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:58;camera.updateProjectionMatrix()
@@ -143,6 +147,7 @@ export async function makeWorld(canvas0,progress){
   }
   if(t-lastCull>.25||sun.shadow.needsUpdate){
    const far=weather===1?555:small?825:1110;
+   land.cull(x,z,Math.min(far,weather===3?580:870));
    for(let [a,b,w,r,e] of blocks){
     let dist=(a-x)**2+(b-z)**2;
     if(w)w.visible=dist<far*far;if(r)r.visible=dist<far*far;if(e)e.visible=dist<(small?330:510)**2
@@ -158,17 +163,13 @@ export async function makeWorld(canvas0,progress){
    let a=train.path.at(train.s+5.25*t);
    const own=mode==='tram'&&train===trains[0];
    if(own)a=state.vehicle;
-   train.object.visible=own||Math.hypot(x-a.x,z-a.z)<430&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
+   train.object.visible=own||Math.hypot(x-a.x,z-a.z)<270&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
    train.object.position.set(a.x,.051,a.z);train.object.rotation.y=PI/2-a.a
   }
   crowd(t,camera);skiff.visible=mode==='boat'&&weather!==3;
   if(skiff.visible){skiff.position.set(x,-3.43+sin(t*1.7)*.044,z);skiff.rotation.y=-yaw;skiff.rotation.z=.022*sin(t*1.21)}
   water.uniforms.t.value=t;
-  if(precipitation.visible){
-   precipitation.position.copy(camera.position);
-   for(let i=0;i<pts.length;i+=3){pts[i+1]-=(weather===3?1.9:19)*dt;if(pts[i+1]<-27)pts[i+1]+=54;pts[i]+=sin(i+t)*dt*.48}
-   drops.attributes.position.needsUpdate=true
-  }
+  snowfall(camera,t,weather);festiveCity.frame(camera,t)
   gl.render(scene,camera)
  }
  progress(86);scene.updateMatrixWorld(true);

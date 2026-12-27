@@ -1,3 +1,4 @@
+import {delta,timetable} from './rails.js';
 import {M} from './blocks.js';
 const $=id=>document.getElementById(id);
 const {PI,sin,cos,hypot,atan2}=Math;
@@ -49,16 +50,21 @@ function bell(horse){
 }
 export function transportTours(w,s,actions){
  let route,path,stop,next,dir,along,wait,speed,pause,inside,turn,lastTitle,mode,dist=0;
+ let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide;
  const {nav}=w;
  function pauseRide(p){
   pause=p;$('hold').textContent=p?'Ехать':'Пауза'
  }
  function camera(c){
-  inside=c;turn=c?0:mode==='tram'?.37:.69;s.pitch=c?-.12:-.224;
+  snap=true;inside=c;turn=c?0:mode==='tram'?.37:.69;s.pitch=c?(mode==='tram'?-.075:-.10):-.224;
   $('cab').textContent=c?'Снаружи':mode==='tram'?'Из кабины':'Кучер'
  }
  function board(k,station=0,kind='tram',fromCab=false){
   mode=kind;route=lines[k];path=w.tracks[route.track];
+  route={...route,stops:route.stops.map(([n,d,i])=>[n,path.station(d),i])};
+  rail=timetable(path,route.stops,kind==='carriage');
+  left=clearance(-1);rightSide=clearance(1);
+  terminal=returning=false;elapsed=dist=0;
   stop=station;dir=stop===route.stops.length-1?-1:1;
   next=stop+dir;along=route.stops[stop][1];wait=2.2;speed=0;
   actions.setMode(kind);pauseRide(false);camera(fromCab);
@@ -68,50 +74,96 @@ export function transportTours(w,s,actions){
   actions.slug(tag+(k?'-exchange':'')+(inside?'-cab':''));
   update(0)
  }
+ function course(dt){
+  const horse=mode==='carriage',dirAngle=dir<0?PI:0;
+  const pos=path.at(along),a=path.at(along-dir*1.63),b=path.at(along+dir*1.63);
+  const ax=atan2(b.x-a.x,a.z-b.z);
+  // A rigid wheelbase follows the chord between the front and rear axles.
+  const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
+  const angle=s.vehicle&&!snap?s.vehicle.a+delta(ax,s.vehicle.a):ax;
+  s.vehicle={x,z,a:angle,dist,horse,speed:pause?0:speed,controller:speed/7.1,board:dir<0?2:route.track===11?1:0,cab:inside};
+  const old=filteredTurn;
+  filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*12));
+  if(inside){
+   const f=horse?.12:2.79;
+   s.x=x+sin(angle)*f;s.z=z-cos(angle)*f;
+   const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*.18;
+   const target=angle+filteredTurn+lead;
+   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*12));
+   s.h=horse?2.45+.017*sin(dist*3.9):2.071;
+  }else{
+   // Follow the track behind the vehicle instead of swinging a rigid boom
+   // through buildings. Shoulder clearance is smoothed in distance, not time.
+   const d=horse?8.51:11.54;
+   const back=along-dir*d*cos(filteredTurn),p=path.at(back);
+   const from=path.at(back-dir*5),to=path.at(back+dir*5);
+   const right=atan2(to.x-from.x,from.z-to.z);
+   const offset=-dir*d*sin(filteredTurn);
+   const q=back-rail.start+15,k=Math.floor(q),u=q-k;
+   const lane=offset<0?left:rightSide;
+   const limit=lane[k]+u*.5*(lane[k+1]-lane[k-1]+u*(2*lane[k-1]-5*lane[k]+4*lane[k+1]-lane[k+2]+u*(3*(lane[k]-lane[k+1])+lane[k+2]-lane[k-1])));
+   const reach=Math.abs(offset),ease=Math.max(0,.96-Math.abs(reach-limit));
+   const shift=Math.sign(offset)*Math.max(0,Math.min(reach,limit)-ease*ease/3.84);
+   s.x=p.x+dir*cos(right)*shift;
+   s.z=p.z+dir*sin(right)*shift;
+   const target=atan2(x-s.x,s.z-z);
+   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*6.4));
+   s.h=horse?3.65:4.52
+  }
+  snap=false
+ }
+ function clearance(side){
+  const n=Math.ceil(rail.end-rail.start)+32;
+  const raw=new Float32Array(n),buff=new Float32Array(n);
+  for(let i=0;i<n;i++){
+   const p=path.at(rail.start+i-15);
+   let w=0;
+   for(let j=.24;j<12;j+=.24){
+    const c=nav.cell(p.x+side*cos(p.a)*j,p.z+side*sin(p.a)*j);
+    if(c>=3)break;
+    w=j
+   }
+   raw[i]=Math.max(0,w-.82)
+  }
+  // Start tucking the camera in several metres before a façade.
+  for(let i=1;i<n;i++)raw[i]=Math.min(raw[i],raw[i-1]+.23);
+  for(let i=n-2;i>=0;i--)raw[i]=Math.min(raw[i],raw[i+1]+.23);
+  for(let pass=0;pass<3;pass++){
+   for(let i=0;i<n;i++){
+    let sum=0;
+    for(let k=-4;k<=4;k++)sum+=raw[Math.max(0,Math.min(n-1,i+k))];
+    buff[i]=Math.max(0,sum/9-.092)
+   }
+   raw.set(buff)
+  }
+  return buff
+ }
  function arrive(){
-  stop=next;along=route.stops[stop][1];
-  speed=0;wait=5;if(stop===0||stop===route.stops.length-1)dir=-dir;
-  next=stop+dir;bell(mode!=='tram')
+  stop=next;along=route.stops[stop][1];elapsed=0;
+  speed=0;wait=5;terminal=stop===0||stop===route.stops.length-1;
+  next=stop+(terminal?-dir:dir);bell(mode!=='tram')
+ }
+ function reverse(){
+  terminal=false;dir*=-1;snap=true;turn=inside?0:mode==='tram'?.37:.69
  }
  function update(dt){
-  const horse=mode==='carriage',target=route.stops[next][1];
   if(!pause){
    if(wait>0){
     wait=Math.max(0,wait-dt);
-    if(!wait)bell(horse)
+    if(terminal&&wait<=2.5)reverse();
+    if(!wait)bell(mode!=='tram')
    }else{
-    const brake=horse?1.1:1.6;
-    speed=Math.min(horse?3.52:7.08,speed+dt*brake,Math.sqrt(Math.abs(target-along)*brake*2));
-    const step=Math.min(speed*dt,Math.abs(target-along));along+=dir*step;dist+=step;
-    if(Math.abs(target-along)<.016)arrive()
+    const leg=rail.run[Math.min(stop,next)];
+    elapsed=Math.min(elapsed+dt,leg.duration);
+    const v=leg.at(elapsed,dir);
+    dist+=Math.abs(v.s-along);along=v.s;speed=v.speed;
+    if(elapsed>=leg.duration)arrive()
    }
   }
-  const pos=path.at(along),a=path.at(along-dir*3.82),b=path.at(along+dir*3.82);
-  const angle=atan2(b.x-a.x,a.z-b.z);
-  s.vehicle={x:pos.x,z:pos.z,a:angle,dist,horse,speed:pause?0:speed,board:dir<0?2:route.track===11?1:0};
-  // Keep the trailing camera clear of narrow façades and bridge rails.
-  let yaw=angle+turn;
-  if(!inside){
-   const f=horse?8.51:11.54;
-   let fraction=1;
-   while(fraction>0&&!nav.valid(pos.x-f*sin(yaw),pos.z+f*cos(yaw),'walk',.45)){
-    fraction=Math.max(0,fraction-.125);yaw=angle+turn*fraction
-   }
-  }
-  if(inside){
-   const f=horse?.12:2.79;
-   s.x=pos.x+sin(angle)*f;s.z=pos.z-cos(angle)*f;
-   s.yaw=yaw;s.h=horse?2.45+.03*sin(dist*3.9):2.048
-  }else{
-   let d=horse?8.51:11.54;
-   let cx,cz;
-   do{
-    cx=pos.x-d*sin(yaw);cz=pos.z+d*cos(yaw);
-    if(nav.valid(cx,cz,'walk',.29))break;
-    d-=.36
-   }while(d>4);
-   s.x=cx;s.z=cz;s.yaw=yaw;s.h=horse?3.5:4.7
-  }
+  const fade=!pause&&wait>0&&(stop===0||stop===route.stops.length-1)&&returning;
+  $('curtain').style.opacity=fade?String(Math.min(1,Math.max(0,1.08-Math.abs(wait-2.5)*2.65))):'0';
+  if(!wait)returning=true;
+  course(dt);
   const which=wait?stop:next;
   if(which!==lastTitle){
    $('station').textContent=route.stops[which][0];actions.label(route.stops[which][2]);lastTitle=which
@@ -139,7 +191,7 @@ export function transportTours(w,s,actions){
   actions.slug((mode==='tram'?'tram':'horse')+(route.track===11?'-exchange':'')+(inside?'-cab':''))
  };
  $('hold').onclick=()=>pauseRide(!pause);
- $('skip').onclick=()=>{arrive();pauseRide(false);update(0)};
+ $('skip').onclick=()=>{if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
  $('leave').onclick=()=>{
   const {x,z,a}=s.vehicle;
   if(!actions.move(x+3.1*cos(a),z+3.1*sin(a)))actions.move(x,z);s.yaw=a;actions.slug('p'+route.stops[stop][2])

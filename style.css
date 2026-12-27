@@ -89,7 +89,7 @@ input{padding:0;background:none;border:0;outline:0;width:100%;min-width:0;font-s
 #map{display:block;width:100%;height:100%}
 .plan .glass{position:absolute;color:var(--paper);background:#163032df;right:16px;top:17px;flex-direction:column}
 #mapHint{top:auto;bottom:15px;right:50%;transform:translateX(50%);white-space:nowrap;padding:9px 14px;font-size:12px;pointer-events:none}
-#load{display:grid;place-items:center;background:linear-gradient(#0e212c5e,#0f1b1ed4),url('media/intro.jpg') center/cover;text-align:center;transition:opacity .45s}
+#load{display:grid;place-items:center;background:linear-gradient(#0e212c5e,#0f1b1ed4),url('media/intro.jpg?winter') center/cover;text-align:center;transition:opacity .45s}
 #load>div{padding:20px;min-width:265px}
 #load img{width:57px;margin-bottom:12px}
 #load h2{font-size:38px;text-shadow:0 1px 16px #0008}
@@ -252,3 +252,8 @@ input{padding:0;background:none;border:0;outline:0;width:100%;min-width:0;font-s
 @media(max-width:650px){#hunt{padding:7px 14px;margin:2px 14px 5px}}
 @media(min-width:921px) and (max-width:980px){#modes{left:55%}#modes button{width:56px}}
 
+
+#curtain{position:fixed;inset:0;background:#10171d;opacity:0;pointer-events:none}
+#festive[aria-pressed=true]{box-shadow:0 0 16px #ffcf7426}
+@media(max-width:392px){#home img{display:none}#home{font-size:18px}}
+@media(max-width:333px){header{margin-inline:9px}#home{font-size:15px}#home small{letter-spacing:1px}.actions button{min-width:32px}}

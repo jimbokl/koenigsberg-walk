@@ -1,31 +1,33 @@
 import * as T from 'three';
 import {X,Z,K,material,batch,rand,floor,mesh} from './blocks.js';
 const {sin,cos,PI}=Math;
-export function track(l){
- const path=[],a=[];let total=0;
- for(let j=2;j<l.length;j+=2){
-  let x=X(l[j-2]),z=Z(l[j-1]),dx=X(l[j])-x,dz=Z(l[j+1])-z,r=Math.hypot(dx,dz);
-  if(r<.05)continue;
-  path.push({x,z,dx,dz,r,t:total,a:Math.atan2(dx,-dz)});total+=r
- }
- function at(t){
-  let f=(t%(2*total)+2*total)%(2*total),rev=f>total;if(rev)f=2*total-f;
-  let i=0,h=path.length-1;while(i<h){let k=(i+h+1)>>1;if(path[k].t<=f)i=k;else h=k-1}
-  let p=path[i],u=(f-p.t)/p.r;
-  return {x:p.x+p.dx*u,z:p.z+p.dz*u,a:p.a+(rev?PI:0)}
- }
- function near(x,z){
-  let dist=Infinity,s=0;
-  for(let p of path){
-   let u=Math.min(1,Math.max(0,((x-p.x)*p.dx+(z-p.z)*p.dz)/(p.r*p.r)));
-   let d=(x-p.x-u*p.dx)**2+(z-p.z-u*p.dz)**2;if(d<dist){dist=d;s=p.t+u*p.r}
+import {track} from './rails.js';
+// One bare winter crown shared between all instanced street trees.
+function frost(){
+ const buf=batch();
+ const shoot=(a,b,r,c,thin=.46)=>{
+  const v=(p,k,t)=>[p[0]+r*cos(t)*k,p[1],p[2]+r*sin(t)*k];
+  for(let i=0;i<3;i++){
+   const u=PI*i*2/3,w=u+PI*2/3;
+   buf.face([v(a,1,u),v(a,1,w),v(b,thin,w),v(b,thin,u)],i===0?0xc1cfdd:c)
   }
-  return s
+ };
+ for(let i=0;i<11;i++){
+  const a=i*2.39,y=.27+i*.027,d=.29-i*.012;
+  const tip=(r,k,h)=>[d*r*cos(a+k),h,d*r*sin(a+k)];
+  const v=tip(.68,0,y+.142),e=tip(.94,.16,y+.328);
+  shoot([0,y,0],v,.015,0x483e40);
+  shoot(v,e,.008,0x574947);
+  for(let s of [-1,1]){
+   shoot(e,tip(1.21,.17*s,y+.45),.0042,0xa29892,.1);
+   shoot(v,tip(1.03,.44*s,y+.24),.006,0x726362,.15)
+  }
  }
- return {path,total,at,nearest:near}
+ const group=new T.Group();
+ return buf.done(group,material()).geometry
 }
 export function terrain(scene,d,tex,plan,gpu){
- const ground=batch(),grass=batch(),quay=batch(),rails=batch(),detail=batch(),iron=0x303b39;
+ const ground=batch(),grass=batch(),quay=batch(),grid=new Map(),detail=batch(),iron=0x303b39;
  for(let ring of d.land)floor(ground,ring,-.032,0xf5ebd7,3.8);
  for(let ring of d.parks)floor(grass,ring,-.011,0x829953,9);
  for(let p of d.water)for(let ring of p){
@@ -52,16 +54,48 @@ export function terrain(scene,d,tex,plan,gpu){
    }
   }
  }
- const tracks=d.tram.map(track);
+ const tracks=d.tram.map(l=>track(l,X,Z));
  for(let p of tracks){
-  for(let {x,z,dx,dz,r,a} of p.path)for(let k of [-.54,.54]){
-   let x1=x+cos(a)*k,z1=z+sin(a)*k,u=.036*cos(a),v=.036*sin(a);
-   rails.face([[x1-u,.016,z1-v],[x1+u,.016,z1+v],[x1+u+dx,.016,z1+v+dz],[x1-u+dx,.016,z1-v+dz]],0x444440)
+  // Continuous shared rail edges, including around the tightest corners.
+  let previous;
+  for(let i=0;i<=p.path.length;i++){
+   const t=i===p.path.length?p.total:p.path[i].t;
+   const {x,z,a}=p.at(t);
+   const ix=Math.floor(x/290),iz=Math.floor(z/290),key=ix+':'+iz;
+   if(!grid.has(key))grid.set(key,{x:(ix+.5)*290,z:(iz+.5)*290,rails:batch(),ruts:batch()});
+   const {rails,ruts}=grid.get(key);
+   const edge=(side,r,h)=>[x+cos(a)*(side+r),h,z+sin(a)*(side+r)];
+   const ends=[];
+   for(let k of [-.54,.54]){
+    for(let [w,y,c] of [[.092,.014,0x423e38],[.038,.029,0x999994]]){
+     const u=edge(k,-w,y),v=edge(k,w,y),j=ends.length;
+     if(previous)rails.face([previous[j],previous[j+1],v,u],c);
+     ends.push(u,v)
+    }
+   }
+   if((p===tracks[16]||p===tracks[11])&&Math.abs(x)<1000&&Math.abs(z)<1000){
+    for(let side of [-.54,.54]){
+     for(let k of [-1,1]){
+      const u=edge(side,k*.078,.009),v=edge(side,k*.33,.009),j=ends.length;
+      if(previous?.[j])ruts.face([previous[j],previous[j+1],v,u],0x8192a8,undefined,[.68,1.52,1.52,.68]);
+      ends.push(u,v)
+     }
+    }
+   }
+   previous=ends
   }
   for(let j=0;j<p.total-1;j+=26){
    let {x,z,a}=p.at(j),t=p.at(Math.min(p.total,j+26)),L=Math.hypot(x-t.x,z-t.z);
    if(Math.hypot(x,z)>950)continue;
-   detail.box((x+t.x)/2,5.46,(z+t.z)/2,L,.027,.027,iron,Math.atan2(t.z-z,t.x-x));
+   // Extra guide wires over a curve keep the contact bow below the line.
+   const count=Math.ceil(Math.max(.001,L)/6.7);
+   let from={x,z};
+   for(let f=1;f<=count;f++){
+    const to=p.at(Math.min(p.total,j+26*f/count));
+    const dx=to.x-from.x,dz=to.z-from.z;
+    detail.box((from.x+to.x)/2,5.46,(from.z+to.z)/2,Math.hypot(dx,dz),.027,.027,iron,Math.atan2(dz,dx));
+    from=to
+   }
    let r=3.15;
    if(!plan.valid(x+r*cos(a),z+r*sin(a)))continue;
    let A=x+r*cos(a),B=z+r*sin(a);
@@ -72,8 +106,13 @@ export function terrain(scene,d,tex,plan,gpu){
   }
  }
  let mat=material({map:tex.paving}),lawn=material({map:tex.tile});
- ground.done(scene,mat,false);grass.done(scene,lawn,false);quay.done(scene,mat,false);
- rails.done(scene,material(),false);detail.done(scene,material());
+ ground.done(scene,mat,false);grass.done(scene,lawn,false);quay.done(scene,mat.clone(),false);
+ const steel=material(),worn=material({transparent:true,opacity:.46,depthWrite:false});
+ for(const cell of grid.values()){
+  cell.mesh=cell.rails.done(scene,steel,false);cell.snow=cell.ruts.done(scene,worn,false);
+  delete cell.rails;delete cell.ruts
+ }
+ detail.done(scene,material());
  const water=gpu?waterTSL(gpu):new T.ShaderMaterial({
   uniforms:{t:{value:0},tint:{value:new T.Color('#478a93')},sky:{value:new T.Color('#e3d3b3')},sun:{value:new T.Vector3()}},
   vertexShader:'varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}',
@@ -91,27 +130,50 @@ export function terrain(scene,d,tex,plan,gpu){
  });
  let lake=mesh(scene,new T.PlaneGeometry(6600,5800).rotateX(-PI*.5),water,false);lake.position.y=-3.37;
  const trees=d.trees.filter(([x,y])=>plan.valid(X(x),Z(y)));
- const bark=new T.InstancedMesh(new T.CylinderGeometry(.13,.25,1,6),new T.MeshLambertMaterial({color:0x5b4835}),trees.length);
+ const groves=new Map();
+ for(const [x,z] of trees){
+  const u=Math.floor(X(x)/310),v=Math.floor(Z(z)/310),key=u+':'+v;
+  if(!groves.has(key))groves.set(key,{x:(u+.5)*310,z:(v+.5)*310,trees:[]});
+  groves.get(key).trees.push([x,z])
+ }
+ const stem=new T.CylinderGeometry(.13,.25,1,6),wood=new T.MeshLambertMaterial({color:0x5b4835});
  const foliage=new T.IcosahedronGeometry(1,1),verts=foliage.attributes.position;
  for(let k=0;k<verts.count;k++){
   const x=verts.getX(k),y=verts.getY(k),z=verts.getZ(k),f=1+.2*sin(x*22+z*7+y*13)+.074*cos(z*12+x*9);
   verts.setXYZ(k,x*f,y*f,z*f)
  }
- const m=new T.MeshLambertMaterial(),leaf=new T.InstancedMesh(foliage,m,trees.length*3);
+ const m=new T.MeshLambertMaterial({color:new T.Color(.78,.74,.54)}),frosted=frost(),branches=material();
+ for(const grove of groves.values()){
+ const trees=grove.trees,bark=grove.bark=new T.InstancedMesh(stem,wood,trees.length);
+ const leaf=grove.leaf=new T.InstancedMesh(foliage,m,trees.length*3);
+ const bare=grove.bare=new T.InstancedMesh(frosted,branches,trees.length);
  const ob=new T.Object3D();let j=0;
  for(let [u,v] of trees){
   let x=X(u),z=Z(v),h=5+rand()*9;
   ob.position.set(x,h*.28,z);ob.scale.set(1,h*.61,1);ob.rotation.set(0,0,0);ob.updateMatrix();bark.setMatrixAt(j,ob.matrix);
+  ob.position.set(x,0,z);ob.scale.setScalar(h);ob.rotation.y=h*2;ob.updateMatrix();bare.setMatrixAt(j,ob.matrix);
   for(let n=0;n<3;n++){
    let c=h*(.193+rand()*.10);ob.position.set(x+h*(n-1)*.172,h*(n===1?.71:.55),z+(rand()-.5)*c);
    ob.scale.set(c,c*1.28,c);ob.rotation.set(rand(),rand(),rand());ob.updateMatrix();
    leaf.setMatrixAt(3*j+n,ob.matrix);leaf.setColorAt(3*j+n,new T.Color().setHSL(.16+rand()*.09,.27+rand()*.24,.215+rand()*.18))
   }j++
  }
- scene.add(leaf,bark);leaf.castShadow=leaf.receiveShadow=bark.castShadow=true;
+ scene.add(leaf,bark,bare);bare.receiveShadow=bare.castShadow=true;leaf.castShadow=leaf.receiveShadow=bark.castShadow=true;
+ }
+ function cull(x,z,far){
+  for(const cell of grid.values()){
+   const show=(x-cell.x)**2+(z-cell.z)**2<(far+210)**2;
+   if(cell.mesh)cell.mesh.visible=show;
+   if(cell.snow)cell.snow.visible=show&&lake.material===ice
+  }
+  for(const g of groves.values()){
+   const show=(x-g.x)**2+(z-g.z)**2<(far+218)**2;
+   g.bark.visible=show;g.leaf.visible=show&&lake.material!==ice;g.bare.visible=show&&lake.material===ice
+  }
+ }
  const ice=new T.MeshStandardMaterial({color:0xb8d8e6,roughness:.27,metalness:.08,bumpMap:tex.tile,bumpScale:.035});
  function freeze(v){lake.material=v?ice:water}
- return {water,tracks,mat,lawn,leaves:m,freeze}
+ return {water,tracks,mat,lawn,freeze,cull}
 }
 function waterTSL(gpu){
  const {uniform,vec3,positionWorld,cameraPosition,normalize,sin,cos,mix,reflect,dot,pow,max,clamp,smoothstep,length}=gpu.TSL;

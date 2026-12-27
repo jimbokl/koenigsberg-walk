@@ -94,8 +94,7 @@ export function motorCar(scene){
 export function fits(nav,x,z,a){
  // Test the corners and axle centres against the same street index as pedestrians.
  for(const along of [-1.97,-.98,0,1,1.97])for(const side of [-.965,0,.965]){
-  const f=nav.cell(x+along*sin(a)+side*cos(a),z-along*cos(a)+side*sin(a));
-  if(f!==0&&f!==2)return false
+  if(!nav.valid(x+along*sin(a)+side*cos(a),z-along*cos(a)+side*sin(a),'walk',0))return false
  }
  return true
 }
