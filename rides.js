@@ -1,5 +1,6 @@
 import {delta,timetable} from './rails.js';
-import {M} from './blocks.js';
+import {ringIndex} from './history/castle-ring.js';
+import {M,X,Z} from './blocks.js';
 import {routeMap} from './premiere/route-map.js';
 import {citySound} from './citysound.js';
 import {bindShots} from './premiere/shots-ride.js';
@@ -14,8 +15,13 @@ const lines=[
  {name:'Замок — Кнайпхоф — Биржа',track:11,stops:[
   ['Замковая башня',2690,0],['Лавочный мост',2923,13],['Длинная улица',3127,3],
   ['Зелёный мост',3300,17],['Биржа',3404,4]
+ ]},
+ {name:'Вокруг замка',track:ringIndex,loop:true,stops:[
+  ['Ворота Альбрехта',0,0],['Замковая площадь',.248,0],['Замковая кирха',.496,1],
+  ['Северное крыло',.729,1],['Ворота Альбрехта',1,0]
  ]}
 ];
+const suffix=k=>['','-exchange','-ring'][k];
 let ctx,street,cityGain=.53;
 export function cityVolume(value){
  cityGain=value;
@@ -69,13 +75,21 @@ export function transportTours(w,s,actions){
  let route,path,stop,next,dir,along,wait,speed,pause,inside,turn,lastTitle,mode,dist=0;
  let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide,view=0,line=0;
  const {nav}=w;
+ let guided=false;
+ function followCastle(on){
+  guided=on&&route.loop&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(guided)shot(2)
+ }
+ // Cut only while the shutter is closed. Stops can be held indefinitely.
+ // Touching the camera or picking a seat keeps the rest of the ride manual.
+ const cuts=[[67,0],[129,5],[273,1],[351,2],[402,0],[468,2],[637,1],[704,2]];
  const progress=$('rideProgress');
  const showMap=routeMap(w,lines);
  // Timetables and sight lines only depend on the fixed track geometry.
  // Reuse them at the loop boundary, when a missed frame is most visible.
  const schedules=new Map(),lanes=new Map();
  function schedule(k,horse=false){
-  const key=k+(horse?2:0);
+  const key=k+(horse?lines.length:0);
   if(!schedules.has(key)){
    const r=lines[k],track=w.tracks[r.track];
    const stops=r.stops.map(([n,d,i])=>[n,track.station(d),i]);
@@ -103,8 +117,8 @@ export function transportTours(w,s,actions){
   if(which===lastTitle&&previousDirection===dir)return;
   previousDirection=dir;
   progress.classList.toggle('back',dir<0);
-  $('routes').textContent=(dir<0?'К замку':line?'К Бирже':'К собору')+'  ▾';
-  const position=(dir>0?which+1:route.stops.length-which)+' из '+route.stops.length;
+  $('routes').textContent=(route.loop?'Вокруг замка':dir<0?'К замку':line?'К Бирже':'К собору')+'  ▾';
+  const position=route.loop?(which%4+1)+' из 4':(dir>0?which+1:route.stops.length-which)+' из '+route.stops.length;
   progress.title=route.stops[which][0]+' · '+position+' · Показать маршрут';
   progress.setAttribute('aria-label',progress.title)
  }
@@ -114,21 +128,24 @@ export function transportTours(w,s,actions){
  function camera(c){
   view=c?1:0;
   snap=true;inside=c;turn=c?0:mode==='tram'?.37:.69;s.pitch=c?(mode==='tram'?-.075:-.10):-.224;
+  if(route.loop&&mode==='tram'&&!inside)s.pitch=innerWidth<innerHeight?-.345:-.065;
   $('cab').textContent=c?'Снаружи':mode==='tram'?'Из кабины':'Кучер'
  }
  function board(k,station=0,kind='tram',fromCab=false){
-  line=k;mode=kind;
+  guided=false;line=k;mode=kind;
   ({route,rail}=schedule(k,mode==='carriage'));path=w.tracks[route.track];
   if(!lanes.has(k))lanes.set(k,[clearance(-1),clearance(1)]);
   [left,rightSide]=lanes.get(k);
   terminal=returning=false;elapsed=dist=0;
-  stop=station;dir=stop===route.stops.length-1?-1:1;
+  $('ride').classList.toggle('ringTrip',!!route.loop&&mode==='tram');
+  stop=route.loop&&station===route.stops.length-1?0:station;
+  dir=stop===route.stops.length-1?-1:1;
   next=stop+dir;along=route.stops[stop][1];wait=2.2;speed=0;
   actions.setMode(kind);pauseRide(false);camera(fromCab);
   routeStrip();
   lastTitle=null;w.nav.route=path.path.filter(p=>p.t>=route.stops[0][1]&&p.t<=route.stops.at(-1)[1]).map(p=>M(p.x,p.z));
   const tag=kind==='tram'?'tram':'horse';
-  actions.slug(tag+(k?'-exchange':'')+(inside?'-cab':''));
+  actions.slug(tag+suffix(k)+(inside?'-cab':''));
   update(0)
  }
  function course(dt){
@@ -138,7 +155,7 @@ export function transportTours(w,s,actions){
   // A rigid wheelbase follows the chord between the front and rear axles.
   const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
   const angle=s.vehicle&&!snap?s.vehicle.a+delta(ax,s.vehicle.a):ax;
-  s.vehicle={x,z,a:angle,dist,horse,speed:pause?0:speed,controller:speed/7.1,board:dir<0?2:route.track===11?1:0,cab:inside};
+  s.vehicle={x,z,a:angle,dist,horse,speed:pause?0:speed,controller:speed/7.1,board:route.loop||dir<0?2:route.track===11?1:0,cab:inside};
   const old=filteredTurn;
   filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*12));
   if(inside){
@@ -146,10 +163,18 @@ export function transportTours(w,s,actions){
    const side=view===2?.742:view===3?-.742:0;
    s.x=x+sin(angle)*f+cos(angle)*side;s.z=z-cos(angle)*f+sin(angle)*side;
    const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*.18;
-   const target=angle+filteredTurn+lead+(view===4?PI:side*1.76);
+   const target=angle+filteredTurn+lead+(view===4?PI:side*(route.loop?1.99:1.76));
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*12));
    s.h=horse?2.45+.017*sin(dist*3.9):2.071;
   }else if(view===5){
+   if(route.loop){
+    // A broad orbit, keeping the castle and the moving car in one frame.
+    const cx=X(924),cz=Z(695),dx=x-cx,dz=z-cz,angle=Math.atan2(dx,-dz)+filteredTurn-.37;
+    const radius=164+Math.hypot(dx,dz)*.55;
+    s.x=cx+radius*sin(angle);s.z=cz-radius*cos(angle);s.h=105;
+    s.yaw=angle+PI;
+    snap=false;return
+   }
    // Average the heading over a whole block. A bogie's yaw can change
    // too rapidly on the tight approaches to the bridges.
    const f=path.at(along-dir*36),g=path.at(along+dir*11);
@@ -172,28 +197,48 @@ export function transportTours(w,s,actions){
    const shift=Math.sign(offset)*Math.max(0,Math.min(reach,limit)-ease*ease/3.84);
    s.x=p.x+dir*cos(right)*shift;
    s.z=p.z+dir*sin(right)*shift;
-   const target=atan2(x-s.x,s.z-z);
+   // Compose the castle on the right, with the tram on the left third.
+   const framing=route.loop&&!horse?Math.min(.32,.204*(w.camera?.aspect||1)):0;
+   const target=atan2(x-s.x,s.z-z)+framing;
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*6.4));
-   s.h=horse?3.65:4.52
+   s.h=horse?3.65:route.loop?5.35:4.52
   }
   snap=false
  }
  function clearance(side){
   const n=Math.ceil(rail.end-rail.start)+32;
   const raw=new Float32Array(n),buff=new Float32Array(n);
+  const obstacles=w.sight||[];
   for(let i=0;i<n;i++){
-   const p=path.at(rail.start+i-15);
+   const t=rail.start+i-15,p=path.at(t);
+   // Match the ten metre chord used by the follow camera on bends.
+   const a=path.at(t-5),b=path.at(t+5),heading=atan2(b.x-a.x,a.z-b.z);
+   const cx=cos(heading)*side,cz=sin(heading)*side;
    let w=0;
    for(let j=.24;j<12;j+=.24){
-    const c=nav.cell(p.x+side*cos(p.a)*j,p.z+side*sin(p.a)*j);
+    const c=nav.cell(p.x+cx*j,p.z+cz*j);
     if(c>=3)break;
     w=j
    }
-   raw[i]=Math.max(0,w-.82)
+   // The map stops at the wall. Awnings and enamel signs project
+   // over the pavement. Lamps and tree crowns are separate objects.
+   w-=2.22;
+   for(const o of obstacles){
+    const dx=o.x-p.x,dz=o.z-p.z;
+    if(Math.abs(dx)>17||Math.abs(dz)>17)continue;
+    const lateral=dx*cx+dz*cz;
+    if(lateral<=0||lateral-o.r>=w)continue;
+    const along=Math.abs(dz*cx-dx*cz);
+    // Hold a steady line for an entire row of masts instead of
+    // ducking in and out at every post. Taper across curved sections.
+    if(along<=o.r+1)w=lateral-o.r;
+    else if(o.mast&&along<13.5)w=Math.min(w,Math.max(1.73,lateral-o.r))
+   }
+   raw[i]=Math.max(0,w)
   }
   // Start tucking the camera in several metres before a façade.
-  for(let i=1;i<n;i++)raw[i]=Math.min(raw[i],raw[i-1]+.23);
-  for(let i=n-2;i>=0;i--)raw[i]=Math.min(raw[i],raw[i+1]+.23);
+  for(let i=1;i<n;i++)raw[i]=Math.min(raw[i],raw[i-1]+.114);
+  for(let i=n-2;i>=0;i--)raw[i]=Math.min(raw[i],raw[i+1]+.114);
   for(let pass=0;pass<3;pass++){
    for(let i=0;i<n;i++){
     let sum=0;
@@ -205,8 +250,9 @@ export function transportTours(w,s,actions){
   return buff
  }
  function arrive(){
-  stop=next;along=route.stops[stop][1];elapsed=0;
-  speed=0;wait=5;terminal=stop===0||stop===route.stops.length-1;
+  stop=route.loop&&next===route.stops.length-1?0:next;
+  along=route.stops[stop][1];elapsed=0;
+  speed=0;wait=5;terminal=!route.loop&&(stop===0||stop===route.stops.length-1);
   next=stop+(terminal?-dir:dir);bell(mode!=='tram')
  }
  function reverse(){
@@ -233,8 +279,16 @@ export function transportTours(w,s,actions){
     if(elapsed>=leg.duration)arrive()
    }
   }
-  const fade=!pause&&wait>0&&(stop===0||stop===route.stops.length-1)&&returning;
-  $('curtain').style.opacity=fade?String(Math.min(1,Math.max(0,1.08-Math.abs(wait-2.5)*2.65))):'0';
+  if(guided){
+   if(!actions.speaking?.())guided=false;
+   else{
+    const cut=cuts.find(([m])=>Math.abs(along-m)<3.15);
+    if(cut&&along>=cut[0]&&view!==cut[1])shot(cut[1]);
+    $('curtain').style.opacity=cut?String(Math.min(1,(3.15-Math.abs(along-cut[0]))/2.39)):'0'
+   }
+  }
+  const fade=!route.loop&&!pause&&wait>0&&(stop===0||stop===route.stops.length-1)&&returning;
+  if(!guided)$('curtain').style.opacity=fade?String(Math.min(1,Math.max(0,1.08-Math.abs(wait-2.5)*2.65))):'0';
   if(!wait)returning=true;
   course(dt);
   const which=wait?stop:next;
@@ -242,7 +296,9 @@ export function transportTours(w,s,actions){
   if(which!==lastTitle){
    $('station').textContent=route.stops[which][0];actions.label(route.stops[which][2]);lastTitle=which
   }
-  const text=pause?'На паузе':wait?'Остановка · '+Math.ceil(wait)+' с':'Далее · '+Math.ceil(Math.abs(along-route.stops[next][1]))+' м';
+  const compact=route.loop&&innerWidth<460;
+  const text=pause?(compact?'Пауза':'На паузе'):wait?(compact?'':'Остановка · ')+Math.ceil(wait)+' с':
+   (compact?'':'Далее · ')+Math.ceil(Math.abs(along-route.stops[next][1]))+' м';
   if($('remaining').textContent!==text)$('remaining').textContent=text
  }
  function choose(){
@@ -251,8 +307,8 @@ export function transportTours(w,s,actions){
    const geometry=w.tracks[track],start=geometry.station(stops[0][1]);
    const title=document.createElement('h3');title.textContent=name;list.append(title);
    const tour=document.createElement('button');tour.type='button';tour.dataset.journey=k;
-   tour.textContent='С экскурсией';tour.title='От замка до '+(k?'Биржи':'Ломзе');
-   tour.setAttribute('aria-label','С экскурсией от замка до '+(k?'Биржи':'Ломзе'));
+   tour.textContent='С экскурсией';tour.title=k===2?'Вокруг замка с экскурсоводами':'От замка до '+(k?'Биржи':'Ломзе');
+   tour.setAttribute('aria-label',k===2?'С экскурсией вокруг замка':'С экскурсией от замка до '+(k?'Биржи':'Ломзе'));
    title.append(tour);
    tour.onclick=()=>{$('itinerary').close();actions.excursion(k)};
    stops.forEach(([n,d],index)=>{
@@ -276,34 +332,34 @@ export function transportTours(w,s,actions){
  }
  progress.onclick=$('routes').onclick=choose;
  $('cab').onclick=()=>{
-  camera(!inside);
-  actions.slug((mode==='tram'?'tram':'horse')+(route.track===11?'-exchange':'')+(inside?'-cab':''))
+  guided=false;camera(!inside);
+  actions.slug((mode==='tram'?'tram':'horse')+suffix(line)+(inside?'-cab':''))
  };
  $('hold').onclick=()=>pauseRide(!pause);
- $('skip').onclick=()=>{if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
+ $('skip').onclick=()=>{if(guided)shot(2);if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
  $('leave').onclick=()=>{
   const {x,z,a}=s.vehicle;
   if(!actions.move(x+3.1*cos(a),z+3.1*sin(a))&&!actions.move(x,z))return;
   s.yaw=a;
-  if(!wait&&actions.positionLink)actions.positionLink();
+  if((route.loop||!wait)&&actions.positionLink)actions.positionLink();
   else actions.slug('p'+route.stops[stop][2])
  };
  function shot(n){
   camera(n>=1&&n<=4);view=n;
-  if(n===2||n===3)s.pitch=-.045;
-  if(n===5)s.pitch=-.69;
+  if(n===2||n===3)s.pitch=n===2&&route.loop?.25:-.045;
+  if(n===5)s.pitch=route.loop?-.466:-.69;
   course(0)
  }
  function selectView(n){
   if(mode!=='tram'||!Number.isInteger(n)||n<0||n>5)return;
-  shot(n);
-  actions.slug('tram'+(line?'-exchange':'')+['','-cab','-right','-left','-rear','-sky'][n])
+  guided=false;shot(n);
+  actions.slug('tram'+suffix(line)+['','-cab','-right','-left','-rear','-sky'][n])
  }
  function snapshot(){
   return {line,stop,dir,along,wait,elapsed,mode,inside,view,turn:filteredTurn,paused:pause,speed,next}
  }
  function restore(v){
-  if(!v||![0,1].includes(v.line)||!Number.isInteger(v.stop)||!lines[v.line].stops[v.stop]||
+  if(!v||!Number.isInteger(v.line)||!lines[v.line]||(lines[v.line].loop&&v.dir!==1)||!Number.isInteger(v.stop)||!lines[v.line].stops[v.stop]||
      !['tram','carriage'].includes(v.mode)||![1,-1].includes(v.dir))return false;
   board(v.line,v.stop,v.mode,!!v.inside);
   if(route.stops[v.stop+v.dir]){
@@ -318,5 +374,5 @@ export function transportTours(w,s,actions){
   if(Number.isFinite(v.turn)){turn=Math.max(-PI,Math.min(PI,v.turn));snap=true;update(0)}
   return true
  }
- return bindShots({board,update,choose,snapshot,restore,shot,selectView,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
+ return bindShots({board,update,followCastle,choose,snapshot,restore,shot,selectView,look(dx){guided=false;turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
 }

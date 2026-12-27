@@ -21,9 +21,10 @@ export function reduce(stroke,aspect,tolerance){
 }
 export function address(art,trip,sky){
  const {line,stop,dir,wait,elapsed}=trip;
- const flags=line+(dir<0?2:0)+(wait?4:0)+8*sky.time+32*sky.weather+(sky.festive?128:0);
+ const flags=(line&1)+(dir<0?2:0)+(wait?4:0)+8*sky.time+32*sky.weather+(sky.festive?128:0);
  const ticks=Math.round(elapsed*100);
- const fields=[flags,stop,ticks>>8,ticks&255,Math.round(32*art.aspect)];
+ // The high bit of the stop byte marks a circular ride. Earlier cards use 0–5.
+ const fields=[flags,stop|(line===2?128:0),ticks>>8,ticks&255,Math.round(32*art.aspect)];
  let tolerance=.002*Math.min(1,art.aspect),strokes;
  do{
   strokes=art.strokes.map(points=>reduce(points,art.aspect,tolerance));
@@ -38,6 +39,7 @@ export function address(art,trip,sky){
 }
 
 export function lineName({line,dir}){
+ if(line===2)return 'Вокруг Королевского замка';
  const ends=line?['Замок','Кнайпхоф','Биржа']:['Замок','Собор','Ломзе'];
  return (dir<0?ends.reverse():ends).join(' — ')
 }

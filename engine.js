@@ -59,7 +59,7 @@ export async function makeWorld(canvas0,progress){
  const sliver=p=>p.length===8&&p.some((x,i)=>i%2===0&&x===1013.03&&p[i+1]===876.77);
  d.land=d.land.filter(([outer])=>!sliver(outer));
  d.water=d.water.map(([outer,...holes])=>[outer,...holes.filter(p=>!sliver(p))]);
- createLandmarkDetails(scene,d);
+ const landmarks=createLandmarkDetails(scene,d);
  createRoyalDetails(scene);
  d.walls.push(...footprints,...vessels);
  d.blocks.push(...footprints.slice(1));d.sites.push(footprints[0]);
@@ -118,10 +118,11 @@ export async function makeWorld(canvas0,progress){
   inside.depthWrite=false;inside.opacity=.075;
   inside.emissive.setHex(0xfbb86e);inside.emissiveIntensity=.12
  }
- const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
+ const horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
  const festiveCity=festival(scene,tracks,nav,trains[0].object,ironwork,land.spans);
+ const crowd=citizens(scene,tracks,nav,land.spans);
  const winter=winterSurfaces(land,roof,tex,island,processed,dome,tram.scene);
  const snowfall=flurries(scene,small),street=streetLife(scene,trains[0].object,details);
  const skiff=new T.Group(),boat=batch();
@@ -135,7 +136,7 @@ export async function makeWorld(canvas0,progress){
  for(let k of [-1,1])boat.face([[k*.8,.54,-1.84],[k*.69,.54,-1.84],[0,.656,-2.91],[0,.656,-3.04]],0xd29b5f);
  boat.box(0,.09,1.79,1.54,.38,.1,0x674228);boat.done(skiff,material(),false);scene.add(skiff);
  function environment(hour=0,air=0,festive=false){
-  weather=air;time=hour;land.freeze(air===3);
+  weather=air;time=hour;land.freeze(air===3);landmarks.userData.setFrozen?.(air===3);
   const [fog,sky,ground,amb,dir,brightness,col,sphere,riv]=[
    [0xc5c5c1,0xe2edff,0xd3c1b0,1.53,[-.48,.57,.97],3.08,0xffedcf,0xfff8ef,0x2d6872],
    [0xd1e0e6,0xe5f2ff,0xdac6a7,1.97,[.45,1.18,.54],2.36,0xfff4e3,0xffffff,0x3c849e],
@@ -240,5 +241,5 @@ export async function makeWorld(canvas0,progress){
   return {o,c:sphere.center,radius:sphere.radius}
  });
  const {setQuality,getQuality,getQualityMode,getStats}=budget;
- return {nav,scene,island,camera,canvas,gl,tracks,trains,environment,renderFrame,photograph,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
+ return {sight:land.spans.sight,nav,scene,island,camera,canvas,gl,tracks,trains,environment,renderFrame,photograph,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
 }

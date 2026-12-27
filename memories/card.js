@@ -28,7 +28,7 @@ export function restoreView(api){
  setSky({time,weather,festive:Boolean(winter)});
  if(id>=4&&extra.length===9&&api.restoreRide){
   const [line,stop,dir,along,wait,inside,elapsed,view,turn]=extra;
-  if(bounded(line,0,1)&&bounded(stop,0,line?4:5)&&Math.abs(dir)===1&&bounded(along,0,400000)&&
+  if(bounded(line,0,2)&&bounded(stop,0,line===2?3:line?4:5)&&Math.abs(dir)===1&&bounded(along,0,400000)&&
      bounded(wait,0,550)&&bounded(inside,0,1)&&bounded(elapsed,0,20000)&&bounded(view,0,5)&&bounded(turn,-31416,31416)){
    const ok=api.restoreRide({line,stop,dir,along:along/100,wait:wait/100,inside:Boolean(inside),elapsed:elapsed/100,view,turn:turn/1e4,mode});
    if(ok!==false){state.pitch=pose.pitch;return true}

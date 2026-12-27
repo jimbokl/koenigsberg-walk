@@ -123,7 +123,7 @@ export function createLandmarkDetails(scene,d){
    uv.setXY(i,(Math.abs(n.getX(i))>.71?p.getZ(i):p.getX(i))/s,(h?p.getZ(i):-p.getY(i))/s)
   }
  }
- completeOldTown(scene,group,{arc,bar,lathe,ball});
+ completeOldTown(scene,group,{arc,bar,lathe,ball},d);
  return group
 }
 

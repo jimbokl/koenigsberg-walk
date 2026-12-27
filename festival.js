@@ -304,15 +304,16 @@ export function festival(scene,tracks,nav,train,ironwork,spans){
    if(nav.cell(p.x,p.z)===2)continue;
    for(let r of [7.6,6,4.79,3.79]){
     if(![-1,1].every(k=>nav.valid(p.x+k*r*cos(p.a),p.z+k*r*sin(p.a))))continue;
+    if(![-1,1].every(k=>spans.clearance(p.x+k*r*cos(p.a),p.z+k*r*sin(p.a))>2.06))continue;
+    for(const k of [-1,1])spans.sight.push({x:p.x+k*r*cos(p.a),z:p.z+k*r*sin(p.a),r:1.5});
     arch(world,p,r);break
    }
   }
  }
  // Lanterns on the existing overhead line poles.
- for(const path of tracks)for(let s=0;s<path.total-1;s+=26){
-  const p=path.at(s);if(Math.hypot(p.x,p.z)>640||spans?.at(p.x,p.z,3.8))continue;
-  const x=p.x+cos(p.a)*3.15,z=p.z+sin(p.a)*3.15;
-  if(!nav.valid(x,z))continue;
+ for(const [x,z,r] of obstacles)spans.sight.push({x,z,r:r+.65});
+ for(const {x,z} of spans.poles){
+  if(Math.hypot(x,z)>640)continue;
   poles.push({x,z,m:new T.Matrix4().makeTranslation(x,0,z)});
   world.lit.box(x,4.213,z,.307,.534,.307,0xffdf98);
   world.glow([x,4.46,z],3.72,0xffb44a);

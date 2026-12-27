@@ -9,9 +9,10 @@ function read(hash){
  let bin;
  try{bin=atob(data.replaceAll('-','+').replaceAll('_','/'))}catch{return}
  const bytes=Uint8Array.from(bin,s=>s.charCodeAt(0));
- const [flags,stop,hi,lo,ratio]=bytes;
- const line=flags&1,dir=flags&2?-1:1,wait=flags&4,elapsed=(256*hi+lo)/100;
+ const [flags,rawStop,hi,lo,ratio]=bytes,stop=rawStop&127;
+ const line=rawStop&128?2:flags&1,dir=flags&2?-1:1,wait=flags&4,elapsed=(256*hi+lo)/100;
  const end=line?4:5;
+ if(line===2&&(stop===4||dir<0))return;
  if(!(ratio>=8&&ratio<=128)||stop>end||elapsed>200||(!wait&&(stop+dir<0||stop+dir>end)))return;
  const strokes=[];
  for(let i=5;i<bytes.length;){
@@ -55,7 +56,7 @@ export function createGlass({world,state,msg,tours,enter,slug,music,director,sto
     tours.shot(back?.view??1);
     if(back){tours.look(back.turn-tours.snapshot().turn);state.pitch=back.pitch}
    }
-   if(location.hash===hash)slug('tram'+(line?'-exchange':'')+(tours.snapshot().inside?'-cab':''))
+   if(location.hash===hash)slug('tram'+(line===2?'-ring':line?'-exchange':'')+(tours.snapshot().inside?'-cab':''))
   }
   if(focus?.isConnected)focus.focus({preventScroll:true})
  }

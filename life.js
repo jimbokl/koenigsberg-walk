@@ -234,17 +234,20 @@ function batch(source,root){
   }
 }
 import {X,Z} from './blocks.js';
-export function citizens(scene,tracks,plan){
+import {localTraffic} from './history/streets.js';
+export function citizens(scene,tracks,plan,spans){
+ const traffic=localTraffic(plan,spans);
  const root=new T.Group(),source=new T.Group(),action=[];root.rotation.x=-pi/2;scene.add(root);
  function add(path,start,side,cart=false,rest=false,models=source,animations=action){
-  const rig=group(models),anim=[],speed=rest?0:(cart?u(1.7,2.7):u(.87,1.3));
+  const route=traffic.lane(path,start,side,cart,rest);
+  const pace=rest?0:(cart?u(1.7,2.7):u(.87,1.3)),speed=route?.period?pace:0;
+  const rig=group(models),anim=[];
   if(cart)carriage(rig,0,0,0,anim,speed,0x293f3c,choose([0x6e3d25,0xad9678,0x4c372d]));
   else person(rig,0,0,.03,0,anim,u()<.46?'man':'woman',speed);
-  animations.push((t,x,z)=>{
-   const n=path.at(start+speed*t);
-   let a=n.x-side*Math.cos(n.a),b=n.z-side*Math.sin(n.a);
-   if(!plan.valid(a,b,'walk',.3)){a=n.x;b=n.z}
-   rig.position.set(a,-b,0);rig.rotation.z=pi/2-n.a+(rest?side:0);
+  if(!route){models.remove(rig);return}
+  animations.push(t=>{
+   const n=route.at(start+speed*t);
+   rig.position.set(n.x,-n.z,0);rig.rotation.z=pi/2-n.a+(rest?side:0);
    for(let fn of anim)fn(t);rig.children[0].position.x=0
   })
  }
@@ -256,7 +259,8 @@ export function citizens(scene,tracks,plan){
  for(let [x,z] of [[946,699],[940,695],[930,690],[915,689],[966,699],[974,698],[982,702],[983,707],[923,914],[920,909],[808,867],[907,846]]){
   for(let j=0;j<3;j++){
    let point=plan.nearest(X(x)+u(-4,4),Z(z)+u(-3,3));if(!point)continue;
-   let a=u(0,tau),g=person(source,point[0],-point[1],0,a,[],j?'woman':'man');
+   const a=u(0,tau),g=person(source,point[0],-point[1],0,a,[],j?'woman':'man');
+   if(!traffic.safe(...point,.38))source.remove(g);
   }
  }
  const update=batch(source,root);

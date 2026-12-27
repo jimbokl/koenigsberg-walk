@@ -1,10 +1,11 @@
+import {ringIndex} from '../history/castle-ring.js';
 import {railway} from './shots-ride.js';
 import {crossing,apartment,junction,wheelFaces} from './shots-set.js';
 
 const {sin,cos,atan2,hypot,PI}=Math;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const view={handle:1,axle:0,rise:0,meet:1,corner:1,street:0,bridge:5,cab:1,room:5,
- lead:0,rear:4,roofs:5,aisle:2,follow:0,bank:5};
+ gate:2,lead:0,rear:4,roofs:5,aisle:2,follow:0,bank:5};
 
 // Seconds from departure, indexed by the actual stop. Shots never own the
 // timetable. A dwell, a late boarding and starting on line 1 all keep sync.
@@ -15,6 +16,12 @@ const east=[
  [[11,'cab'],[34,'follow'],[41,'room']],
  [[2,'lead'],[15,'rear'],[27,'rise'],[39,'roofs']],
  [[3,'bank'],[16,'cab']]
+];
+const castle=[
+ [[7,'gate'],[17,'lead'],[26,'roofs']],
+ [[10,'follow'],[19,'cab'],[32,'street']],
+ [[5,'gate'],[17,'roofs'],[26,'lead']],
+ [[9,'gate'],[21,'follow'],[30,'cab'],[36,'gate']]
 ];
 const west=[
  [[4,'rise'],[15,'meet'],[29,'follow']],
@@ -77,7 +84,7 @@ export function createShots(tours,state,curtain,options){
   tours.shot(view[shot])
  }
  function paint(r){
-  const v=state.vehicle,path=world.tracks[r.line?11:16],dir=r.dir,t=clock;
+  const v=state.vehicle,path=world.tracks[r.line===2?ringIndex:r.line?11:16],dir=r.dir,t=clock;
   const point=d=>path.at(r.along+dir*d);
   const local=(f,side,h,yaw,pitch)=>{
    state.x=v.x+sin(v.a)*f+cos(v.a)*side;
@@ -146,6 +153,7 @@ export function createShots(tours,state,curtain,options){
     local(-1.09,.05,1.96,.29+.57*u,-.035);break
    }
    case 'roofs':{
+    if(r.line===2)break;
     const p=point(-41),g=point(19);
     aim(p.x,p.z,50+9*smooth(t/17),g,4);break
    }
@@ -177,7 +185,7 @@ export function createShots(tours,state,curtain,options){
    }
    if(f>=.46)release=null
   }else if(!r.paused&&!r.wait){
-   const plan=r.dir<0?(r.line?returnWest:returnEast):
+   const plan=r.line===2?castle:r.dir<0?(r.line?returnWest:returnEast):
     first[r.line]?(r.line?west:east):(r.line?lateWest:lateEast);
    // Fire only on crossing a cue, never catch up missed cuts after a jump.
    if(!cut&&!pressed&&last&&last.stop===r.stop&&last.dir===r.dir){

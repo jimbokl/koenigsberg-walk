@@ -683,14 +683,15 @@
  },
  {
   "site": "altstadt",
-  "title": "«Яблочный воришка» на площади",
+  "title": "Фонтан «Ева» на Альтштадтском рынке",
   "date": "1928",
   "author": "Старая открытка · Sendker / Wikimedia Commons",
   "source": "https://commons.wikimedia.org/wiki/File:Altst%C3%A4dtischer_Markt.jpg",
   "license": "Public domain",
   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-  "comment": "На переднем плане фонтан с фигурой мальчика. За ним стоят дома Альтштадтского рынка.",
-  "id": "altstadt"
+  "comment": "Бронзовую «Еву» с яблоком в правой руке Станислав Кауэр создал в 1906 году. Моделью послужила его дочь Клара. С Конного рынка фонтан перенесли к ратуше Альтштадта.",
+  "id": "altstadt",
+  "study": "https://djvu.online/file/UfLOSu5iKaVum"
  },
  {
   "site": "altstadt",

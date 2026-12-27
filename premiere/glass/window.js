@@ -187,7 +187,7 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
  }
  function frame(dt){
   const trip=tours.snapshot();
-  const next=trip.dir<0?'К замку':trip.line?'К Бирже':'К собору';
+  const next=trip.line===2?'Вокруг замка':trip.dir<0?'К замку':trip.line?'К Бирже':'К собору';
   if(route!==next){
    route=next;root.querySelector('small').textContent='Вагон № 27  ·  '+route
   }

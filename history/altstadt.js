@@ -45,6 +45,89 @@ export function merchantFront(e,lit,A,B,{kind,height:H,paint}){
   for(const u of [0,.38,.72,1])block(x,y+h*u,.119,w+.16,.088,.08,painted);
   block(x,y-.18,.16,w+.61,.19,.42,trim)
  }
+ // The two ventilators over Langgasse 29 have their lower edge tilted
+ // towards the street. Each open sash casts its own shadow in the reveal.
+ function fanlight(x,y,r,h,depth){
+  const top=(u,v)=>pt(x+u,y-v*h,.17+v*depth),w=.056;
+  panel(x,y-h-.063,.139,r,h+.05,0x292621);
+  e.face([top(-r,0),top(r,0),top(r,1),top(-r,1)],0x99a6a4,null,[.56,.54,.88,.92]);
+  for(const s of [-1,1]){
+   const u=s*r;
+   e.face([top(u,0),top(u,1),pt(x+u,y-h,.17)],0x392d24);
+   e.face([top(u+w,0),top(u+w,1),top(u-w,1),top(u-w,0)],oak)
+  }
+  block(x,y-h-w,.17+depth,2*r+.118,.079,.095,oak);
+  block(x,y-h-.112,.17+depth,.08,.063,.071,stone)
+ }
+ function stoop(){
+  const count=7,depth=.268,rise=.148;
+  for(let i=0;i<count;i++){
+   const d=.55+depth*(count-1-i),h=.12+rise*(i+1);
+   block(0,.084,d,3.36,h-.093,.303,stone);
+   block(0,h,d,3.39,.047,.35,pale)
+  }
+  for(const s of [-1,1]){
+   const x=s*1.606;
+   for(let i=0;i<count;i++){
+    const d=.55+depth*(count-1-i),h=.148+rise*(i+1);
+    block(x,h,d,.046,.83,.046,iron);
+    if(i===0||i===count-1)block(x,h+.824,d,.102,.127,.102,iron)
+   }
+   for(const H of [.315,.844]){
+    const end=(i,t)=>pt(x,H+.296+i*rise+t,.55+depth*(count-1-i));
+    e.face([end(0,0),end(count-1,0),end(count-1,.052),end(0,.052)],iron)
+   }
+  }
+ }
+ // Folding timber trestles and hanging wreaths shown against the
+ // Markt 13–15 façades. Leave a clear approach to the print and door.
+ function trestle(x,d,h){
+  const width=.652,timber=0x875b37;
+  for(const side of [-1,1]){
+   const at=y=>d+side*.395*(1-y/h);
+   for(const s of [-1,1]){
+    const p=(u,y,v)=>pt(x+s*width+u,y,at(y)+v);
+    for(const k of [-.037,.037]){
+     e.face([p(k,.083,-.03),p(k,h,-.03),p(k,h,.03),p(k,.083,.03)],oak);
+     e.face([p(-.037,.083,k),p(-.037,h,k),p(.037,h,k),p(.037,.083,k)],timber)
+    }
+   }
+   for(let i=1;i<=5;i++){
+    const y=h*i/5-.085;
+    block(x,y,at(y),width*2+.081,.073,.082,timber)
+   }
+  }
+  for(const s of [-1,1]){
+   block(x+s*width,h-.177,d,.103,.119,.155,iron);
+   block(x+s*width,h*.385,d,.044,.058,.569,iron)
+  }
+  for(let j=0;j<2;j++){
+   const y=h*(.765-.333*j),r=.305;
+   for(let i=0;i<20;i++){
+    const a=2*Math.PI*i/20;
+    const point=(k,r)=>pt(x+r*Math.cos(k),y+r*Math.sin(k),d+.395*(1-(y+r*Math.sin(k))/h)+.063);
+    e.face([point(a-.2,r-.057),point(a+.21,r-.053),point(a+.27,r+.081),point(a-.16,r+(i%2?.114:.077))],i%3?0x34553d:0x537047)
+    if(i%3===0)e.face([point(a-.12,r-.028),point(a+.13,r+.02),point(a+.35,r+.126)],0x537047)
+   }
+   const ribbon=j?0xb49b6a:0x903d2e,z=d+.395*(1-(y+r)/h)+.147;
+   for(const s of [-1,1]){
+    e.face([pt(x,y+r,z),pt(x+s*.128,y+r+.067,z),pt(x+s*.117,y+r-.053,z)],ribbon);
+    bar(x,y+r,x+s*.065,y+r-.18,z,.036,ribbon)
+   }
+   block(x,y+r-.03,z,.06,.06,.042,ribbon)
+  }
+  // Shallow flower boxes at the foot of the stalls in the plate.
+  if(h>2.7){
+   block(x,.095,d+.614,.96,.29,.45,oak);
+   for(let i=0;i<3;i++)block(x,.132+i*.099,d+.843,1,.075,.025,timber);
+   for(let i=-4;i<=4;i++){
+    const u=x+i*.1,y=.435+.053*Math.sin(i*i);
+    block(u,.348,d+.73,.039,y-.316,.04,0x405737);
+    for(let s of [-1,1])bar(u,.404,u+s*.066,y,d+.746,.031,0x668555);
+    arc(u,y+.041,.044,.044,.044,d+.761,i%3?0xe3cd9c:0xb26a52,0,Math.PI*2)
+   }
+  }
+ }
  panel(0,-.12,0,w/2,H+.16,paint);
  block(0,0,.03,w,.61,.16,stone);
  for(const y of [4.67,H-.3,H-.05])block(0,y,.09,w+.03,.19,y<5?.31:.49,trim);
@@ -66,21 +149,24 @@ export function merchantFront(e,lit,A,B,{kind,height:H,paint}){
    const id=press?'altstadt-3':'altstadt-4',[u,y,v]=pt(x,2.25,.214);
    merchantMounts[id]=[u,y,v,b,-a,2.55]
   }else if(j===0){
+   const raised=tall||curled;
    block(0,.15,.07,2.6,4.32,.19,oak);
-   for(const y of [.48,1.52,3.76,4.29])block(0,y,.179,2.5,.1,.078,stone);
+   for(const y of raised?[1.21,2.27,3.76,4.29]:[.48,1.52,3.76,4.29])block(0,y,.179,2.5,.1,.078,stone);
    for(const s of [-1,1]){
     block(1.43*s,.24,.14,.28,4.27,.45,trim);
-    block(.59*s,.47,.19,1.02,1.02,.051,0x76513b);
-    windowAt(.58*s,1.74,.94,1.89,true,stone,.189);
-    block(.141*s,1.17,.23,.06,.36,.15,0xd1a357)
+    block(.59*s,raised?1.32:.47,.19,1.02,raised?.88:1.02,.051,0x76513b);
+    windowAt(.58*s,raised?2.395:1.74,.94,raised?1.31:1.89,true,stone,.189);
+    block(.141*s,raised?2.04:1.17,.23,.06,.36,.15,0xd1a357)
    }
-   for(let i=0;i<3;i++)block(0,.07,.5-.15*i,3.25,.1+i*.11,.93-.17*i,stone)
+   if(raised)stoop();
+   else for(let i=0;i<3;i++)block(0,.07,.5-.15*i,3.25,.1+i*.11,.93-.17*i,stone)
   }else windowAt(x,.91,3.18,3.22,false,oak);
   const levels=press||curled||tall?2:3;
   const step=(H-4.9)/levels;
   for(let i=0;i<levels;i++){
    const y=5.47+i*step,ww=tall?2.54:press?2:2.31,hh=step*(press?.52:.67);
    windowAt(x,y,ww,hh,(j+i+levels)%3===0,press?oak:pale);
+   if(press&&i===1&&j<=0)fanlight(x-.50,y+hh-.009,.421,.56,j===-1?.64:.42);
    if(i===levels-1&&(press||curled)){
     const r=press?bay*.448:1.55;
     arc(x,y+hh+.24,r,press?1.27:.59,.21,.22,trim);
@@ -97,6 +183,11 @@ export function merchantFront(e,lit,A,B,{kind,height:H,paint}){
   if(tall){
    block(s*x,.69,.14,.35,H,.41,trim);
    for(let y of [4.63,10.96,16.9,H])block(s*x,y,.2,.62,.27,.54,stone)
+   for(const y of [5.66,12.41]){
+    for(let i=0;i<4;i++)block(s*x,y+i*.29,.315,.393,.239,.133,trim);
+    for(let i=-1;i<=1;i++)block(s*x+i*.102,y+1.16,.353,.054,3.18,.081,stone);
+    block(s*x,y+4.41,.349,.47,.136,.181,stone)
+   }
   }
   if(press){
    block(s*x,H-3.07,.06,.22,2.27,.27,trim);
@@ -127,6 +218,15 @@ export function merchantFront(e,lit,A,B,{kind,height:H,paint}){
    block(0,H+h,.08,.13,1.72,.13,iron)
   }else{
    arc(0,H+3.89,.44,.44,.15,.15,stone,0,2*Math.PI);
+   arc(0,H+3.89,.293,.293,.29,.137,glass,0,2*Math.PI);
+   block(0,H+3.873,.164,.63,.054,.072,oak);
+   for(const s of [-1,1]){
+    const x=s*w*.305;
+    block(x,H+1.52,.149,.158,1.35,.124,stone);
+    block(x,H+2.665,.182,.34,.23,.198,trim);
+    for(let j=0;j<3;j++)block(x,H+1.841+j*.187,.229,.215,.084,.093,trim);
+    arc(s*1.297,H+3.58,.351,.351,.087,.141,stone,0,2*Math.PI)
+   }
    block(0,9.58,.44,w,.22,1.15,stone);
    for(let i=-2;i<=2;i++)block(i*2.35,8.52,.24,.16,1.08,.64,trim)
   }
@@ -141,4 +241,10 @@ export function merchantFront(e,lit,A,B,{kind,height:H,paint}){
   for(let i=0;i<=36;i++)block((i/36-.5)*(w-.25),y+.2,1.06,row?.146:.06,.92,.07,row?trim:iron);
   block(0,y+1.1,1.06,w,.12,.17,row?trim:iron)
  }
+ if(tall){
+  trestle(-bay-.95,2.1,2.53);
+  trestle(-bay+.73,2.29,2.92);
+  trestle(bay+.42,1.89,2.77)
+ }
+ if(row)trestle(bay+.475,1.79,2.36);
 }

@@ -130,7 +130,7 @@ export function createAlbum(world,walkTo,capture,go){
   if(!data){
    $('albumHint').textContent='Открываем фотоархив…';
    try{
-    const read=name=>fetch('history/'+name+'.json?tram32').then(r=>{if(!r.ok)throw Error();return r.json()});
+    const read=name=>fetch('history/'+name+'.json?tram33').then(r=>{if(!r.ok)throw Error();return r.json()});
     request??=Promise.all([read('catalog'),read('study').catch(()=>({}))]);
     [data,studies]=await request;
    }catch{

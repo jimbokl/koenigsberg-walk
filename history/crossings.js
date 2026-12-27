@@ -82,7 +82,7 @@ function fretwork(){
 }
 
 export function crossings(scene,bridges,detail,ground){
- const metal=batch(),lace=batch(),obstacles=[],inRiver=[],lights=[];
+ const metal=batch(),lace=batch(),obstacles=[],inRiver=[],lights=[],supports=[];
  const spans=bridges.map(([u,v,f,g,W],i)=>{
   const x=X(u),z=Z(v),dx=X(f)-x,dz=Z(g)-z,n=Math.hypot(dx,dz),th=Math.atan2(dz,dx),w=K*W,c=dx/n,d=dz/n;
   const local=(s,y,o)=>[x+s*c-o*d,y,z+s*d+o*c];
@@ -191,7 +191,11 @@ export function crossings(scene,bridges,detail,ground){
   // Contact suspension above the 5.46 m wire. The uprights stand at
   // the kerb, leaving both running rails and the collection bow clear.
   for(const s of timber?[n*.18,n*.82]:green?[piers[0]-1,piers[1]+1]:market?[n*.39,n*.61]:smith?[2,n-2]:piers){
-   const H=green?6.28:5.86;
+   // A275 shows a pendant in the middle of the smiths' portal.
+   // Preserve the silhouette while leaving its base above the wire.
+   const H=smith?6.62:green?6.28:5.86;
+   const [x,,z]=local(s,0,0);
+   supports.push({x,z,c:cos(th),d:sin(th),H,road});
    box(s,H,0,.115,.114,road*2+.72);
    for(const k of [-1,1]){
     const o=k*(road+.13);
@@ -251,7 +255,7 @@ export function crossings(scene,bridges,detail,ground){
  if(iron)iron.name='Прегель · фонари и опоры';
  if(cut)cut.name='Прегель · чугунное кружево';
  return {
-  spans,lights,
+  spans,lights,supports,obstacles,
   at(x,z,pad=0){
    return spans.some(b=>{if(!b.style)return false;
     const dx=x-b.x,dz=z-b.z,s=dx*b.c+dz*b.d;

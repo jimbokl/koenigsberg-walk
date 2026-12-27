@@ -1,4 +1,4 @@
-// Distances along the smoothed paths of tracks 16 and 11, in metres. Each cue has
+// Distances along the smoothed paths of the three routes, in metres. Each cue has
 // a short boarding window so a late arrival never starts a story out of place.
 const cathedral = [
  [0, 0, 55, 'welcome', 'Добрый вечер. Садитесь поближе к окну.', 3.13, 'Видите, как медленно падает снег?'],
@@ -31,7 +31,23 @@ const exchange = [
  [3, 3305, 3348, 'hall', 'В зале Биржи устраивали выставки и концерты.'],
  [3, 3364, 3388, 'depart', 'Конечная.', 1.29, 'А можно остаться в вагоне? Так не хочется выходить.']
 ].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
-const asset = path => new URL('./guide/'+path+(path.endsWith('.mp3')?'?duet29':''), import.meta.url).href;
+// The gate, square, church and north wing. Fire by distance from the
+// gates so the clip follows a paused vehicle, including after a skip.
+const ring=[
+ [0, 0, 9, 'ring-01', 'Садитесь справа, у окна.', 2.6, 'Сегодня мы объедем замок по кругу.'],
+ [0, 10, 43, 'ring-02', 'Вон там, за воротами, начинается замковый двор.'],
+ [0, 60, 95, 'ring-03', 'Какой он длинный!', 1.65, 'А с чего здесь всё началось?'],
+ [0, 119, 153, 'ring-04', 'С деревянной крепости.', 1.9, 'Её заложили в тысяча двести пятьдесят пятом году.'],
+ [1, 182, 193, 'ring-05', 'Посмотрите, как высоко над крышами поднялся шпиль!'],
+ [1, 233, 269, 'ring-06', 'На башне играли музыканты.', 2.29, 'Их было слышно по всему городу.'],
+ [1, 329, 353, 'ring-07', 'А за этими окнами что было?'],
+ [2, 364, 378, 'ring-08', 'Внизу была замковая церковь.', 2.32, 'Над ней — большой зал для приёмов.'],
+ [2, 441, 478, 'ring-09', 'Мне бы хоть раз взглянуть оттуда на город.'],
+ [3, 536, 551, 'ring-10', 'Замок строили веками.', 1.98, 'Посмотрите, как меняется кладка стен.'],
+ [3, 601, 640, 'ring-11', 'А вон у той башни, на углу, можно насчитать восемь граней.'],
+ [3, 694, 721, 'ring-12', 'Снова наши ворота.', 1.94, 'Останемся ещё на один круг?']
+].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
+const asset = path => new URL('./guide/'+path+(path.startsWith('ring-')?'?tram33':path.endsWith('.mp3')?'?duet29':''), import.meta.url).href;
 function addStyle(){
  if(document.getElementById('tramGuideStyles'))return;
  const el=document.createElement('link');
@@ -58,7 +74,7 @@ export function createGuide({msg,duck}){
  }
  function warmRoutes(){
   if(!window.AudioContext||document.hidden||!document.getElementById('itinerary')?.open)return;
-  load(cathedral[0]);load(exchange[0])
+  load(cathedral[0]);load(exchange[0]);load(ring[0])
  }
  function warmNext(){
   if(!paused&&ctx&&cues[pointer])load(cues[pointer])
@@ -205,7 +221,7 @@ export function createGuide({msg,duck}){
  function start(line=0){
   if(enabled)return;
   selected=line;
-  cues=selected===1?exchange:cathedral;
+  cues=[cathedral,exchange,ring][selected];
   if(!cues.length)return;
   enabled=true;
   pointer=0;
@@ -225,6 +241,9 @@ export function createGuide({msg,duck}){
  }
  function update({line,dir,stop:station,along,paused:hold}){
   if(!enabled)return;
+  if(selected===2&&line===2&&station===0&&lastStation===3){
+   stop();msg('Круг завершён · Трамвай продолжает путь');return
+  }
   if(line!==selected || dir!==1){
    stop();
    if(line===selected && station===(selected?4:5))msg((selected?'Биржа':'Ломзе')+' · На обратном пути слушаем город');

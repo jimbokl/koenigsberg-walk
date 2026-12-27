@@ -543,3 +543,16 @@ body:not([data-mode=tram]) #lenses{display:none}
  #ride .tripButtons button{padding-inline:7px;min-width:34px}
  #ride .tripButtons b{margin-inline:2px}
 }
+/* Offer the narrated loop directly when boarding by link. */
+.ringTrip #listen[aria-pressed=false]{background:var(--gold);color:var(--ink);padding:7px 12px}
+.ringTrip #listen[aria-pressed=false]:after{content:"Слушать";font-weight:600}
+@media(max-width:440px){
+ .ringTrip .tripHeader{gap:6px}
+ .ringTrip #listen[aria-pressed=false]{padding:6px 9px}
+ .ringTrip .tripHeader small{letter-spacing:0;font-size:10px}
+}
+@media(max-width:352px){
+ .ringTrip #listen[aria-pressed=false] svg{display:none}
+ .ringTrip .tripHeader{gap:4px}
+ .ringTrip #remaining{white-space:nowrap;font-size:9px}
+}

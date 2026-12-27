@@ -323,7 +323,197 @@ function waterfront(group){
  const o=b.done(group,material());o.name='Fischmarkt · Markisen'
 }
 
-export function completeOldTown(scene,group,tools){
+// Cauer's Eva, see the 1928 Apfeldieb postcard and Mühlpfordt p. 37.
+// Local +Z points along the spout and the figure's gaze. Her right
+// hand is at -X. The garment and the square's precise survey point
+// are interpretive. The fountain needs no per-frame animation.
+function fountain(parent,{ball,arc},d){
+ const g=new T.Group(),u=923.85,v=780.7,turn=PI+.41;
+ g.name='Eva · 1906';g.position.set(X(u),0,Z(v));g.rotation.y=turn;parent.add(g);
+ const base=batch(),jet=batch();
+ const granite=0x817767,edge=0xa69b85,shade=0x5b5750,basin=0x434d4b;
+ const ring=(x,z,r,h,y,cut)=>[
+  [x-r+cut,y,z+h],[x+r-cut,y,z+h],[x+r,y,z+h-cut],[x+r,y,z-h+cut],
+  [x+r-cut,y,z-h],[x-r+cut,y,z-h],[x-r,y,z-h+cut],[x-r,y,z+h-cut]
+ ];
+ const border=(bottom,top,color,ao)=>{
+  for(let i=0;i<bottom.length;i++){
+   const j=(i+1)%bottom.length;
+   base.face([bottom[i],bottom[j],top[j],top[i]],color,null,ao)
+  }
+ };
+ const block=(z,r,h,y,H,cut,color)=>{
+  const top=ring(0,z,r,h,H,cut);
+  border(ring(0,z,r,h,y,cut),top,color,[.64,.64,1,1]);
+  base.face(top,color)
+ };
+ block(.33,.86,1.14,.026,.13,.09,granite);
+ block(0,.61,.433,.12,.527,.064,granite);
+ block(0,.62,.443,.52,.57,.066,edge);
+ border(ring(0,0,.319,.313,.57,.027),ring(0,0,.29,.26,1.5,.018),granite,[.54,.54,1,1]);
+ block(0,.34,.304,1.493,1.59,.02,shade);
+ block(0,.347,.31,1.573,1.61,.019,edge);
+ block(0,0.22,.192,1.61,1.69,.019,granite);
+ block(0,.19,.171,1.69,1.713,.014,0x44483f);
+ const outer=y=>ring(0,.819,.507,.493,y,.223),inner=y=>ring(0,.819,.426,.404,y,.188);
+ border(outer(.12),outer(.562),granite,[.58,.58,1,1]);
+ border(outer(.562),inner(.562),edge);
+ border(inner(.562),inner(.275),shade);
+ base.face(inner(.277),basin);
+ base.face(inner(.46),0xc0d3d5);
+ jet.face(inner(.484),0x455f5b);
+ // Collision hulls follow the real plinth and the two trays, leaving
+ // the space in front of the basin free on both sides.
+ const outline=ring(0,.343,.76,1.065,0,.217);
+ const footprint=pts=>d?.walls?.push([pts.flatMap(([x,,z])=>[
+  u+(x*cos(turn)+z*sin(turn))/K,v+(z*cos(turn)-x*sin(turn))/K
+ ])]);
+ footprint(outline);
+ for(const s of [-1,1]){
+  const x=s*.452;
+  for(const side of [-1,1]){
+   const trim=(y,t)=>[s*(.299-.03*y+t),.57+.919*y,side*(.317-.053*y)];
+   base.face([trim(0,-.013),trim(1,-.013),trim(1,.01),trim(0,.01)],edge);
+   const line=(y,t)=>[side*(.324-.029*y),.57+.919*y,s*(.291-.054*y+t)];
+   base.face([line(0,-.013),line(1,-.013),line(1,.01),line(0,.01)],edge)
+  }
+  for(const y of [.611,1.43]){
+   const r=(y-.57)/.919;
+   base.box(0,y,s*(.317-.053*r),.601-.072*r,.016,.009,edge);
+   base.box(s*(.324-.029*r),y,0,.009,.016,.585-.107*r,edge)
+  }
+  base.box(x,.562,0,.302,.13,.59,shade);
+  for(let j=0;j<3;j++)for(let k=0;k<5;k++)ball(base,x+(j-1)*.09,.698+.021*sin(j*k),.106*(k-2),.059,.063,.071,j===1?edge:granite,6)
+ }
+ arc(base,0,1.468,.298,.092,.092,0x474739,true,16,.061);
+ for(let i=0;i<10;i++){
+  const a=i*PI/5;
+  ball(base,.096*cos(a),1.468+.096*sin(a),.288,.018,.018,.033,0x8c7c53,5)
+ }
+ arc(base,0,1.468,.318,.074,.018,0xa48b5d,true,16,.024);
+ arc(base,0,1.468,.404,.038,.038,0x68604d,true,12,.116);
+ arc(base,0,1.468,.412,.043,.013,bronze,true,12,.024);
+ // Horizontal projection is linear, vertical travel follows gravity.
+ for(let i=0;i<14;i++){
+  const line=(t,phi)=>{
+   const r=.024-.009*t+.006*t*t;
+   return [cos(phi)*r,1.468-.09*t-.903*t*t+sin(phi)*r*(1-t),.403+.488*t+sin(phi)*r*t]
+  };
+  for(let j=0;j<9;j++){
+   const at=(a,k)=>line((i+a)/14,(j+k)*2*PI/9);
+   jet.face([at(0,0),at(0,1),at(1,1),at(1,0)],j%3===0?0xe9f9ff:0x9ebfc7)
+  }
+ }
+ for(const r of [.085,.181,.292]){
+  const p=(j,r)=>[r*cos(j*PI/12),.489,.894+r*sin(j*PI/12)];
+  for(let j=0;j<24;j++)if((j+Math.floor(r*39))%8)jet.face([p(j,r),p(j+1,r),p(j+1,r+.012),p(j,r+.012)],0x99b3ae)
+ }
+ ball(jet,0,.485,.894,.071,.045,.072,0xe9f5fc,10);
+ const stream=jet.done(g,material({emissive:0x445861}),false);
+ stream.name='Wasserstrahl';
+ parent.userData.setFrozen=frozen=>{stream.visible=!frozen};
+ // Two small wooden trays. Keep the centre line to the spout open.
+ for(const s of [-1,1]){
+  const x=s*1.12,z=-.23;
+  footprint(ring(x,z,.323,.22,0,.011));
+  for(let i=0;i<3;i++){
+   for(const a of [-1,1]){
+    base.box(x,.11+i*.09,z+a*.209,.64,.071,.029,i%2?wood:0x926544);
+    base.box(x+a*.313,.11+i*.09,z,.029,.071,.423,wood)
+   }
+  }
+  for(const side of [-1,1])for(const end of [-1,1]){
+   base.box(x+side*.274,.051,z+end*.172,.059,.329,.059,0x855634)
+  }
+  base.box(x,.18,z,.54,.145,.364,wood);
+  for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+   ball(base,x+i*.112,.374+.032*cos(j+i*2),z+j*.114,.061,.059,.059,(s*i+j)%2?0xa64e2d:s===1?0x879040:0xd9a34a,6)
+  }
+ }
+ base.done(g,material()).name='Granitbecken';
+ // Cast bronze. Sections follow the changing cross-section of each
+ // part. Pole rings close each shape without per-mesh transforms.
+ const warm=0x7d745b,aged=0x687363,light=0xb09970,hair=0x4b5143,dark=0x464c40;
+ const pivot=1.713,positions=[],colors=[],faces=[],tint=new T.Color();
+ function shaped(rings,color,n=12,folds=0){
+  // Share the vertices on each section: rounded cheeks and sleeves,
+  // but keep the sharply carved edges of the stonework independent.
+  tint.set(color);
+  const start=positions.length/3;
+  for(const [x,y,z,rx,rz] of rings){
+   const row=positions.length/3;
+   for(let j=0;j<n;j++){
+    const a=2*PI*j/n,k=1+folds*(cos(a*7)+.33*sin(a*11));
+    positions.push(x+rx*k*cos(a),pivot+y,z+rz*k*sin(a));
+    const f=1+.088*sin(y*44+a*3)+.046*cos(a*8+y*16);
+    colors.push(tint.r*f,tint.g*f,tint.b*f);
+    if(row>start){
+     const i=row+j,q=row+(j+1)%n;
+     faces.push(i-n,i,q,i-n,q,q-n)
+    }
+   }
+  }
+ }
+ function oval(x,y,z,rx,ry,rz,c,n=10){
+  const rings=[];
+  for(let j=0;j<=7;j++){
+   const t=(j/7-.5)*PI;
+   rings.push([x,y+ry*sin(t),z,rx*cos(t),rz*cos(t)])
+  }
+  shaped(rings,c,n)
+ }
+ for(const s of [-1,1]){
+  const x=s*.072,z=s*.036;
+  oval(x,.036,z+.031,.054,.037,.103,dark);
+  oval(x,.053,z+.022,.05,.023,.064,aged);
+  shaped([[x,.033,z,.043,.053],[x,.113,z,.032,.037],[x,.245,z-.014,.051,.056],[x,.337,z*.7,.053,.054],[x,.371,z*.7+.01,.055,.061],[x,.521,z*.5,.063,.071]],warm)
+ }
+ // Tunic, gathered skirt, little sash and collar.
+ shaped([[0,.441,0,.01,.01],[0,.442,0,.201,.154],[0,.474,0,.205,.152],[0,.585,0,.16,.133],[0,.726,0,.124,.103]],aged,32,.071);
+ shaped([[0,.454,0,.208,.157],[0,.47,0,.21,.157]],light,32,.071);
+ shaped([[0,.68,0,.121,.11],[0,.757,0,.135,.112],[0,.844,-.006,.155,.112],[0,.923,0,.149,.092],[0,.956,.006,.071,.061]],aged,24,.03);
+ shaped([[0,.697,0,.144,.123],[0,.735,0,.143,.121]],light,20);
+ oval(-.064,.717,.109,.032,.031,.023,aged);
+ shaped([[0,.892,0,.067,.067],[0,1.062,.019,.052,.054]],warm);
+ shaped([[0,.923,.004,.119,.084],[0,.954,.009,.079,.065]],light);
+ for(const s of [-1,1]){
+  const x=s*.145;
+  oval(x,.863,0,.064,.073,.075,aged);
+  const a=s<0?.135:-.043;
+  shaped([[s*.214,.632,-.023,.045,.045],[s*.192,.715,-.021,.044,.043],[x,.849,0,.051,.053]],warm);
+  shaped([[s*.219,.554,a,.026,.03],[s*.224,.59,a*.69,.037,.057],[s*.214,.625,a*.24,.046,.069],[s*.212,.661,-.024,.045,.047]],warm);
+  oval(s*.221,.553,a,.038,.049,.043,warm);
+  oval(s*.199,.574,a+.026,.019,.03,.021,light,8)
+ }
+ oval(-.216,.561,.198,.056,.055,.059,0xba874b,14);
+ oval(-.218,.617,.195,.007,.02,.007,hair,6);
+ oval(-.239,.615,.195,.028,.008,.013,aged,6);
+ for(let i=0;i<3;i++)oval(-.248,.531+i*.014,.165,.013,.008,.033,warm,8);
+ // Slightly raised chin and a high coil of hair above the nape.
+ shaped([[0,.977,.076,.012,.013],[0,.993,.067,.052,.059],[0,1.047,.046,.094,.091],[0,1.116,.035,.107,.108],[0,1.171,.015,.1,.098],[0,1.213,.013,.046,.052]],warm,18);
+ oval(0,1.151,-.016,.115,.118,.121,hair,16);
+ oval(0,1.245,-.077,.074,.069,.069,aged,12);
+ oval(0,1.287,-.084,.062,.047,.061,hair,12);
+ oval(0,1.087,.139,.013,.024,.016,light);
+ oval(0,1.031,.134,.022,.005,.008,dark,8);
+ for(const s of [-1,1]){
+  oval(.099*s,1.079,.004,.019,.029,.019,light,8);
+  oval(.036*s,1.104,.135,.017,.007,.006,dark,8);
+  oval(.04*s,1.125,.132,.029,.007,.009,light,8);
+  oval(.065*s,1.182,.065,.044,.042,.039,hair)
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geometry.setIndex(faces);geometry.computeVertexNormals();
+ const statue=new T.Mesh(geometry,new T.MeshStandardMaterial({
+  side:T.DoubleSide,roughness:.51,metalness:.18,vertexColors:true
+ }));
+ statue.name='Eva · Bronze';statue.castShadow=statue.receiveShadow=true;g.add(statue)
+}
+
+export function completeOldTown(scene,group,tools,d){
+ fountain(group,tools,d);
  let shade;
  const old=scene.getObjectByName('Altstadt');
  old?.traverse(o=>{if(o.material?.name==='shade')shade=o.material});

@@ -1,8 +1,10 @@
 import * as T from 'three';
-import {X,Z,K,material,batch,rand,floor,mesh} from './blocks.js';
+import {X,Z,K,M,material,batch,rand,floor,mesh} from './blocks.js';
 const {sin,cos,PI}=Math;
 import {langgasse} from './history/langgasse.js';
 import {crossings} from './history/crossings.js';
+import {castleRing,ringIndex} from './history/castle-ring.js';
+import {streetGrid} from './history/streets.js';
 import {track} from './rails.js';
 // One bare winter crown shared between all instanced street trees.
 function frost(){
@@ -72,7 +74,20 @@ export function terrain(scene,d,tex,plan,gpu){
  }
  const tracks=d.tram.map(l=>track(l,X,Z));
  const branch=langgasse(tracks[11],[X(d.bridges[4][0]),Z(d.bridges[4][1])]);
- for(let p of [...tracks,branch.rails]){
+ const ring=castleRing(tracks[11],tracks[15]);
+ const roads=[...tracks,branch.rails,ring.extension],clearance=streetGrid(roads);
+ tracks[ringIndex]=ring;
+ spans.clearance=clearance;
+ const poles=spans.poles=[],sight=spans.sight=[];
+ for(const [x,,z] of spans.obstacles)sight.push({x,z,r:1.55});
+ for(const [[x,y,z]] of spans.lights)if(y<5.4)sight.push({x,z,r:1.47});
+ // Hangers meet the actual polyline, even where the tracks cross a
+ // skew bridge at an angle to the span.
+ function hanger(x,z,h){
+  detail.box(x,5.48,z,.044,h-5.48,.044,iron);
+  detail.box(x,h-.087,z,.092,.07,.092,0x715741)
+ }
+ for(let p of roads){
   // Continuous shared rail edges, including around the tightest corners.
   let previous,paving;
   for(let i=0;i<=p.path.length;i++){
@@ -90,14 +105,15 @@ export function terrain(scene,d,tex,plan,gpu){
      ends.push(u,v)
     }
    }
-   const guide=p===tracks[16]||p===tracks[11];
+   const guide=p===tracks[16]||p===tracks[11]||p===ring.extension;
    if(guide&&Math.abs(x)<460&&Math.abs(z)<660&&!spans.at(x,z,1.4)){
     // Dress the strip between and alongside the rails with transverse
     // courses. UV distance follows the curve, so rows never snap at turns.
-    const left=(p===tracks[11]?branch.offset(t):0)-1.12;
-    const h=p===tracks[11]?.004:.003;
+    const width=p===ring.extension?2.9:1.12;
+    const left=(p===tracks[11]?branch.offset(t):0)-width;
+    const h=p===tracks[11]?.004:p===ring.extension?.005:.003;
     const side=(o)=>[edge(o,0,h),[o/2.63,t/2.4]];
-    const row=[side(left),side(1.12)];
+    const row=[side(left),side(width)];
     if(paving){
      const pts=[paving[0],row[0],row[1],paving[1]];
      ground.face(pts.map(q=>q[0]),0xd9d3c7,pts.map(q=>q[1]),[.81,.81,1,1])
@@ -125,16 +141,34 @@ export function terrain(scene,d,tex,plan,gpu){
     const to=p.at(Math.min(p.total,j+26*f/count));
     const dx=to.x-from.x,dz=to.z-from.z;
     detail.box((from.x+to.x)/2,5.46,(from.z+to.z)/2,Math.hypot(dx,dz),.027,.027,iron,Math.atan2(dz,dx));
+    for(const b of spans.supports){
+     const u=from.x-b.x,v=from.z-b.z;
+     if(Math.abs(u)>b.road+8||Math.abs(v)>b.road+8)continue;
+     const t=-(u*b.c+v*b.d)/(dx*b.c+dz*b.d);
+     if(t>=0&&t<1&&Math.abs((v+t*dz)*b.c-(u+t*dx)*b.d)<b.road-.4)
+      hanger(from.x+t*dx,from.z+t*dz,b.H)
+    }
     from=to
    }
    if(p===branch.rails||spans.at(x,z,3.8))continue;
-   let r=3.15;
-   if(!plan.valid(x+r*cos(a),z+r*sin(a)))continue;
-   let A=x+r*cos(a),B=z+r*sin(a);
+   // Shift a mast outwards at junctions. Never put the foot of one
+   // route's mast in another car's loading gauge.
+   let r,A,B;
+   for(const width of [3.15,3.8,4.55,5.3]){
+    A=x+width*cos(a);B=z+width*sin(a);
+    if(!plan.valid(A,B)||clearance(A,B)<2.06||spans.at(A,B,.48))continue;
+    if(poles.some(q=>(q.x-A)**2+(q.z-B)**2<1.6**2))continue;
+    r=width;break
+   }
+   if(!r)continue;
+   poles.push({x:A,z:B});
+   sight.push({x:A,z:B,r:1.42,mast:true});
    detail.box(A,0,B,.11,5.8,.11,iron);
    detail.box(A,0,B,.26,.7,.26,iron);
    const extension=p===tracks[11]?branch.offset(j):0;
    detail.box((x+A+extension*cos(a))*.5,5.59,(z+B+extension*sin(a))*.5,r+.29-extension,.072,.076,iron,a);
+   hanger(x,z,5.59);
+   if(extension<-.32)hanger(x+extension*cos(a),z+extension*sin(a),5.59);
    detail.box(A,4.22,B,.235,.52,.235,0xfed69e);detail.box(A,4.74,B,.35,.08,.35,iron)
   }
  }
@@ -170,9 +204,23 @@ export function terrain(scene,d,tex,plan,gpu){
    }`
  });
  let lake=mesh(scene,new T.PlaneGeometry(6600,5800).rotateX(-PI*.5),water,false);lake.position.y=-3.37;
- const trees=d.trees.filter(([x,y])=>plan.valid(X(x),Z(y)));
+ // Keep the avenue lining the square. Move only those trunks whose
+ // crowns or roots overlap the new track. Retain the tree count and seed.
+ const trees=d.trees.filter(([x,y])=>plan.valid(X(x),Z(y))).map(([u,v])=>{
+  if(u>870&&u<970&&v>700&&v<742){
+   const x=X(u),z=Z(v),p=ring.at(ring.nearest(x,z));
+   if(Math.hypot(x-p.x,z-p.z)<5.4){
+    for(const k of [6.45,5.51,-5.7]){
+     const a=p.x+k*cos(p.a),b=p.z+k*sin(p.a);
+     if(plan.valid(a,b,'walk',1.45)&&clearance(a,b)>5.2)return M(a,b)
+    }
+   }
+  }
+  return [u,v]
+ });
  const groves=new Map();
  for(const [x,z] of trees){
+  if(Math.abs(X(x))<540&&Math.abs(Z(z))<620)sight.push({x:X(x),z:Z(z),r:2.55,trunk:true});
   const u=Math.floor(X(x)/310),v=Math.floor(Z(z)/310),key=u+':'+v;
   if(!groves.has(key))groves.set(key,{x:(u+.5)*310,z:(v+.5)*310,trees:[]});
   groves.get(key).trees.push([x,z])
