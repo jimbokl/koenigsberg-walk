@@ -11,7 +11,7 @@ function section(o){
  if(!o.isMesh||o.isInstancedMesh||!m?.isMeshLambertMaterial||!m.vertexColors||m.map||!g.index)return;
  const {position:p,uv}=g.attributes;
  if(!uv||!p||g.index.count!==p.count*1.5)return;
- if(o.castShadow)return p.count%20===0&&close(p.getY(0),-.33)?'detail':null;
+ if(o.castShadow)return p.count%20===0&&(o.userData.bridgeLights||close(p.getY(0),-.33))?'detail':null;
  if(p.count%16||p.count<16)return;
  const rut=m.transparent&&close(m.opacity,.46);
  for(const start of [0,p.count-16])for(let i=0;i<16;i++){
@@ -120,6 +120,7 @@ export function surfaceEffects(scene,water,paving,island,canvasMap,on){
   const id=section(o);
   if(id==='detail'){
    fittings(o.geometry,lamps,bridges);
+   if(o.userData.bridgeLights)lamps.push(...o.userData.bridgeLights);
    if(on('Caps')&&o.geometry.attributes.normal&&o.geometry.attributes.color)caps.push(o.geometry)
   }
   if((id==='rail'||id==='rut')&&on('Rails'))objects.push({o,original:o.material,rut:id==='rut'})

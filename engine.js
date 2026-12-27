@@ -53,6 +53,12 @@ export async function makeWorld(canvas0,progress){
  })]);
  progress(29);const {gl,canvas,gpu}=render;
  scene.add(island,city.scene);
+ // A four-vertex sliver left between the bent map line and the straight
+ // Holzbrücke trace was exported as a second, freestanding quay. Remove
+ // its matching contours from both render and navigation before indexing.
+ const sliver=p=>p.length===8&&p.some((x,i)=>i%2===0&&x===1013.03&&p[i+1]===876.77);
+ d.land=d.land.filter(([outer])=>!sliver(outer));
+ d.water=d.water.map(([outer,...holes])=>[outer,...holes.filter(p=>!sliver(p))]);
  createLandmarkDetails(scene,d);
  createRoyalDetails(scene);
  d.walls.push(...footprints,...vessels);
@@ -115,7 +121,7 @@ export async function makeWorld(canvas0,progress){
  const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
- const festiveCity=festival(scene,tracks,nav,trains[0].object,ironwork);
+ const festiveCity=festival(scene,tracks,nav,trains[0].object,ironwork,land.spans);
  const winter=winterSurfaces(land,roof,tex,island,processed,dome,tram.scene);
  const snowfall=flurries(scene,small),street=streetLife(scene,trains[0].object,details);
  const skiff=new T.Group(),boat=batch();
@@ -173,7 +179,7 @@ export async function makeWorld(canvas0,progress){
   sun.shadow.needsUpdate=true;lastCull=-1e3;resize()
  }
  applyBudget(budget.current);addEventListener('resize',resize);
- function renderFrame(state,t,dt){
+ function renderFrame(state,t,dt,force=false){
   let {x,z,h,yaw,pitch,mode}=state;
   const profile=budget.current;
   camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
@@ -184,7 +190,7 @@ export async function makeWorld(canvas0,progress){
   if(shadowPoint.distanceToSquared(camera.position)>90*90){
    shadowPoint.copy(camera.position);sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(skyDir,535);sun.shadow.needsUpdate=true;
   }
-  if(t-lastCull>.25||sun.shadow.needsUpdate){
+  if(force||t-lastCull>.25||sun.shadow.needsUpdate){
    const far=weather===1?555:profile.far;
    cullHouses(x,z,profile.details);
    land.cull(x,z,Math.min(far,weather===3?580:870));
@@ -199,7 +205,8 @@ export async function makeWorld(canvas0,progress){
   }
   const riding=mode==='tram'||mode==='carriage';
   for(let train of trains){
-   let a=train.path.at(train.s+5.25*t);
+   const distance=train.s+5.25*t;
+   let a=train.i===11?land.branch.traffic(distance):train.path.at(distance);
    const own=mode==='tram'&&train===trains[0];
    if(own)a=state.vehicle;
    train.object.visible=own||Math.hypot(x-a.x,z-a.z)<profile.tram&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
@@ -212,11 +219,26 @@ export async function makeWorld(canvas0,progress){
   snowfall(camera,t,weather,profile.flakes,state);festiveCity.frame(camera,t)
   gl.render(scene,camera);budget.frame()
  }
+ // One synchronous still taken while the native dialog pauses the clock.
+ // Preserve the on-screen camera, visible chunks and passenger viewpoint.
+ function photograph(view,live,t,target){
+  const {aspect,fov}=camera;
+  try{
+   camera.aspect=target.width/target.height;
+   camera.fov=Math.max(58,Math.atan(.62/camera.aspect)*360/PI);
+   camera.updateProjectionMatrix();
+   renderFrame({...live,...view,mode:'fly',roll:0},t,0,true);
+   target.getContext('2d').drawImage(canvas,0,0,target.width,target.height)
+  }finally{
+   camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();
+   renderFrame(live,t,0,true)
+  }
+ }
  progress(86);scene.updateMatrixWorld(true);
  const cityBounds=main.map(o=>{
   const sphere=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
   return {o,c:sphere.center,radius:sphere.radius}
  });
  const {setQuality,getQuality,getQualityMode,getStats}=budget;
- return {nav,scene,island,camera,canvas,gl,tracks,trains,environment,renderFrame,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
+ return {nav,scene,island,camera,canvas,gl,tracks,trains,environment,renderFrame,photograph,gpu:!!gpu,setQuality,getQuality,getQualityMode,getStats}
 }

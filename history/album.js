@@ -1,3 +1,4 @@
+import {createLens} from './lens.js';
 import {createFrames} from './frames.js';
 import {icon} from '../icons.js';
 import {M} from '../blocks.js';
@@ -8,19 +9,21 @@ const sections=[
  ['На домах',[]],
  ['Кнайпхоф',['bank','langgasse','rathaus','cathedral','albertina','kneiphof','kai']],
  ['Замок',['castle','castle-gate','castle-tower','castle-yard','castle-square','castle-pond']],
- ['Мосты',['kraemer','gruen','schmiede','koettel','honig']],
+ ['Мосты',['kraemer','gruen','schmiede','koettel','honig','holz','hohe']],
  ['Город',['exchange','synagogue','altstadt','alt-rathaus','altstadt-3','altstadt-4','steindamm','kirche','fish','lomse','hundegatt','vorstadt']]
 ];
 const extra={
+ 'alt-rathaus':['Ратуша Альтштадта','Altstädtisches Rathaus','Башня над площадью и крыльцо с двумя фонарями помогают узнать здание на старых видах рынка.'],
  bank:['Банк у Зелёного моста','Grüne Brücke','На открытке за Зелёным мостом слева виден банк с пятью центральными осями окон. Фотография висит на цоколе со стороны Прегеля.'],
  albertina:['Старый университет','Albertina','Университетские корпуса стояли рядом с Кафедральным собором. В архиве сохранён вид с воды.'],
  'altstadt-3':['Типография на Ланггассе','Altstädtische Langgasse 29','Угол Шульгассе. Сравните арки над тремя окнами и завитки фронтона с фотографией из издания 1897 года.'],
  'altstadt-4':['Дома на рынке','Altstädtischer Markt 13–15','Фасады западной стороны рынка восстановлены по общему снимку. Границы отдельных домов на плане условны.']
 };
-const places=['castle-gate','castle-yard','cathedral','langgasse','exchange','castle-pond','fish','altstadt','rathaus','steindamm','synagogue',null,'kirche','kraemer','schmiede',null,'honig','gruen','koettel'];
+const places=['castle-gate','castle-yard','cathedral','langgasse','exchange','castle-pond','fish','altstadt','rathaus','steindamm','synagogue',null,'kirche','kraemer','schmiede','holz','honig','gruen','koettel','hohe'];
 const buildings=new Set(['bank','rathaus','cathedral','castle','castle-gate','castle-tower','exchange','synagogue','alt-rathaus','altstadt-3','kirche']);
 
-export function createAlbum(world,walkTo){
+export function createAlbum(world,walkTo,capture,go){
+ const lens=createLens(capture,go);let studies={};
  const frames=createFrames(world),dialog=$('album'),tabs=$('albumTabs'),grid=$('albumGrid'),layer=$('showFrames');
  const page=$('albumDetail'),index=$('albumIndex'),photo=$('albumPrint'),scroll=$('printScroll'),share=$('albumShare');
  for(const [key,[title,german,description]] of Object.entries(extra)){
@@ -64,20 +67,20 @@ export function createAlbum(world,walkTo){
  }
  function zoom(on){
   const btn=$('albumZoom');
-  dialog.classList.toggle('zoomed',on);
+  dialog.classList.toggle('zoomed',on);lens.schedule();
   btn.setAttribute('aria-pressed',String(on));
   btn.setAttribute('aria-label',on?'Вписать фотографию':'Увеличить фотографию');
   icon(btn.firstElementChild,on?'minus':'plus');
   scroll.scrollTo((scroll.scrollWidth-scroll.clientWidth)*.5,(scroll.scrollHeight-scroll.clientHeight)*.5)
  }
  function showIndex(){
-  cancelPrint();zoom(false);page.hidden=true;index.hidden=false;
+  cancelPrint();lens.clear();zoom(false);page.hidden=true;index.hidden=false;
   $('albumBack').hidden=true;$('albumMark').hidden=false;
   $('albumCount').textContent=String(list.length);
   if(focus?.isConnected)focus.focus({preventScroll:true});
   else if(document.activeElement===$('albumBack'))tabs.children[tab]?.focus()
  }
- function detail(item){
+ function detail(item,mode){
   current=item;
   index.hidden=true;page.hidden=false;
   $('albumBack').hidden=false;$('albumMark').hidden=true;
@@ -97,7 +100,7 @@ export function createAlbum(world,walkTo){
   $('albumVisit').textContent='К рамке';
   $('albumInfo').scrollTop=0;$('albumInfo').firstElementChild.scrollTop=0;
   share.textContent='Ссылка';
-  zoom(false)
+  zoom(false);lens.set(item,studies[item.id],mode)
  }
  function select(i,display=true){
   tab=i;focus=null;
@@ -120,15 +123,16 @@ export function createAlbum(world,walkTo){
   const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);tabs.append(b)
  }
  const originalHint=$('albumHint').textContent;
- async function open(id){
+ async function open(id,mode='photo'){
   const t=++token;
   dialog.dataset.entry=location.hash;
   if(!dialog.open)dialog.showModal();
   if(!data){
    $('albumHint').textContent='Открываем фотоархив…';
    try{
-    request??=fetch('history/catalog.json?tram31').then(r=>{if(!r.ok)throw Error();return r.json()});
-    data=await request;
+    const read=name=>fetch('history/'+name+'.json?tram32').then(r=>{if(!r.ok)throw Error();return r.json()});
+    request??=Promise.all([read('catalog'),read('study').catch(()=>({}))]);
+    [data,studies]=await request;
    }catch{
     request=null;
     $('albumHint').textContent='Не удалось загрузить фотоархив. Закройте его и попробуйте ещё раз.';
@@ -139,9 +143,9 @@ export function createAlbum(world,walkTo){
   $('albumHint').textContent=originalHint;
   const chosen=data.find(it=>it.id===id);
   select(0,!chosen);
-  if(chosen)detail(chosen)
+  if(chosen)detail(chosen,mode)
  }
- dialog.addEventListener('close',()=>{if(!dialog.open){token++;cancelPrint();zoom(false)}});
+ dialog.addEventListener('close',()=>{if(!dialog.open){token++;cancelPrint();lens.clear();zoom(false)}});
  dialog.addEventListener('cancel',e=>{if(dialog.classList.contains('zoomed')){e.preventDefault();zoom(false)}});
  $('albumClose').onclick=()=>dialog.close();
  dialog.onclick=e=>{if(e.target===dialog){
@@ -154,13 +158,14 @@ export function createAlbum(world,walkTo){
  $('albumPrev').onclick=()=>step(-1);
  dialog.onkeydown=e=>{
   if(page.hidden||e.altKey||e.ctrlKey||dialog.classList.contains('zoomed'))return;
+  lens.number(Number(e.key));
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
  };
  $('albumZoom').onclick=photo.onclick=()=>zoom(!dialog.classList.contains('zoomed'));
  $('albumVisit').onclick=()=>visit(current.site);
  $('albumWide').onclick=()=>visit(current.site,true);
  share.onclick=async()=>{
-  const url=new URL(location.href);url.search='';url.hash='photo='+current.id;
+  const url=new URL(location.href);url.search='';url.hash=lens.mode()+'='+current.id;
   const id=current.id;
   try{await navigator.clipboard.writeText(url.href);if(current.id===id)share.textContent='Скопировано'}
   catch{window.prompt('Ссылка на фотографию',url.href)}

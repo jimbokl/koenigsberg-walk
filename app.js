@@ -90,7 +90,7 @@ function restorePosition(value){
  if(bits.length!==6||!bits.slice(1).every(v=>/^-?\d{1,4}(?:\.\d{1,4})?$/.test(v)))return false;
  const mode=bits[0],[x,z,h,yaw,pitch]=bits.slice(1).map(Number);
  if(Math.abs(yaw)>3.142||Math.abs(pitch)>1.571||nav.cell(x,z)===4)return false;
- if(mode==='fly'&&h>=5&&h<=420){
+ if(mode==='fly'&&h>=-2.5&&h<=420){
   setMode(mode);Object.assign(state,{x,z,h});label(closest(x,z))
  }else if(mode==='ice'||mode==='boat'){
   if(!move(x,z,'boat'))return false;
@@ -234,9 +234,9 @@ function route(){
  const idTrip=key.split('=')[0];
  if(key.startsWith('view=')&&restorePosition(key.slice(5)))return;
  if(/^(frame|house)=/.test(key)&&photos.visit(key.slice(6),key.startsWith('house=')))return;
- if(key==='photos'||key.startsWith('photo=')){
+ if(key==='photos'||/^(photo|compare|details)=/.test(key)){
   aerial('island');slug(key);
-  requestAnimationFrame(()=>{if(location.hash==='#'+key)photos.open(key.slice(6))});return
+  requestAnimationFrame(()=>{if(location.hash==='#'+key)photos.open(key.split('=')[1],idTrip)});return
  }
  if(key==='feedback'){location.replace('feedback/');return}
  if(key==='lines'){
@@ -521,7 +521,7 @@ function controls(){
  });
  document.addEventListener('close',e=>{
   if(e.target.open)return;
-  if(e.target.id==='album'&&e.target.dataset.entry===location.hash&&/^#(photos$|photo=)/.test(location.hash))slug('island');
+  if(e.target.id==='album'&&e.target.dataset.entry===location.hash&&/^#(photos$|(?:photo|compare|details)=)/.test(location.hash))slug('island');
   if(location.hash==='#lines'&&e.target.id==='itinerary')slug('tram');
   if(location.hash==='#stories'&&e.target.id==='winterDesk')slug('castle');
   if(/^#ticket(?:=|$)/.test(location.hash)&&e.target.id==='kl-ticket')slug('island');
@@ -682,6 +682,8 @@ async function start(){
    // Street-level viewpoints. Rooflines and widths are approximate, so these
    // never imply a pixel-registered overlay with a scanned photograph.
    const views={
+    schmiede:[909,841,929,833,6],hohe:[1087,1291,1089,1309,4.2],
+    'alt-rathaus':[921,763,928.17,780.435,21],
     bank:[770.1,932.6,776.9,910.3,12],langgasse:[784.02,904.14,828.76,816,8],
     rathaus:[835.12,874.34,841.96,882.72,10],albertina:[945.63,893.26,955.77,891.28,9],
     'altstadt-3':[914.56,758.87,908.04,764.21,9.5],'altstadt-4':[921.05,795.07,914.65,783.97,10],
@@ -697,6 +699,10 @@ async function start(){
   if(!move(pos.x,pos.z,'walk',id<0?null:id))return;
   state.yaw=pos.yaw;state.pitch=pos.pitch;slug('frame='+key);
   msg('Нажмите на фотографию, чтобы рассмотреть её')
+ },(view,canvas)=>world.photograph(view,state,seconds,canvas),view=>{
+  enter();dawn?.stop();setMode('fly');
+  Object.assign(state,view,{roll:0});label(closest(view.x,view.z));
+  positionLink()
  });
  hunt=bridgeHunt(nav,state,jump,msg);
  tours=transportTours(world,state,{setMode,slug,label,move,positionLink,excursion,circuit:()=>director.circuit(),fixedView:()=>director.fixedView()});

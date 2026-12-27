@@ -268,6 +268,44 @@ function oppositeBank(p){
   lathe(z,[[18.55,.28],[19,.24],[19.25,.38],[19.63,.05]],trim,8)
  }
 }
+// Street details from A168 and A201. Keep the slabs on the building side
+// of the rails and stop the curb at the openings of the cross streets.
+function footway(a,b,width,endWidth=width){
+ const L=dist(a,b),u=unit(a,b),N=perp(u);
+ const at=(x,d)=>move(move(a,u,x),N,-(d+Math.min(1,d/width)*(endWidth-width)*x/L));
+ const strip=(lo,hi,d,e,h,col,m='',s=1,t=1,ao=.84)=>{
+  face([up(at(lo,d),h),up(at(hi,d),h),up(at(hi,e),h),up(at(lo,e),h)],col,m,
+   [[0,0],[s,0],[s,t],[0,t]],[ao,ao,1,1])
+ };
+ // The 26 by 32 sett map also gives long paving slabs when aligned to
+ // the house line. The narrow rows at each edge keep their smaller scale.
+ const j=width-.46;
+ strip(0,L,0,.34,.237,'#b3a08d','paving',L/5.5,.065,.51);
+ strip(0,L,.34,j,.237,'#eee4d6','paving',Math.round(L/1.26)/26,2/32);
+ strip(0,L,j,width-.21,.237,'#baab99','paving',L/4.7,.062);
+ strip(0,L,width-.21,width,.237,'#e1d5c1','paving',L/27,1/32);
+ wall(at(0,width),at(L,width),0,.237,'#ad9e89','quay',L/6,.081);
+ for(const x of [0,L])wall(at(x,0),at(x,width),0,.237,'#b3a18a','quay',width/6,.081);
+ strip(0,L,width,width+.28,.008,'#978b7e','paving',L/5,.06,.47);
+ for(let x=3.4;x<L-1;x+=17.3){
+  strip(x-.3,x+.3,width,width+.27,.021,iron);
+  for(let n=-3;n<=3;n++){
+   const z=x+n*.073;
+   strip(z-.019,z+.019,width+.018,width+.253,.028,'#171c1b')
+  }
+ }
+}
+function langgasseWalks(){
+ // Leave the original narrow pavement near the Krämerbrücke. The
+ // aligned slabs widen where the rails pull away from the houses.
+ for(const [a,b,w,end] of [
+  [[199.4,105],[191,135],1.36,1.9],[[190,138],[159,219],2.08],
+  [[158,223],[131,319],1.98,1.52],[[129,322],[122.3,341.45],1.85],
+  [[211,107],[218,86],1.99],[[202,144],[210,108],2.07],
+  [[173,223],[198,151],2.23],[[144,320],[169,231],2.24],
+  [[133,354],[139,327],1.61,2.12]
+ ])footway(a,b,w,end)
+}
 // A168 & A201: projecting entablatures, pilasters, narrow shopfronts and globe lamps.
 function langgasse(a,b,n,h1,h,floors,normal,cap){
  const u=unit(a,b),L=dist(a,b),w=L/n,step=(h-h1)/(floors-1),at=(x,d=0)=>move(move(a,u,x),normal,-d);
@@ -288,12 +326,41 @@ function langgasse(a,b,n,h1,h,floors,normal,cap){
  }
  for(const [y,d] of [[h-.51,.32],[h-.19,.49],[h1+.29,.4]])ledge(a,b,normal,d,y,.17,limestone);
  if(count%2===0)for(let x=.58;x<L-.35;x+=.59)beam(at(x),at(x,.33),.16,h-.83,h-.5,cap);
+ // Downpipes, the moulded supports visible below the balconies in A168,
+ // and an occasional stone vase. All variations depend on the parcel.
+ if(!omit){
+  const pipe=at(.34,.32);
+  pole(pipe,.074,.26,h-.29,'#53605a',6);
+  for(let y=.46;y<h-.55;y+=step) pole(pipe,.098,y,y+.11,iron,6);
+  rod(up(pipe,.36),up(at(.34,.57),.27),.15,iron);
+  if(count%3===0&&L>6.25){
+   const y=h1+step*.19;
+   beam(at(L/2-1.77,.89),at(L/2+1.77,.89),.16,y-.2,y+.02,limestone);
+   for(const s of [-1,1]){
+    const x=L/2+1.47*s;
+    for(let d of [0,.17,.34]){
+     beam(at(x,d),at(x,d+.26),.23,y-.73+1.08*d,y-.15,cap)
+    }
+    if(count%2===0)lathe(at(x,.88),[[y+.9,.12],[y+1,.07],[y+1.19,.17],[y+1.23,.18],[y+1.27,.13]],limestone,7)
+   }
+  }
+ }
  if(count%3!==0){
   const pos=(d,y)=>up(at(L-.48,d),y);
   rod(pos(0,4.6),pos(1.57,4.6),.079,iron);
   rod(pos(0,4.05),pos(1.16,4.6),.079,iron);
   rod(pos(1.45,4.6),pos(1.45,4.15),.058,iron);
-  lathe(at(L-.48,1.45),[[3.48,.06],[3.62,.26],[3.83,.34],[4.04,.26],[4.11,.15],[4.21,.18,iron],[4.25,.06,iron]],'#ffe6b4',10)
+  const lamp=at(L-.48,1.45);
+  if(count%4===1){
+   lathe(lamp,[[3.49,.045],[3.62,.22],[3.69,.2],[4.04,.26,'#ffe8be'],[4.08,.32],[4.25,.08]],iron,6);
+   for(const r of circle(lamp,.24,6))rod(up(lerp(lamp,r,.83),3.64),up(lerp(lamp,r,1.09),4.09),.041,iron)
+  }else lathe(lamp,[[3.48,.06],[3.62,.26],[3.83,.34],[4.04,.26],[4.11,.15],[4.21,.18,iron],[4.25,.06,iron]],'#ffe6b4',10);
+  // Wrought scroll turning back towards the support.
+  let prev=pos(.13,4.59);
+  for(let i=0;i<11;i++){
+   const t=i*.62,r=.21-i*.014,next=pos(.33+i*.04-r*Math.cos(t),4.78+r*Math.sin(t));
+   rod(prev,next,.043,iron);prev=next
+  }
  }
 }
 
@@ -312,14 +379,22 @@ function house(P,o={}){
  let b=p[(i+1)%4],len=dist(a,b),n=Math.max(2,Math.round(len/(o.bay||3.38))),sf=pick([5,6,7]),s=pick([0,.25,.5,.75]);
  let h1=base+(h-base)/floors*1.12;
  wall(a,b,-.12,base,'#9b8064','quay',len/7,.18,.39);
- const normal=perp(unit(a,b)),near=i%2===0&&roadside(mid(a,b),normal);
- const storefront=i%2===0&&(shop||near&&count%4!==1);
+ // Shopfronts and globe lamps opposite the Rathaus, as seen on C150.
+ const breadSt=i===3&&a[0]>215&&a[0]<283&&a[1]>236&&a[1]<256&&b[0]+18<a[0];
+ const normal=perp(unit(a,b)),near=breadSt||i%2===0&&roadside(mid(a,b),normal);
+ const storefront=breadSt||i%2===0&&(shop||near&&count%4!==1);
  wall(a,b,base,h1,storefront?'#fff5df':c,'fac'+(storefront?sf:style),n/4,1,.63,s);
  wall(a,b,h1,h,c,'fac'+style,n/4,floors-1,.88,s);
  ledge(a,b,normal,.19,h1+.16,.30,cap);
  if(near){
   frontage(a,b,n,h1,h,floors,sf,storefront,normal,cap);
-  if(mid(a,b)[0]<230)langgasse(a,b,n,h1,h,floors,normal,cap)
+  if(breadSt||mid(a,b)[0]<230)langgasse(a,b,n,h1,h,floors,normal,cap)
+  if(breadSt){
+   const A=move(lerp(a,b,.31),normal,-.2),B=move(A,normal,-1.66);
+   beam(A,B,.086,4.36,4.47,iron);
+   rod(up(A,3.8),up(B,4.39),.057,iron);
+   lathe(B,[[3.41,.054],[3.57,.246],[3.76,.303],[3.94,.235],[4.02,.148],[4.11,.192,iron],[4.13,.061,iron],[4.43,.04,iron]],'#f7e6bd',9)
+  }
  }
  if(i===0||i===2){
  const u=unit(a,b),normal=perp(u),d=move(lerp(a,b,Math.min(.5,1.5/n)),normal,-.065);
@@ -413,14 +488,59 @@ const blocks=[
  [[385,159],[403,172],[391,206],[372,201],{n:2}],
  [[403,174],[427,192],[414,212],[394,207],{n:2}]
 ];
+// Bridge mouths from media/map.json, ordered island end first. The shore
+// sometimes intersects the span several metres before its mapped endpoint.
+// Clip the raised curb in bridge coordinates, not by deleting entire edges.
+const bridgeMouths=[
+ [840.396,795.648,849,778,11.45],
+ [910.483,840.038,928.3,831.7,5.9],
+ [993.107,955.025,1016.5,959,5.36],
+ [779.497,917.79,767.1,941.7,8.52],
+ [829.739,936.633,821,961.5,9.23]
+].map(([x,z,a,b,w])=>{
+ const p=[X(x),Z(z)],q=[X(a),Z(b)],d=unit(p,q);
+ const limit=dist(p,q)+5,radius=(X(x+w)-p[0])*.5+2;
+ function local(point){
+  const [u,v]=project(...point),dx=X(u)-p[0],dz=Z(v)-p[1];
+  return [dx*d[0]+dz*d[1],dx*d[1]-dz*d[0]]
+ }
+ return {local,limit,radius}
+});
+function bridgeClear(p,pad){
+ return bridgeMouths.every(({local,limit,radius})=>{
+  const [along,across]=local(p);
+  return along< -5-pad||along>limit+pad||Math.abs(across)>radius+pad
+ })
+}
+function quayEdge(a,b){
+ const breaks=[0,1],pad=.7;
+ for(const {local,limit,radius} of bridgeMouths){
+  const [s,t]=local(a),[v,w]=local(b);
+  if(Math.max(s,v)<-5-pad||Math.min(s,v)>limit+pad||
+     Math.min(t,w)>radius+pad||Math.max(t,w)<-radius-pad)continue;
+  for(const f of [(-5-pad-s)/(v-s),(limit+pad-s)/(v-s),(-radius-pad-t)/(w-t),(radius+pad-t)/(w-t)])
+   if(f>0&&f<1)breaks.push(f)
+ }
+ breaks.sort((x,y)=>x-y);
+ for(let i=1;i<breaks.length;i++){
+  const l=breaks[i-1],r=breaks[i];
+  if(bridgeClear(lerp(a,b,(l+r)/2),pad))beam(lerp(a,b,l),lerp(a,b,r),1.1,0,.39,'#c6af8e')
+ }
+}
 function town(){
  const coast=[...coastline,coastline[0]]
  paving(coastline,0,'#c8b49b','paving',9);
+ langgasseWalks();
  sides(coastline,-4,0,'#98897e','quay',7,.28)
- strip(coast,1.1,0,.39,'#c6af8e');
  for(let i=1;i<coast.length;i++){
  let a=coast[i-1],b=coast[i],n=dist(a,b)/4.3,d=perp(unit(a,b));
- for(let k=0;k<n;k++){let p=move(lerp(a,b,k/n),d,-.73);pole(p,.38,-3.9,.68,ink,6);if(k%3===0)pole(p,.42,.67,.95,'#ccbda0',6)}
+ quayEdge(a,b);
+ for(let k=0;k<n;k++){
+  let p=move(lerp(a,b,k/n),d,-.73);
+  if(!bridgeClear(p,.53))continue;
+  pole(p,.38,-3.9,.68,ink,6);
+  if(k%3===0)pole(p,.42,.67,.95,'#ccbda0',6)
+ }
  }
  for(const [a,b,c,d,o] of blocks){
  const p=[a,b,c,d];prism(size(p,1.35),.014,.21,'#bdae95','paving',8)
@@ -620,20 +740,42 @@ function historicalRathaus(a,b,t,L,D){
  for(let i=-40;i<=40;i++)block(i*.59,.52,.24,16.21,16.49,limestone,.33);
  rail(0,.29,L-.55,17.2,18.16,124);
  block(0,.5,L+.12,18.16,18.33,trim,-.23);
- // Figures above the parapet. Small silhouettes rather than conjectural attributes.
+ // Draped silhouettes on the parapet. Ulbrich's three studies give the
+ // folds, weight shift and gesture, but not a full sequence of portraits.
  for(const s of [-1,1])for(const x of [1.5*q,L/2-.56]){
   block(s*x,.44,1.08,17,18.52,stucco,-.39);
   block(s*x,.56,1.17,18.48,18.65,trim,-.48);
-  const c=p(s*x,.04);
-  lathe(c,[[18.65,.33],[18.73,.4],[19.36,.181],[19.51,.207],[19.66,.196],[19.98,.287],[20.04,.22],[20.12,.086],[20.32,.154],[20.45,.105]],limestone,8);
-  const turned=x<q*2?1:-1;
-  for(const j of [-1,1]){
-   const elbow=u(s*x+j*.32,.16,19.7);
-   rod(u(s*x+j*.19,.07,19.97),elbow,.179,trim);
-   rod(elbow,u(s*x+j*.49,.32,j*s*turned>0?19.63:19.97),.122,trim);
-   rod(u(s*x+j*.11,.177,19.42),u(s*x+j*.19,.28,18.75),.126,trim)
+  const pose=x<q*2,sx=s*x,at=(a,d,y)=>u(sx+s*a,d,y);
+  lathe(p(sx,0),[[18.65,.32],[18.73,.31]],limestone,8);
+  for(let j of [-1,1]){
+   const foot=p(sx+j*.105,j===s?.146:.06);
+   lathe(foot,[[18.72,.085],[18.81,.088],[18.94,.064]],limestone,6)
   }
-  rod(u(s*(x-turned*.49),.31,18.68),u(s*(x-turned*.49),.31,20.48),.052,ashlar)
+  // Twisted elliptical sections give the robe deep vertical pleats.
+  let prev;
+  for(const [h,r,shift,t] of [[18.84,.274,.009,.05],[19.19,.235,-.012,.32],[19.52,.234,-.048,.62],[19.72,.158,-.048,.86],[19.97,.23,.012,1.05],[20.08,.244,.029,1.18],[20.15,.087,.045,1.3]]){
+   const row=Array.from({length:16},(_,i)=>{
+    const a=i*Math.PI/8+t,f=r*(i%2?.91:1.04);
+    return at(shift+f*Math.cos(a),.04+.76*f*Math.sin(a),h+.045*Math.cos(a))
+   });
+   if(prev)for(let i=0;i<16;i++){
+    const j=(i+1)%16;
+    face([prev[i],prev[j],row[j],row[i]],i%2?limestone:trim)
+   }
+   prev=row
+  }
+  const head=p(sx+s*.059,.082);
+  lathe(head,[[20.05,.072],[20.186,.071],[20.24,.104],[20.34,.126],[20.411,.106],[20.463,.058]],limestone,9);
+  lathe(p(sx+s*.072,-.009),[[20.21,.074],[20.41,.117],[20.48,.06]],ashlar,8);
+  rod(at(.087,.174,20.32),at(.105,.219,20.278),.065,trim);
+  for(let j of [-1,1]){
+   const elbow=at(j*.285,.16,j<0?19.83:19.77);
+   const hand=j<0?at(.019,.264,19.65):pose?at(.15,.202,20.24):at(.24,.26,19.52);
+   rod(at(j*.183,.066,20.026),elbow,.204,trim);
+   rod(elbow,hand,.131,limestone);
+   lathe(hand,[[hand[2]-.064,.039],[hand[2],.067],[hand[2]+.079,.039]],trim,6)
+  }
+  for(let j=0;j<3;j++)rod(at(-.23,.16,19.87-j*.092),at(.168,.188,19.68-j*.064),.078,trim)
  }
  // Central bay, clock and shallow balcony over the main doorway.
  block(0,.22,3.44,2.24,16.1,stucco);
@@ -758,6 +900,66 @@ function historicalRathaus(a,b,t,L,D){
  face([u(0,-1.4,32.33),u(.9,-1.4,32.14),u(0,-1.4,31.98)],brass)
 }
 
+// B178 looks across the river at the school. Six large hall windows
+// span two storeys, with a continuous row of smaller openings below.
+function schoolFront(a,b){
+ const D=unit(a,b),N=perp(D),L=dist(a,b),w=L/21;
+ const at=(x,d=0)=>move(move(a,D,L-x),N,-d);
+ const slab=(lo,hi,d,l,h,col,back=0)=>beam(at(lo,(d+back)/2),at(hi,(d+back)/2),d-back,l,h,col);
+ const cream='#e5c097',sand='#d6a77e',red='#ae7151',trim='#eccca8',dark='#613f31';
+ function opening(j,d,y,h,r,arch=true,hall=false){
+  const c=w*(j+.5),end=h-(arch?r:0);
+  const pt=(x,z)=>up(at(c+x,d+z),end);
+  // Sample only the glass from the existing day/night window pair.
+  const v=(j%4)/4;
+  const edge=(x,l)=>up(at(c+x,d+.044),l);
+  wall(at(c-r-.095,d+.01),at(c+r+.095,d+.01),y-.09,end,dark);
+  face([edge(-r,y),edge(r,y),edge(r,end),edge(-r,end)],'#dec8af','fac1',
+   [[v+.066,.243],[v+.184,.243],[v+.184,.818],[v+.066,.818]]);
+  if(arch){
+   function arc(r,t,z){return up(at(c+r*Math.cos(t),d+z),end+r*Math.sin(t))}
+   const base=pt(0,.046);
+   for(let i=0;i<10;i++){
+    const t=i*Math.PI/10,u=(i+1)*Math.PI/10;
+    face([base,arc(r,t,.046),arc(r,u,.046)],hall?'#493b34':'#373233');
+    face([arc(r,t,.085),arc(r+.15,t,.085),arc(r+.15,u,.085),arc(r,u,.085)],i===4||i===5?trim:sand);
+    if(i%2===1)rod(base,arc(r,t,.059),.044,cream)
+   }
+  }
+  const wood=hall?trim:cream;
+  for(let dx of [-r,r])slab(c+dx-.067,c+dx+.067,d+.105,y,end,wood,d);
+  slab(c-r-.22,c+r+.22,d+.22,y-.19,y-.035,cream,d);
+  slab(c-r-.17,c+r+.17,d+.135,end-.055,end+.052,wood,d);
+  if(hall){
+   for(let s of [-1,1])slab(c+s*r/3-.055,c+s*r/3+.055,d+.11,y,end,trim,d+.05);
+   slab(c-r,c+r,d+.135,end-1.11,end-.99,trim,d+.05)
+  }
+ }
+ for(const [lo,hi,d,col] of [[0,3,.18,red],[3,9,.58,'#be805b'],[9,11,.18,red],[11,16,.47,'#d7ad81'],[16,21,.11,'#cc956c']]){
+  slab(lo*w,hi*w,d,.05,16.42,col);
+  wall(at(lo*w,d+.01),at(hi*w,d+.01),-.05,1.32,'#b19175','quay',(hi-lo)*w/7,.18,.38);
+  for(const [y,r,c] of [[1.41,.2,cream],[5.91,.24,sand],[6.06,.3,trim],[15.86,.24,sand],[16.27,.39,trim],[16.52,.47,cream]])
+   slab(lo*w,hi*w,d+r,y-.16,y,c,d-.08);
+  if(lo!==3)slab(lo*w,hi*w,d+.13,10.81,10.97,sand,d);
+  for(const x of [lo*w+.22,hi*w-.22]){
+   slab(x-.22,x+.22,d+.14,1.41,16.23,sand,d);
+   slab(x-.34,x+.34,d+.26,15.51,15.86,cream,d);
+   slab(x-.41,x+.41,d+.26,16.52,16.91,cream,d-.47)
+  }
+  for(let j=lo;j<hi;j++){
+   const hall=lo===3,wide=hall?1.31:.93;
+   opening(j,d,1.88,5.19,wide);
+   if(hall)opening(j,d,6.88,13.43,wide,true,true);
+   else{
+    opening(j,d,6.83,10.22,.93);
+    opening(j,d,11.67,14.31,.84,false)
+   }
+   const x=(j+.5)*w;
+   wall(at(x-.44,d+.04),at(x+.44,d+.04),14.97,15.29,dark);
+   for(let v of [-.25,0,.25])wall(at(x+v-.036,d+.06),at(x+v+.036,d+.06),14.96,15.3,cream)
+  }
+ }
+}
 function institutions(){
  group='Общественные здания';
  let opt={cross:false,f:3,style:4,hip:.18,r:6.7,flat:false,shop:false,c:'#e6c696',rc:'#85503c'};
@@ -775,10 +977,13 @@ function institutions(){
  beam(pt(twin-1.42,.03),pt(twin+1.42,.03),.12,.96,4.27,'#814d36');
  beam(pt(twin-1.48,.06),pt(twin+1.48,.06),.24,4.16,4.33,oak);
  picture('albertina',east,west,twin,2.5,.18);
- house([[463,217],[548,238],[541,260],[456,238]],{...opt,c:'#bc8364',h:16.5,rc:'#66554a',r:3.72,hip:.14,bay:3.94})
- for(let i=1;i<=2;i++){let p=lerp([463,217],[548,238],i/3);beam(p,move(p,perp(unit([463,217],[548,238])),21),.84,0,17.3,'#e1bd96')}
- house([[554,239],[590,249],[589,265],[550,256]],{...opt,f:2,h:9.6,rc:'#845241'});
- house([[589,265],[590,312],[564,310],[569,260]],{...opt,f:2,h:10,rc:'#905638'});
+ const school=[[463,217],[548,238],[541,260],[456,238]];
+ house(school,{...opt,customFront:0,c:'#bc8364',h:16.5,rc:'#66554a',r:3.72,hip:.14,bay:3.94});
+ schoolFront(school[0],school[1]);
+ // The older university by the bend of the river has two low storeys,
+ // a tiled roof and small sash windows set in a plain wall.
+ house([[554,239],[590,249],[589,265],[550,256]],{...opt,style:1,c:'#c2a883',f:2,h:9.6,rc:'#845241'});
+ house([[589,265],[590,312],[564,310],[569,260]],{...opt,style:1,c:'#c2a883',f:2,h:10,rc:'#905638'});
  house([[421,202],[454,220],[452,238],[433,248],[417,214]].slice(0,4),{...opt,rc:slate,h:14,style:2})
  house([[514,309],[555,315],[553,331],[510,326]],{...opt,f:2,c:'#deb48d'});
  house([[553,331],[553,355],[531,351],[530,329]],{...opt,h:12.4});
@@ -816,6 +1021,17 @@ function tree(p,s=1){
 }
 function gardens(){
  group='Сады и площади';
+ // Fixed riverbank trees in the Albertinum view. No new seeded draws.
+ for(const [x,z,r] of [[555,237,2.1],[581,243.5,2.45],[589,245.4,1.64]]){
+  const root=[x,z],h=3.24*r;
+  pole(root,.104*r,0,h,ink,7);
+  for(const s of [-1,1]){
+   const b=off(root,s*r*.91,.15*r);
+   rod(up(root,h*.45),up(b,h),.233,ink);
+   crown(b,h,r*1.14,s<0?'#697744':'#849145',1.55)
+  }
+  crown(root,h+r,r*1.16,'#899050',1.34)
+ }
  const lawns=[
  [[396,220],[411,222],[421,258],[392,263]],[[389,266],[414,268],[389,294],[377,290]],
  [[430,279],[429,305],[408,297]],[[448,309],[504,315],[500,340],[444,319]],
@@ -855,14 +1071,70 @@ function boat(a,b,w,steamer=false){
  beam(at(.35,0),at(.8,0),w*.77,-2.56,-1.97,col);roof(rect(at(.35,0),at(.8,0),w*.77),-1.97,.72,col,.02,'')
  for(let i=0;i<5;i++)for(let s of [-1,1])rod(up(at(.36+i*.104,.4*s),-1.92),up(at(.36+i*.104,0),-1.18),.13,ink)
  }
- if(rnd()<.48||steamer){
+ const val=rnd();
+ if(val<.48||steamer){
  let m=at(.33,0),h=L*.32;pole(m,.15,-2.55,h,ink,5);
  for(let t of [.04,.94])rod(up(at(t,0),-2.5),up(m,h-.32),.072,ink)
  face([up(m,h),up(m,h-1.25),up(off(m,2,-.44),h-.82)],pick([red,limestone]))
+ }else if((a[1]>380&&a[0]>250)||(a[0]>410&&a[1]<228)){
+  // Rigged working boats along the quays in A271 and B178.
+  const mast=at(.64,0),height=L*.41;
+  pole(mast,.122,-2.46,height,oak,6);
+  for(const t of [.09,.93])rod(up(at(t,0),-2.27),up(mast,height-.24),.054,ink);
+  const q=at(.28,0);
+  rod(up(mast,.48),up(q,.07),.19,oak);
+  rod(up(mast,.91),up(q,.31),.35,'#c9b797');
+  rod(up(mast,height-.42),up(q,.26),.046,ink)
  }
+}
+// E037. Open-sided landing under a shallow vaulted roof west of the
+// bridge. Posts follow the existing row of quay piles, clear of the lane.
+function bankLanding(){
+ const a=[71,339],D=unit(a,[106,352]),N=perp(D);
+ const p=(x,z)=>move(move(a,D,22.4+x),N,z),u=(x,z,h)=>up(p(x,z),h);
+ const rib='#3e514f',rim='#c4aa7e',roof='#5c736e',wood='#584132';
+ beam(p(-13,.4),p(13,.4),1.43,-3.39,-2.36,wood);
+ beam(p(-13,1.1),p(13,1.1),.18,-2.63,-2.33,rim);
+ for(let i=-6;i<=6;i++){
+  const x=i*2;
+  pole(p(x,.76),.112,-3.61,1.1,rib,6);
+  pole(p(x,.76),.171,-2.4,-1.62,wood,6);
+  if(i<-2||i>=2&&i<6){
+   wall(p(x,.83),p(x+2,.83),-2.33,-1.52,wood);
+   beam(p(x,.88),p(x+2,.88),.12,-1.55,-1.43,rim);
+   for(const j of [0,1])rod(u(x+2*j,.76,-.11),u(x+.49+j,.76,.53),.086,rib)
+  }
+ }
+ for(const [x0,x1] of [[-12.5,-4],[4,12.5]]){
+  const pos=(x,t)=>u(x,.36+t*1.72,.59+.41*(1-t*t));
+  for(let i=-3;i<3;i++){
+   const t=i/3,v=(i+1)/3;
+   face([pos(x0,t),pos(x1,t),pos(x1,v),pos(x0,v)],roof)
+  }
+  for(let j=0;j<=4;j++){
+   const x=x0+(x1-x0)*j/4;
+   for(let i=-3;i<3;i++)rod(pos(x,i/3),pos(x,(i+1)/3),.084,rib)
+  }
+  beam(p(x0,2.06),p(x1,2.06),.14,.46,.64,rib)
+ }
+ const vault=(i,z)=>u(i*.57,z,2.29-1.42*(i/8)**2);
+ for(let i=-8;i<8;i++){
+  face([vault(i,-1.68),vault(i+1,-1.68),vault(i+1,2.46),vault(i,2.46)],roof);
+  for(let z of [-1.68,.37,2.46])rod(vault(i,z),vault(i+1,z),.14,rib);
+  rod(vault(i,2.46),u(i*.57,2.46,.82),.048,rim)
+ }
+ beam(p(-4.6,2.46),p(4.6,2.46),.13,.77,.91,rib);
+ for(const s of [-1,1]){
+  rod(u(4*s,.72,.07),u(4*s,2.37,.81),.14,rib);
+  pole(p(4*s,2.44),.067,.81,1.84,rim,6)
+ }
+ // Boarding steps alongside the quay wall.
+ for(let i=0;i<13;i++)beam(p(-2+i*.33,-.18),p(-2+i*.33,.79),.33,-2.4,.15-i*.19,'#9b7955');
+ rod(u(-2,.84,1.12),u(2,.84,-1.18),.073,rib)
 }
 function docks(){
  group='Суда';
+ bankLanding();
  for(let [a,b,n] of [[[252,389],[347,403],3],[[354,406],[502,427],4],[[505,428],[594,434],3],
  [[274,401],[364,413],2],[[382,418],[498,434],3],[[147,372],[220,384],2],[[85,242],[62,331],3],[[92,206],[108,148],2],
  [[174,63],[203,65],1],[[235,72],[320,99],3],[[415,167],[499,210],3],[[602,253],[605,337],2]]){

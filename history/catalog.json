@@ -816,5 +816,71 @@
   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
   "comment": "За мачтами парусника видна вереница тесно стоящих домов вдоль причала.",
   "id": "hundegatt"
+ },
+ {
+  "site": "holz",
+  "title": "Трамвай на Деревянном мосту",
+  "date": "Дата неизвестна",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:ID003365_A270_HolzbrStrassenbahnllk.jpg",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "comment": "У вагонов хорошо видны крыша с фонарём и задняя площадка. За путями слева тянется узорчатая ограда.",
+  "id": "holz"
+ },
+ {
+  "site": "holz",
+  "title": "Деревянный мост и собор",
+  "date": "Дата неизвестна",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:ID003363_A268_NeuHolzbrDomkj.jpg",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "comment": "С воды видны каменные опоры и фонари. Над кровлями на Ломзе поднимается башня собора.",
+  "id": "holz-2"
+ },
+ {
+  "site": "holz",
+  "title": "Крылья Деревянного моста",
+  "date": "Дата неизвестна",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:NeueHolzbrueckeg.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "comment": "Обе створки подняты. С этой стороны у левой видны связи из балок, а у правой — настил.",
+  "id": "holz-3"
+ },
+ {
+  "site": "holz",
+  "title": "Вид в судоходный пролёт",
+  "date": "Дата неизвестна",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:NeueHolzbruecke.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "comment": "В просвете между опорами видна гавань. Сваи перед быками отражаются в воде.",
+  "id": "holz-4"
+ },
+ {
+  "site": "holz",
+  "title": "Угол у Деревянного моста",
+  "date": "Около 1908",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:ID003412_A317_Holzbruecke.jpg",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "comment": "Вид сверху на повозку, перила и фонари. За мостом выделяется угловой дом с высокой башенкой.",
+  "id": "holz-5"
+ },
+ {
+  "site": "hohe",
+  "title": "У старого Высокого моста",
+  "date": "Дата неизвестна",
+  "author": "Фотограф неизвестен · Bildarchiv Ostpreußen · Landsmannschaft Ostpreußen e. V.",
+  "source": "https://commons.wikimedia.org/wiki/File:HoheBruecke.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "comment": "У изгиба трамвайного пути виден мостовой домик. Дальше над проезжей частью поднимаются дуги ферм.",
+  "id": "hohe"
  }
 ]

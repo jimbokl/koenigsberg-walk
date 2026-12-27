@@ -68,6 +68,10 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
    const dist=Math.hypot(...center),near=dist<1000,attr=row[0];
    let h=(attr?15.6:dist<750?10.4:7.1)+rand()*(near?6.7:7.5),hh=3.8+rand()*3.7;
    let ix=Math.floor(rand()*16),color=pick([0xfffaf0,0xffedde,0xeeeae3,0xf5f2ee,0xe3e6e2,0xfdf6f2]),tile=pick(warm);
+   // A317: round upper bay on the corner facing the Holzbrücke.
+   if(row[1]===1009.15&&row[2]===852.43&&p.length===4){
+    h=16.25;hh=4.4;cornerBay(e,...p[3],h)
+   }
    const profile=merchantProfile(row);
    let at=rand()>.43?0:1;
    if(profile){
@@ -170,4 +174,33 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
  const merchantGlass=material({emissive:0xffae5f,emissiveIntensity:0});
  merchantLight.done(scene,merchantGlass);
  return {walls,roof,blocks,details,merchantGlass,cullHouses:houses.finishBatches()}
+}
+
+// An approximate corner footprint on the plan. Keep the shop entrance
+// unobstructed. Stone bands tie all the upper windows into a single bay.
+function cornerBay(dst,x,z,h){
+ const stone=0xd9c4a4,brick=0x9e593c,slate=0x4a514f,brass=0xb1874b;
+ const at=(a,y,r)=>[x+Math.cos(a*pi/6)*r,y,z+Math.sin(a*pi/6)*r];
+ function ring(y,end,r,top,color){
+  for(let i=0;i<12;i++)
+   dst.face([at(i,y,r),at(i,end,top),at(i+1,end,top),at(i+1,y,r)],color,null,[.67,1,1,.67])
+ }
+ ring(3.21,4.32,.19,1.94,brick);
+ ring(4.32,h,1.95,1.95,stone);
+ for(let y of [4.32,8.36,12.4,16.3]){
+  ring(y,y+.21,2.13,2.13,stone);
+  if(y>h)break;
+  ring(y+.21,y+.79,1.99,1.99,brick);
+  for(let i=0;i<12;i++){
+   for(let [a,b] of [[.095,.478],[.52,.905]])
+    dst.face([at(i+a,y+.96,2),at(i+a,y+3.46,2),at(i+b,y+3.46,2),at(i+b,y+.96,2)],0x3e4d4d);
+   ringBar(i,y+2.9)
+  }
+ }
+ function ringBar(i,y){dst.face([at(i,y,2.03),at(i,y+.093,2.03),at(i+1,y+.093,2.03),at(i+1,y,2.03)],stone)}
+ ring(h+.18,h+1.23,2.36,1.37,slate);
+ ring(h+1.23,h+2.69,1.26,1.26,stone);
+ for(let i=0;i<12;i++)dst.face([at(i+.14,h+1.33,1.3),at(i+.14,h+2.61,1.3),at(i+.86,h+2.61,1.3),at(i+.86,h+1.33,1.3)],0x473e35);
+ ring(h+2.69,h+3.69,1.65,.42,slate);ring(h+3.69,h+5.23,.42,.04,slate);
+ ring(h+5.21,h+5.52,.14,.12,brass);ring(h+5.52,h+6.32,.04,.02,brass)
 }

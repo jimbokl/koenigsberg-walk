@@ -2,7 +2,7 @@
 
 [Последний трамвай уходящего года](https://kenigsberg.live/) · [До и после](https://kenigsberg.live/#then-now) · [Шрифты города](https://kenigsberg.live/#type) · [Концепция](concept.md) · [Бэклог](backlog.md)
 
-[Фотоархив](https://kenigsberg.live/#photos) · [Рамка на ратуше](https://kenigsberg.live/#frame=rathaus) · [Общий вид банка](https://kenigsberg.live/?season=classic#house=bank) · [Источники и лицензии](history/SOURCES.md)
+[Детали снимка](https://kenigsberg.live/#details=gruen) · [Снимок и 3D](https://kenigsberg.live/?season=classic#compare=langgasse) · [Фотоархив](https://kenigsberg.live/#photos) · [Рамка на ратуше](https://kenigsberg.live/#frame=rathaus) · [Общий вид банка](https://kenigsberg.live/?season=classic#house=bank) · [Источники и лицензии](history/SOURCES.md)
 
 [Облёт за 90 секунд](https://kenigsberg.live/#flight) · [Замок](https://kenigsberg.live/#castle) · [Кнайпхоф, современный остров Канта](https://kenigsberg.live/#island) · [Замковый двор](https://kenigsberg.live/#court) · [Кафедральный собор](https://kenigsberg.live/#dom)
 

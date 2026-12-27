@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {batch, material, K, X, Z} from './blocks.js';
+import {completeOldTown} from './history/market.js';
 
 const {cos,sin,PI}=Math;
 
@@ -82,6 +83,7 @@ export function createLandmarkDetails(scene,d){
  if(existing)return existing;
  alignLandmarks(scene,d);
  clearWestTurrets(scene.getObjectByName('Synagoge'));
+ clearExchangeGables(scene.getObjectByName('Boerse'));
  const group=new T.Group();
  group.name='Landmark details';scene.add(group);
  for(const [name,x,z,angle,depth,draw] of [
@@ -121,6 +123,7 @@ export function createLandmarkDetails(scene,d){
    uv.setXY(i,(Math.abs(n.getX(i))>.71?p.getZ(i):p.getX(i))/s,(h?p.getZ(i):-p.getY(i))/s)
   }
  }
+ completeOldTown(scene,group,{arc,bar,lathe,ball});
  return group
 }
 
@@ -183,11 +186,53 @@ function door(b,x,y,z,w,h){
  b.box(x,y+H-.08,z+.14,w,.13,.11,bronze)
 }
 
+// The portal views show a level parapet. The former triangular tympana
+// are separate stone faces, with two matching mouldings at each end.
+function clearExchangeGables(node){
+ if(!node)return;
+ node.updateWorldMatrix(true,true);
+ const p=new T.Vector3(),c=cos(.32),s=sin(.32);
+ node.traverse(o=>{
+  if(!o.isMesh||!['stone','mould'].includes(o.material.name))return;
+  const g=o.geometry,idx=g.index?.array;if(!idx)return;
+  const attr=g.attributes.position,old=[],keep=[];
+  for(let i=0;i<attr.count;i++){
+   p.fromBufferAttribute(attr,i).applyMatrix4(o.matrixWorld);
+   const dx=p.x-X(788),dz=p.z-Z(959.3);
+   old.push(p.y>18.51&&Math.abs(Math.abs(c*dx+s*dz)-38.68)<.55&&Math.abs(c*dz-s*dx)<12.52)
+  }
+  for(let j=0;j<idx.length;j+=3)if(!old[idx[j]]||!old[idx[j+1]]||!old[idx[j+2]])keep.push(idx[j],idx[j+1],idx[j+2]);
+  if(keep.length!==idx.length)g.setIndex(keep)
+ })
+}
+
 // Portal and corner bays, after the c. 1908 O. Ziegler and 1911
 // Kruse postcards. The original stair and masonry remain underneath.
 function exchange(b){
  const {box}=b;
  plaque(b,-10.65,.72,buff);
+ // Recessed clerestory over the trading hall, visible from the river.
+ box(0,20.72,-38.1,17.1,5.55,49.5,warm);
+ box(0,26.24,-38.1,17.63,.37,50.13,cream);
+ box(0,26.58,-38.1,17.13,.14,49.64,slate);
+ for(const side of [-1,1]){
+  for(let i=-8;i<=8;i++){
+   const z=-38.1+2.86*i;
+   box(8.585*side,22.64,z,.12,2.94,1.52,glass);
+   box(8.67*side,22.66,z,.087,2.94,.09,bronze);
+   box(8.69*side,24.52,z,.103,.08,1.63,bronze);
+   box(8.62*side,22.21,z+1.22,.31,3.83,.24,cream);
+   box(8.53*side,26.69,z,.26,.945,.34,cream)
+  }
+  box(8.53*side,27.56,-38.1,.37,.135,49.6,cream);
+  box(8.54*side,22.32,-38.1,.39,.22,49.77,cream);
+  for(let j=-2;j<=2;j++){
+   box(j*3.13,22.61,-38.1+24.815*side,1.83,2.96,.14,glass);
+   box(j*3.13,22.61,-38.1+24.94*side,.091,2.96,.094,bronze);
+   box(j*3.13,26.71,-38.1+24.65*side,.34,.91,.26,cream)
+  }
+  box(0,27.54,-38.1+24.65*side,17.39,.175,.42,cream)
+ }
  for(const [y,h,d,c] of [[4.29,.21,1.08,buff],[4.47,.16,1.26,cream],[10.27,.28,1.05,warm],[10.55,.65,.82,buff],[11.19,.25,1.19,cream],[11.44,.14,1.26,warm],[17.31,.24,.93,warm],[17.56,.67,.87,buff],[18.2,.3,1.15,cream],[18.48,.15,1.35,warm],[20.26,.24,1.22,cream]]){
   box(0,y,d/2,27.7,h,d,c)
  }

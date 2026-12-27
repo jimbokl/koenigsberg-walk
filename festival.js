@@ -217,7 +217,7 @@ function arch(kit,p,r){
   glow(v(u,h),s?2.54:4.25,gold)
  }
 }
-export function festival(scene,tracks,nav,train,ironwork){
+export function festival(scene,tracks,nav,train,ironwork,spans){
  const g=new T.Group(),screen=facing(),car=carriage(train);
  scene.add(g);
  const world=kit(g,screen),trees=[],pattern=fir(screen);
@@ -310,13 +310,17 @@ export function festival(scene,tracks,nav,train,ironwork){
  }
  // Lanterns on the existing overhead line poles.
  for(const path of tracks)for(let s=0;s<path.total-1;s+=26){
-  const p=path.at(s);if(Math.hypot(p.x,p.z)>640)continue;
+  const p=path.at(s);if(Math.hypot(p.x,p.z)>640||spans?.at(p.x,p.z,3.8))continue;
   const x=p.x+cos(p.a)*3.15,z=p.z+sin(p.a)*3.15;
   if(!nav.valid(x,z))continue;
   poles.push({x,z,m:new T.Matrix4().makeTranslation(x,0,z)});
   world.lit.box(x,4.213,z,.307,.534,.307,0xffdf98);
   world.glow([x,4.46,z],3.72,0xffb44a);
   world.floor.push([[x,.038,z],8.75,0xff9852])
+ }
+ for(const [pt,size] of spans?.lights||[]){
+  world.glow(pt,size*3,0xffc175);
+  if(size>=1)world.floor.push([[pt[0],.17,pt[2]],6.5,0xffb35a])
  }
  world.finish();
  return {set(on,hour){

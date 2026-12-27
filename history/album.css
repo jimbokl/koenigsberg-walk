@@ -114,3 +114,59 @@
  #welcomeLinks{gap:4px}
  body #hud:not(.clean) ~ #tramCaptions{left:calc(50% - 76px);max-width:calc(100vw - 176px)}
 }
+
+/* Comparison is side by side. The scans keep their margins and aspect.
+   A draggable overlay would suggest an alignment the sources don't support. */
+#albumModes{display:flex;justify-content:center;gap:4px;padding:6px 0;background:#163633;flex:none}
+#albumModes button{background:transparent;color:#f5ebd6;padding:0 15px;height:34px;border-radius:20px;font:500 14px Golos,sans-serif}
+#albumModes [aria-pressed=true]{background:#f2d6a0;color:#153832}
+#albumPins,#printScene{position:absolute;inset:0;pointer-events:none}
+#albumPins{z-index:2}
+#printWell #albumPins button,#pinOptions button{
+ pointer-events:auto;border-radius:50%;width:32px;height:32px;padding:0;
+ background:#113630ed;color:#fff4db;border:1px solid #fff4db;font:500 14px Golos,sans-serif
+}
+#printWell #albumPins button{transform:translate(-50%,-50%);box-shadow:0 1px 5px #000b}
+#printWell #albumPins [aria-pressed=true],#pinOptions [aria-pressed=true]{background:#ffe0a6;color:#123530;outline:2px solid #15312b}
+#printWell #albumPins [aria-pressed=true]{z-index:1}
+#pinNote,#pinOptions{display:flex;align-items:center;gap:5px}
+#pinNote{gap:14px;margin:9px 0;line-height:1.2}
+#pinNote strong{font:500 17px Golos,sans-serif}
+#album[data-lens="compare"]:not(.zoomed) #printScroll{right:50%}
+#printScene{display:grid;place-items:center;left:50%;border-left:2px solid #e6d3ac;color:#f4ead3}
+#albumRender{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#printScene::after{content:"3D · Ракурс приблизительный";position:absolute;bottom:8px;left:9px;padding:5px 9px;border-radius:4px;color:#ffe9bb;background:#0d2525ce;font:12px Golos,sans-serif}
+#renderError{padding:18px;text-align:center}
+#album.zoomed :is(#albumModes,#albumPins,#printScene),#album[data-lens="compare"]:not(.zoomed) :is(#albumZoom,#albumVisit,#albumWide){display:none}
+#album[data-lens="compare"] #albumInfo{border-top:1px solid #c0aa82}
+#album[data-lens="details"] #albumInfo{max-height:43%}
+#album[data-lens="details"]:not(.zoomed) #printScroll,#albumPins{inset:0 58px}
+@media(min-height:531px) and (max-width:750px){
+ #album[data-lens="compare"]:not(.zoomed) #printScroll{right:0;bottom:50%}
+ #printScene{left:0;top:50%;border:none;border-top:1px solid #e6d3ac}
+ #album[data-lens="compare"] #albumInfo{max-height:34%}
+}
+@media(max-width:650px),(max-height:530px){
+ #albumModes button{padding:0 11px;font-size:12px;height:32px}
+ #albumModes{gap:1px;padding:4px 0}
+ #pinNote strong{font-size:14px}
+ #pinNote{gap:10px;margin:6px 0}
+ #pinOptions button,#printWell #albumPins button{width:28px;height:28px;font-size:13px}
+ #album[data-lens="details"] #albumInfo{max-height:48%}
+ #album[data-lens="details"]:not(.zoomed) #printScroll,#albumPins{inset:0 0 46px}
+ #album[data-lens="details"] :is(#albumNext,#albumPrev){top:auto;bottom:2px}
+ #album[data-lens="details"] #albumNext{right:calc(50% - 48px)}
+ #album[data-lens="details"] #albumPrev{left:calc(50% - 48px)}
+ #album[data-lens="details"] #albumZoom{bottom:2px}
+ #printScene::after{font-size:10px;bottom:3px;left:4px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #albumDetail{display:grid;grid-template-columns:61% 39%;grid-template-rows:auto minmax(0,1fr)}
+ #albumModes{grid-column:1/3}
+ #printWell{grid-area:2/1}
+ #album #albumDetail #albumInfo{grid-area:2/2;max-height:100%;width:100%}
+ #album.zoomed #printWell{grid-area:1/1/3/3}
+ #album[data-lens="compare"] #printScene::after{max-width:90%}
+ #album[data-lens="compare"] #albumTitle{font-size:18px}
+ #pinNote{flex-wrap:wrap}
+}

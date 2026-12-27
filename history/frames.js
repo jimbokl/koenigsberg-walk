@@ -1,8 +1,9 @@
 import * as T from 'three';
+import {X,Z} from '../blocks.js';
 import {merchantMounts} from './altstadt.js';
 import {mounts} from '../island/model.js';
 
-const names={'altstadt-3':'Ланггассе, 29','altstadt-4':'Дома на рынке',bank:'Банк у Зелёного моста',langgasse:'Вид Длинной улицы',rathaus:'Ратуша Кнайпхофа',
+const names={schmiede:'Кузнечный мост',hohe:'Высокий мост','alt-rathaus':'Ратуша Альтштадта','altstadt-3':'Ланггассе, 29','altstadt-4':'Дома на рынке',bank:'Банк у Зелёного моста',langgasse:'Вид Длинной улицы',rathaus:'Ратуша Кнайпхофа',
  cathedral:'Кафедральный собор',albertina:'Старый университет',exchange:'Биржа',synagogue:'Новая синагога',
  'castle-gate':'Ворота Альбрехта','castle-yard':'Замковый двор'};
 
@@ -25,8 +26,16 @@ function mount(image,label){
  return texture
 }
 
+// Actual wall planes of the two bridge houses and the town hall.
+function landing(u,v,a,b,along,across,h,width){
+ const th=Math.atan2(b-v,a-u),c=Math.cos(th),s=Math.sin(th);
+ return [X(u)+along*c-across*s,h,Z(v)+along*s+across*c,-s,c,width]
+}
 export function createFrames({scene,camera,canvas,nav}){
  const poses={...mounts,...merchantMounts,
+  schmiede:landing(928.3,831.7,910.483,840.038,-3.1,-7.68,2.4,1.96),
+  hohe:landing(1087.8,1302.6,1074.6,1336.1,2.1,-8.59,2.41,1.65),
+  'alt-rathaus':landing(928.17,780.435,926.13,784.75,-3.69,.795,1.69,1.47),
   'castle-gate':[60.2597,2.12,-160.05718,.97344,.22895],
   'castle-yard':[-99.32002,1.95,-170.06823,.9294,.36906],
   exchange:[-404.8493,1.66,464.494,-.949235,-.314567],
