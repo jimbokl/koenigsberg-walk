@@ -1,4 +1,5 @@
 const paths={
+ play:'M6 3l14 9-14 9Z',pause:'M7 4h3v16H7zM14 4h3v16h-3z',
  castle:'M2 21V8h4v13M2 8l2-5 2 5m12 13V8h4v13M18 8l2-5 2 5M6 12h12m-9 0V7l3-6 3 6v5M1 21h22m-13 0v-4a2 2 0 0 1 4 0v4',
  cathedral:'M2 21h20M3 21V9l3-8 3 8v12m0-12 9 2 3 5v5M9 16h12M6 11v2m6 5v1m4-1v1',
  dawn:'M2 17h20M5 21h14M7 17a5 5 0 1 1 10 0M12 9V6M4 10l2 2m12 0 2-2M2 14h1m18 0h1',

@@ -1,3 +1,4 @@
+import {flight,duration} from './flight.js';
 import {Vector3} from 'three';
 import {makeWorld} from './engine.js';
 import {X,Z,M} from './blocks.js';
@@ -21,7 +22,30 @@ function msg(text){
  $('message').textContent=text;$('message').classList.add('show');
  clearTimeout(toast);toast=setTimeout(()=>$('message').classList.remove('show'),2350)
 }
+let touring=false,paused=false,elapsed=0;
+function playPause(hold){
+ paused=hold;
+ icon($('play').firstElementChild,hold?'play':'pause');
+ $('play').setAttribute('aria-label',hold?'Продолжить облёт':'Приостановить облёт')
+}
+function follow(){
+ const current=flight(state,elapsed);
+ if(current!==selected||overview)label(current);
+ $('seek').value=elapsed;
+ $('clock').textContent=Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
+}
+function startTour(){
+ setMode('fly');reset();elapsed=0;touring=true;playPause(false);
+ $('player').hidden=false;$('hud').classList.add('touring');
+ follow();slug('flight')
+}
+function endTour(){
+ if(!touring)return;
+ touring=false;state.roll=0;$('player').hidden=true;$('hud').classList.remove('touring');
+ slug(selected===0?'castle':'island')
+}
 function setMode(mode){
+ endTour();
  $('message').classList.remove('show');
  state.mode=mode;refresh=true;
  for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
@@ -31,6 +55,7 @@ function setMode(mode){
 function slug(s){history.replaceState(null,'','#'+s)}
 function label(id,wide=''){
  selected=id;overview=wide;
+ $('browse').hidden=!!wide;$('tour').hidden=!wide;
  const [n,d]=nav.entries[id];
  $('russian').textContent=n;$('german').textContent=wide==='island'?'Kneiphof':d;
  $('go').firstElementChild.textContent=wide==='castle'?'К воротам':wide==='island'?'К собору':id===0?'Во двор':id===1?'К собору':id===2?'На Длинную':id===3?'К ратуше':'Об этом месте';
@@ -68,6 +93,7 @@ function jump(id){
 }
 function route(){
  const key=location.hash.slice(1);
+ if(key==='flight'){startTour();return}
  const id=slugs.indexOf(key)>=0?slugs.indexOf(key):/^p\d+$/.test(key)?Number(key.slice(1)):-1;
  if(id>=0&&id<nav.entries.length)jump(id);
  else aerial(key==='island'?'island':'castle')
@@ -122,6 +148,13 @@ function step(dx,dz){
  }
 }
 function motion(dt){
+ if(touring){
+  if(keys('KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyE','KeyQ'))endTour();
+  else{
+   if(!paused){elapsed=Math.min(elapsed+dt,duration);follow();if(elapsed>=duration)playPause(true)}
+   return
+  }
+ }
  if(state.mode==='tram'){ride();return}
  let forward=keys('KeyW','ArrowUp')-keys('KeyS','ArrowDown')+mz;
  let right=keys('KeyD','ArrowRight')-keys('KeyA','ArrowLeft')+mx;
@@ -168,6 +201,10 @@ function reset(){
 }
 function controls(){
  const canvas=world.canvas;
+ $('tour').onclick=startTour;
+ $('play').onclick=()=>{if(elapsed>=duration)elapsed=0;playPause(!paused)};
+ $('seek').oninput=()=>{elapsed=+$('seek').value;follow()};
+ $('stop').onclick=endTour;
  const open=atlas(nav,state,()=>selected,jump,move);
  $('home').onclick=$('castle').onclick=()=>aerial('castle');
  $('island').onclick=()=>aerial('island');
@@ -213,6 +250,9 @@ function controls(){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
+  if(touring&&e.code==='Space'){e.preventDefault();if(!e.repeat)$('play').click();return}
+  if(touring&&e.target===$('seek')&&e.code.startsWith('Arrow'))return;
+  if(e.code==='Escape')endTour();
   down.add(e.code);
   if(e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
@@ -229,6 +269,7 @@ function controls(){
  let drag=null,tap=null;
  canvas.onpointerdown=e=>{
   if(!e.isPrimary)return;
+  endTour();
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0}
  };
@@ -248,6 +289,7 @@ function controls(){
   drag=null
  };
  canvas.onwheel=e=>{
+  endTour();
   e.preventDefault();
   if(state.mode==='fly')state.h=clamp(state.h*Math.exp(e.deltaY*.00125),5,420);
   else if(state.mode!=='tram')step(-sin(state.yaw)*e.deltaY*.011,cos(state.yaw)*e.deltaY*.011)
@@ -277,7 +319,7 @@ function frame(now){
    const {x,z,yaw,mode}=state;
    if(!prev||refresh||hypot(prev.x-x,prev.z-z)>1||Math.abs(yaw-prev.yaw)>.04){
     const [u,v]=M(x,z);
-    if(!refresh&&!overview&&mode!=='fly'){
+    if(!refresh&&!overview&&mode!=='fly'&&!touring){
      const entry=nav.entries[selected];
      if(hypot(X(entry[2])-x,Z(entry[3])-z)>84){
       const id=closest(x,z);

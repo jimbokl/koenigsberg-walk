@@ -132,7 +132,7 @@ export async function makeWorld(canvas0,progress){
  let lastCull=-1e3;
  function renderFrame(state,t,dt){
   let {x,z,h,yaw,pitch,mode}=state;
-  camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,0,'YXZ');
+  camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
   dome.position.copy(camera.position);dome.position.y-=46;dome.rotation.y=-1.24;
   if(shadowPoint.distanceToSquared(camera.position)>90*90){
    shadowPoint.copy(camera.position);sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(skyDir,535);sun.shadow.needsUpdate=true;

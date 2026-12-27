@@ -186,3 +186,15 @@ input{padding:0;background:none;border:0;outline:0;width:100%;min-width:0;font-s
 @media(max-width:720px) and (max-height:600px){#home span,.actions b,#full{display:none}nav{left:37%}}
 @media(max-width:365px){#home img,.row i:not(.glass i){display:none}.row .glass b{margin:0}.row .glass button{min-width:24px}}
 
+
+#tour{gap:7px;padding:0 16px}
+#tour i,#tour svg{width:17px;height:17px}
+#tour:hover{background:#152526}
+#player{position:absolute;bottom:calc(var(--pad) + env(safe-area-inset-bottom));right:var(--pad);width:min(410px,46vw);gap:10px}
+#seek{accent-color:var(--gold);cursor:pointer}
+#clock{font-variant-numeric:tabular-nums;font-size:13px}
+.touring #modes,.touring #stick,.touring .row,.touring #openMap,.touring #vertical,.touring nav,.touring #info i{display:none}
+.touring #info{margin-bottom:0}
+@media(max-width:650px){#tour{padding:0 10px;font-size:12px;gap:4px}#player{width:calc(100% - var(--pad)*2)}.touring .location{max-width:90%;bottom:calc(78px + env(safe-area-inset-bottom))}}
+@media(max-height:600px){#tour{padding:0 9px}}
+

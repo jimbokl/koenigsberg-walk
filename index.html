@@ -35,9 +35,15 @@
   <button id="info" title="Об этом месте"><h1 id="russian"></h1><i data-i="info"></i></button>
   <div class="row">
    <button id="go" class="gold"><span>К воротам</span><i data-i="arrow"></i></button>
-   <div class="glass"><button id="prev" title="Предыдущее место" aria-label="Предыдущее место"><i data-i="prev"></i></button><b></b><button id="next" title="Следующее место" aria-label="Следующее место"><i data-i="next"></i></button></div>
+   <button class="glass" id="tour" title="Автоматический облёт замка и острова"><i data-i="play"></i>Облёт</button>
+   <div id="browse" class="glass"><button id="prev" title="Предыдущее место" aria-label="Предыдущее место"><i data-i="prev"></i></button><b></b><button id="next" title="Следующее место" aria-label="Следующее место"><i data-i="next"></i></button></div>
   </div>
  </section>
+ <div id="player" class="glass" hidden>
+  <button id="play" aria-label="Приостановить облёт"><i data-i="pause"></i></button>
+  <input id="seek" type="range" min="0" max="90" value="0" step=".1" aria-label="Положение в полёте">
+  <time id="clock">0:00</time><button id="stop" aria-label="Выйти из облёта" title="Свободный полёт · Esc"><i data-i="x"></i></button>
+ </div>
  <div id="modes" class="glass" role="group" aria-label="Способ передвижения">
   <button data-mode="walk"><i data-i="walk"></i>Пешком</button>
   <button data-mode="fly"><i data-i="fly"></i>Полёт</button>
@@ -79,6 +85,7 @@
  <dt>Сутки и погода</dt><dd>T · P</dd>
  <dt>Скрыть панель</dt><dd>H</dd>
  </dl>
+ <p>Нажмите «Облёт», чтобы за полторы минуты пролететь от замка к собору. Пробел ставит полёт на паузу, Esc возвращает управление.</p>
  <p>Трамвай едет сам. Нажмите «Трамвай» ещё раз, чтобы сменить вагон. Чтобы сойти, выберите «Пешком». В лодке поворачивайте камеру по ходу движения.</p>
  <details><summary>О реконструкции и источниках</summary>
  <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
