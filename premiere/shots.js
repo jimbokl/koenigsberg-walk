@@ -1,3 +1,4 @@
+import {createTracking,dissolve} from '../window/tracking.js?impact3';
 import {ringIndex} from '../history/castle-ring.js';
 import {railway} from './shots-ride.js';
 import {crossing,apartment,junction,wheelFaces} from './shots-set.js';
@@ -12,7 +13,7 @@ const view={handle:1,axle:0,rise:0,meet:1,corner:1,street:0,bridge:5,cab:1,room:
 // The first outbound trip on each line has a denser edit than the TV loop.
 const east=[
  [[4.5,'handle'],[11.5,'axle'],[18.5,'rise']],
- [[3.5,'meet'],[18,'street'],[28,'bridge']],
+ [[3.5,'meet'],[18,'street'],[32,'bridge']],
  [[11,'cab'],[34,'follow'],[41,'room']],
  [[2,'lead'],[15,'rear'],[27,'rise'],[39,'roofs']],
  [[3,'bank'],[16,'cab']]
@@ -33,7 +34,7 @@ const returnEast=[null,[[6,'lead'],[19,'handle']],[[22,'aisle']],
  [[4,'rear'],[25,'roofs'],[41,'cab']],[[8,'follow'],[32,'street']],[[5,'lead']]];
 const returnWest=[null,[[6,'rear'],[26,'handle']],[[5,'follow'],[26,'lead']],
  [[9,'roofs']],[[6,'street'],[16,'rise']]];
-const lateEast=[[[8,'rise']],[[3.5,'meet'],[28,'bridge']],[[12,'cab'],[41,'room']],
+const lateEast=[[[8,'rise']],[[3.5,'meet'],[32,'bridge']],[[12,'cab'],[41,'room']],
  [[2,'follow'],[20,'rear'],[33,'roofs']],[[5,'bank'],[17,'cab']]];
 const lateWest=[[[15,'meet'],[30,'follow']],[[7,'roofs'],[26,'aisle']],[[10,'lead']],[[5,'bank'],[16,'cab']]];
 
@@ -46,6 +47,7 @@ export function createShots(tours,state,curtain,options){
  const meeting=options.get('meetingTram')!=='0',interior=options.get('shotWindow')!=='0';
  const rooms=new Map();
  let other,wheels,windowSet,shot,clock=0,cut,last,route,release,first=[true,true];
+ let coach,opening;
  const width=()=>world.camera.aspect;
  function frameWindow(){
   const aspect=width(),portrait=aspect<1;
@@ -62,10 +64,12 @@ export function createShots(tours,state,curtain,options){
   windowSet=null;other?.hide()
  }
  function clear(){
-  hide();shot=cut=last=release=null;clock=0
+  hide();shot=cut=last=release=coach=null;clock=0;opening=null
  }
- function start(){
-  clear();first=[true,true];route=world.nav.route
+ function start(scenic=false){
+  clear();first=[true,true];route=world.nav.route;
+  // Joining between cues should not mean watching the same seat for a minute.
+  if(scenic&&state.mode==='tram')opening=0
  }
  function manual(){
   if(!shot||shot==='cab'||shot==='follow'){clear();return}
@@ -124,9 +128,9 @@ export function createShots(tours,state,curtain,options){
     aim(p.x,p.z,(r.line?1.27:.51)+1.18*smooth(t/10),g,2.38);break
    }
    case 'bridge':{
-    // The bend onto Schmiedebrücke, from the river side.
-    const u=smooth(t/21);
-    aim(-23-13*u,203+3*u,8.5+7*u,v,2.65);break
+    // Stay upstream of the bridge tower so it never hides the tram.
+    const u=smooth(t/17);
+    aim(-74+8*u,141+11*u,10.5+5*u,v,2.35);break
    }
    case 'room':{
     const u=smooth(t/14);
@@ -173,6 +177,13 @@ export function createShots(tours,state,curtain,options){
   if(reverse){
    clear();if(auto)tours.shot(0)
   }
+  if(state.mode==='carriage'){
+   const path=world.tracks[r.line===2?ringIndex:r.line?11:16];
+   coach??=createTracking(!!reverse);
+   const pose=coach(r.paused?0:dt,curtain,state.vehicle,d=>path.at(r.along+r.dir*d),tours.shot);
+   if(pose){shot='coach';Object.assign(state,pose)}
+   last=r;return
+  }
   if(r.dir<0)first[r.line]=false;
   if(!auto&&!release){last=r;return}
   if(release){
@@ -187,23 +198,32 @@ export function createShots(tours,state,curtain,options){
   }else if(!r.paused&&!r.wait){
    const plan=r.line===2?castle:r.dir<0?(r.line?returnWest:returnEast):
     first[r.line]?(r.line?west:east):(r.line?lateWest:lateEast);
+   // Give a nearby location-specific cue priority over the introductory cut.
+   if(opening===0&&last?.stop===r.stop&&(plan[r.stop]||[]).some(([at])=>at-.47>last.elapsed&&at<r.elapsed+4))opening=null;
    // Fire only on crossing a cue, never catch up missed cuts after a jump.
    if(!cut&&!pressed&&last&&last.stop===r.stop&&last.dir===r.dir){
     for(const [at,name] of plan[r.stop]||[]){
      if(last.elapsed<at-.47&&r.elapsed>=at-.47){
-      cut={at,name};break
+      opening=null;cut={at,name};break
      }
     }
    }
    if(cut){
     const d=r.elapsed-cut.at;
-    mask((.47-Math.abs(d))/.375);
+    dissolve(curtain,d);
     if(d>=0&&cut.name){
      if(!pressed)take(cut.name,r);
      cut.name=null
     }
     if(d>=.47)cut=null
    }
+  }
+  if(opening!==null&&!r.paused){
+   const before=opening;
+   opening+=dt;
+   dissolve(curtain,opening-.48);
+   if(before<.48&&opening>=.48&&!pressed)take(r.inside?'follow':'cab',r);
+   if(opening>=.96)opening=null
   }
   if(!r.paused)clock+=dt;
   if(shot)paint(r);

@@ -54,6 +54,8 @@
     if (stage >= 3) return message('Загрузка затянулась. Можно посмотреть запись или попробовать ещё раз.');
     if (stage >= 2) return message('Город ещё загружается. Пока можно посмотреть поездку в записи.');
     const n = parseFloat(bar?.style.width) || 0;
+    const flying=screen.hasAttribute('data-flight')||location.hash==='#fpv'||location.hash==='#flight';
+    if(flying)return message(n>=85?'Взлетаем…':n>=48?'Зажигаем фонари…':'Готовим город к полёту…');
     message(n >= 85 ? 'Открываем двери…' :
       n >= 48 ? 'Зажигаем фонари…' :
       n >= 29 || stage ? 'Загружаем улицы и дома…' : 'Готовим вагон к отправлению…');
@@ -172,6 +174,6 @@
   addEventListener('error', e => {
     if (e.target?.id === 'cityApp' || (!ready() && /\/app\.js(?:[?#]|$)/.test(e.filename || ''))) fail();
   }, true);
-  window.klLoading = {attach,fail};
+  window.klLoading = {attach,fail,render};
   sync();
 })();

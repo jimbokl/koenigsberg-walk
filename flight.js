@@ -1,8 +1,11 @@
-import {CatmullRomCurve3,Vector3} from 'three';
 import {X,Z} from './blocks.js';
 
-// Matched camera and sight lines in plan coordinates. Each section takes five seconds.
-const keys=[
+// Fit both position and viewing angles to the same closed spline.
+function key([x,z,h,u,v,y,id]){
+ return {x:X(x),z:Z(z),h,id,yaw:Math.atan2(u-x,z-v),
+  pitch:Math.atan2(y-h,Math.hypot(X(u)-X(x),Z(v)-Z(z)))}
+}
+const day=[
  [850,736,78,913,695,35],
  [838,703,73,907,700,34],
  [849,665,79,906,700,32],
@@ -21,21 +24,18 @@ const keys=[
  [925,987,82,956,905,25],
  [976,965,66,951,910,23],
  [1005,928,58,944,903,21],
- [1011,886,77,943,903,24]
-];
-const curve=offset=>new CatmullRomCurve3(keys.map(k=>new Vector3(X(k[offset]),k[offset+2],Z(k[offset+1]))),false,'catmullrom',.48);
-const path=curve(0),target=curve(3);
-export const duration=(keys.length-1)*5;
-export function flight(s,t){
- const u=Math.min(1,Math.max(0,t/duration));
- const p=path.getPoint(u),dir=target.getPoint(u).sub(p);
- s.x=p.x;s.z=p.z;s.h=p.y;
- s.pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
- s.yaw=Math.atan2(dir.x,-dir.z);
- const a=path.getTangent(Math.max(0,u-.012)),b=path.getTangent(Math.min(1,u+.012));
- s.roll=Math.max(-.052,Math.min(.052,(b.x*a.z-b.z*a.x)*.18));
- return t<29?0:t<38?7:t<47?13:t<66?3:2
-}
+ [1011,886,77,943,903,24],
+ // Return over the north arm of the river, turning towards the castle
+ // before crossing the first knot. No duplicated end frame.
+ [989,849,84,906,857,24],
+ [951,820,82,872,798,19],
+ [914,805,76,848,750,28],
+ [884,791,69,865,716,33],
+ [865,766,74,899,698,38]
+].map((p,i)=>key([...p,i<6||i>=22?0:i<8||i>=20?7:i<10?13:i<14?3:2]));
+const dayStep=5;
+export const duration=day.length*dayStep;
+export const flight=(s,t)=>sample(s,t,day,dayStep);
 
 // A periodic cubic B-spline keeps velocity and acceleration continuous,
 // including the seam. Coordinates on the plan, metres above the water,
@@ -87,14 +87,13 @@ const lap=[
  [943,745,62,899,705,24,0],
  [914,741,46,893,701,35,0],
  [892,739,44,893,701,42,0]
-].map(([x,z,h,u,v,y,id])=>({
- x:X(x),z:Z(z),h,id,yaw:Math.atan2(u-x,z-v),
- pitch:Math.atan2(y-h,Math.hypot(X(u)-X(x),Z(v)-Z(z)))
-}));
-const interval=6,n=lap.length;
-export const nightDuration=n*interval;
+].map(key);
+const interval=6;
+export const nightDuration=lap.length*interval;
+export const nightFlight=(s,t)=>sample(s,t,lap,interval);
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-export function nightFlight(s,t){
+function sample(s,t,lap,interval){
+ const n=lap.length;
  const k=t/interval,i=Math.floor(k)%n,u=k-Math.floor(k),v=1-u;
  const a=lap[(i+n-1)%n],b=lap[i],c=lap[(i+1)%n],d=lap[(i+2)%n];
  const A=v*v*v/6,B=(4-6*u*u+3*u*u*u)/6,C=(4-6*v*v+3*v*v*v)/6,D=u*u*u/6;

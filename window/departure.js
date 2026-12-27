@@ -30,6 +30,9 @@
   desk.querySelector('#wl-terms').textContent='3 экскурсии подряд · 9 минут · Со звуком';
   desk.querySelector('#wl-stub strong').textContent='Собор → Биржа → Замок'
  }
+ const flight=$('coverFlight').cloneNode(true);
+ flight.id='earlyFlight';
+ desk.querySelector('#wl-terms').after(flight);
  actions.before(desk);screen.dataset.counter='open';
  const line=document.createElement('div');
  line.id='wl-route';line.setAttribute('aria-label','От замка через Кафедральный собор до Ломзе, шесть остановок');
@@ -45,12 +48,15 @@
  <div><span>Замок</span><span>Собор</span><span>Ломзе</span></div>`;
  ($('wl-paper')||actions).after(line);
  const ride=$('earlyRide'),stub=$('wl-stub'),terms=$('wl-terms'),sound=$('earlySound');
- let queued=false,quiet=false,complete=false,owned=false;
+ const stubLabels=[stub.querySelector('small'),stub.querySelector('strong'),stub.querySelector('strong + span')];
+ const tramLabels=stubLabels.map(el=>el.textContent);
+ const flightLabels=['Ночной полёт · 4:12 по кругу','Над Кёнигсбергом','Полёт начнётся после загрузки'];
+ let queued=false,flying=false,quiet=false,complete=false,owned=false;
  const contexts={};
  function prime(){
   // User activation on the actual tap. Music and narration have independent
   // pause controls. Keep the two contexts instead of creating duplicates later.
-  for(const name of ['music','speech']){
+  for(const name of flying?['music']:['music','speech']){
    try{
     const c=contexts[name]??=new AudioContext();
     c.resume().catch(()=>{});
@@ -66,7 +72,11 @@
   }
  }
  function paint(){
-  ride.hidden=queued;terms.hidden=queued;stub.hidden=!queued;
+  ride.hidden=flight.hidden=terms.hidden=queued;stub.hidden=!queued;
+  line.hidden=queued&&flying;
+  screen.toggleAttribute('data-flight',queued&&flying);
+  window.klLoading?.render?.();
+  if(queued)stubLabels.forEach((el,i)=>el.textContent=(flying?flightLabels:tramLabels)[i]);
   screen.dataset.counter=queued?'ticket':'open';
   sound.textContent=quiet?'Без звука':'Со звуком';
   sound.setAttribute('aria-pressed',String(!quiet));
@@ -84,17 +94,19 @@
  }
  const observe=new MutationObserver(change);
  observe.observe(screen,{attributes:true,attributeFilter:['data-wl']});
- ride.onclick=()=>{
+ ride.onclick=flight.onclick=event=>{
+  if(event.currentTarget===flight&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
+  event.preventDefault();
   if(queued||complete||screen.dataset.wl==='error'||!landing())return;
-  queued=true;paint();prime();sound.focus({preventScroll:true});
-  dispatchEvent(new Event('kl:seat_reserved'))
+  flying=event.currentTarget===flight;queued=true;paint();prime();sound.focus({preventScroll:true});
+  if(!flying)dispatchEvent(new Event('kl:seat_reserved'))
  };
  sound.onclick=()=>{
   quiet=!quiet;
   if(quiet)release();else prime();
   paint()
  };
- $('earlyCancel').onclick=()=>{cancel();ride.focus({preventScroll:true})};
+ $('earlyCancel').onclick=()=>{cancel();(flying?flight:ride).focus({preventScroll:true})};
  // Opting for a recording cancels the 3D reservation, even if the click
  // arrives on the same frame the city becomes interactive.
  actions.addEventListener('click',cancel,true);
@@ -115,7 +127,7 @@
    }
    if(!landing()||document.hidden||document.querySelector('dialog[open]')){dismiss();return}
    complete=true;owned=false;desk.inert=true;observe.disconnect();
-   try{board(quiet)}finally{release();delete window.klDeparture}
+   try{board(quiet,flying)}finally{release();delete window.klDeparture}
   }
  };
  window.klDeparture=api;

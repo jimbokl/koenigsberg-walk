@@ -1,5 +1,5 @@
 import {bindPresent} from './window/now.js?impact2';
-import {createFirst} from './window/first.js?first1';
+import {createFirst} from './window/first.js?impact3';
 import {comfort,calm} from './window/comfort.js?impact1';
 import {initHistory} from './window/history/history.js?impact1';
 import {createReturn,dialogHistory} from './window/return.js?impact1';
@@ -57,46 +57,28 @@ function follow(){
  $('seek').value=elapsed;
  $('clock').textContent=Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
 }
-// One shortcut for the current transport. The night programme has its own director.
-let autoActive=false,autoRide=null,flightOrigin=null;
+// One shortcut for the current transport. Share the night camera without changing the light, audio or timetable.
+let autoActive=false,flightOrigin=null;
 function setAutoButton(active=false){
  autoActive=active;
  const [name,hint]={
-  fly:['Автооблёт','Облёт замка и острова · 1:30'],
+  fly:['Автооблёт','Облёт замка и острова · 2 минуты по кругу'],
   walk:['Автообход','Пройти пешком по городу'],
-  car:['Автопоездка','Проехать по городу на машине'],
+  car:['Автопоездка','Вокруг замка со сменой ракурсов'],
   boat:['Автопрогулка',weather===3?'Прокатиться на коньках':'Проплыть на лодке'],
-  tram:['Автопоездка','Чередовать виды из трамвая и с улицы'],
-  carriage:['Автопоездка','Чередовать вид с места кучера и с улицы']
+  tram:['Автопоездка','Смена ракурсов как в ночном рейсе'],
+  carriage:['Автопоездка','Вид с места кучера, с улицы и сверху']
  }[state.mode];
  const button=$('tour');
  button.lastElementChild.textContent=name;
- button.title=active?(riding()?'Оставить текущий ракурс':'Вернуться к ручному управлению'):hint;
+ button.title=active?(riding()?'Вернуться к ручному выбору камеры':'Вернуться к ручному управлению'):hint;
  button.setAttribute('aria-label',name+' · '+button.title);
  button.setAttribute('aria-pressed',String(active));
  icon(button.firstElementChild,active?'pause':'play')
 }
 function stopAutoRide(){
- if(!autoRide)return;
- autoRide=null;setAutoButton()
-}
-function cycleRide(dt){
- if(!autoRide)return;
- if(director.active()||guide.focus.automatic()){stopAutoRide();return}
- if(tours.snapshot().paused)return;
- autoRide.left-=dt;
- // The switch happens under the same dark curtain as a route reversal.
- if(autoRide.left>0&&autoRide.shade===0)return;
- const k=autoRide.shade=clamp(autoRide.shade+(autoRide.left<=0?dt/.32:-dt/.46),0,1);
- const curtain=$('curtain');
- curtain.style.opacity=String(Math.max(+curtain.style.opacity,k*k*(3-2*k)));
- if(k<1||autoRide.left>0)return;
- const list=state.mode==='tram'?[1,2,0,1,3,0]:[1,0];
- let view=list[autoRide.next++%list.length];
- if(view===tours.snapshot().view)view=list[autoRide.next++%list.length];
- tours.shot(view);
- autoRide.left=view===0?16:21;
-
+ if(!director?.scenic())return;
+ director.stopRide();setAutoButton()
 }
 // Walking, driving and travelling on the river use the same controls,
 // but separate routes. Don't load any of them until requested.
@@ -110,10 +92,10 @@ function stopJourney(){
 async function toggleJourney(mode){
  if(journey){stopJourney();return}
  const run=journey={mode,phase:0,opened:false};
- reset();setAutoButton(true);
+ reset();$('message').classList.remove('show');setAutoButton(true);
  try{
   const path=mode==='walk'?(await import('./window/auto-walk.js?impact2')).createAutoWalk:
-   (await import('./window/autodrive.js?impact2')).createAutoDrive;
+   (await import('./window/autodrive.js?impact3')).createAutoDrive;
   if(run!==journey)return;
   run.path=path({world,nav,state,msg,getWeather:()=>weather})
  }catch{
@@ -151,11 +133,11 @@ function toggleAuto(){
   $('stop').title='Вернуться к исходной точке · Esc';
   $('play').focus({preventScroll:true})
  }else if(riding()){
-  if(autoRide){stopAutoRide();return}
+  if(director.scenic()){stopAutoRide();return}
   if(director.active())return;
   guide.focus.manual();boardingView=null;
   if(tours.snapshot().paused)$('hold').click();
-  autoRide={left:0,next:0,shade:0};setAutoButton(true);cycleRide(0)
+  director.startRide();setAutoButton(true)
  }else toggleJourney(state.mode)
 }
 function closeTour(){
@@ -198,7 +180,8 @@ function setMode(mode){
  $('ride').hidden=!riding();
  for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
  $('vertical').hidden=mode!=='fly';$('stick').hidden=riding();
- autoRide=null;setAutoButton();
+ // A map jump already owns the new pose. Don't restore a seat over it.
+ director?.stopRide(false);setAutoButton();
  if(riding())icon($('returnNow').firstElementChild,mode==='tram'?'tram':'coach');
  document.body.dataset.mode=mode;returnTrip?.display()
 }
@@ -514,20 +497,20 @@ function motion(dt){
   if(keys('KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyE','KeyQ'))endTour();
   else{
    if(!paused){
-    elapsed=skyFlying?(elapsed+dt)%nightDuration:Math.min(elapsed+dt,duration);
+    elapsed=(elapsed+dt)%(skyFlying?nightDuration:duration);
     follow();
-    if(!skyFlying&&elapsed>=duration)playPause(true)
    }
    return
   }
  }
  if(riding()){
   if(boardingView?.base&&tours.snapshot().view===0)Object.assign(state,boardingView.base);
-  tours.update(dt);director.update(dt);cycleRide(dt);
+  if(director.scenic()&&guide.focus.automatic())stopAutoRide();
+  tours.update(dt);director.update(dt);
   const ride=tours.snapshot();
   if(voiceLine!==ride.line)voiceLabel();
   if(guide.active()){guide.update(ride);if(!guide.active())voiceLabel()}
-  narrative?.update(dt,first.active());
+  narrative?.update(dt,first.active()||director.scenic());
   first.update(ride,dt);
   turn?.update(ride,narrative.active()&&!calm());
   if(boardingView){
@@ -668,8 +651,12 @@ function controls(){
  $('placePhotos').onclick=()=>{$('story').close();photos.open(photos.place(selected))};
  const seats=createSeats(tours,director,music);
  $('tour').onclick=toggleAuto;
- $('night').addEventListener('click',stopAutoRide);
+ for(const id of ['night','lastTrip'])$(id).addEventListener('click',stopAutoRide,true);
  $('followStory').addEventListener('click',stopAutoRide);
+ $('coverFlight').onclick=event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();enter();startTour(true,true)
+ };
  $('skyTrip').onclick=$('deskFlight').onclick=()=>{
   $('winterDesk').close();$('eveningChoice').close();enter();startTour(true,true)
  };
@@ -801,7 +788,7 @@ function controls(){
    if($('hud').classList.contains('clean')){$('hud').classList.remove('clean');return}
    if(!$('concert').hidden){music.open(false);return}
    if(touring){closeTour();return}
-   if(autoRide){stopAutoRide();return}
+   if(director.scenic()){stopAutoRide();return}
    if(journey){stopJourney();return}
    if(director.active()){director.end();return}
   }
@@ -926,7 +913,13 @@ function frame(now){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    document.body.dataset.ready='true';
    dispatchEvent(new Event('kl:interactive'));
-   window.klDeparture?.commit(quiet=>{if(landing&&!$('welcome').hidden)beginTrip(quiet)});
+   window.klDeparture?.commit((quiet,flight)=>{
+    if(!landing||$('welcome').hidden)return;
+    if(!flight)return beginTrip(quiet);
+    // The tap unlocked the music context, but fullscreen needs a fresh gesture.
+    enter();startTour(true);playPause(false);
+    if(!quiet){music.start();$('flySound').hidden=true}
+   });
    $('load').style.opacity=0;$('load').style.pointerEvents='none';
    setTimeout(()=>$('load').hidden=true,480)
   }))
@@ -1016,7 +1009,9 @@ async function start(){
  music=concert(msg,()=>festive);
  guide=createGuide({msg,duck:on=>music.duck('guide',on)});
  director=createDirector({tours,state,music,nightSky:t=>setSky({time:t,weather:3,festive:true},!dawn?.active()),stopGuide,msg});
- first=createFirst({tours,state,guide,music,msg,calm,voiceLabel});
+ first=createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic:director.scenic,
+  resumeRide(){director.startRide(true);setAutoButton(true)}
+ });
  coverProgramme();bindPresent({guide,tours,msg});
  narrative=createStory({tours,state,guide,music,msg,openGift:()=>special('ticket'),openEra:()=>special('era')});
  memories=createMemories({

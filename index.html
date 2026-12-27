@@ -36,18 +36,18 @@
 </script>
 <!-- Deferred, but requested before the city so a tap works on a slow link. -->
 <script defer fetchpriority="high" src="window/measure/measure.js?window1"></script>
-<script defer fetchpriority="high" src="window/loading/loading.js?impact1"></script>
-<script defer fetchpriority="high" src="window/departure.js?impact2"></script>
+<script defer fetchpriority="high" src="window/loading/loading.js?impact3"></script>
+<script defer fetchpriority="high" src="window/departure.js?impact3"></script>
 <link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?impact2">
 <link rel="stylesheet" href="premiere/desk.css?window1">
 <link rel="stylesheet" href="history/album.css?window1">
 <link rel="stylesheet" href="window/history/history.css?window1">
-<link rel="stylesheet" href="window/cover.css?impact2">
+<link rel="stylesheet" href="window/cover.css?impact3">
 <link rel="stylesheet" href="window/comfort.css?impact1">
 <link rel="stylesheet" href="window/story.css?impact1">
-<link rel="stylesheet" href="window/loading/loading.css?impact1">
+<link rel="stylesheet" href="window/loading/loading.css?impact3">
 <script>
 // Fetch the first route in parallel with the renderer. The ticket and film
 // have their own lightweight first screen and get network priority.
@@ -88,13 +88,13 @@
     "./cab.js": "./cab.js?window1",
     "./citysound.js": "./citysound.js?window1",
     "./concert.js": "./concert.js?window1",
-    "./director.js": "./director.js?impact1",
+    "./director.js": "./director.js?impact3",
     "./engine.js": "./engine.js?impact2",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
     "./festival.js": "./festival.js?window1",
-    "./flight.js": "./flight.js?window1",
+    "./flight.js": "./flight.js?impact3",
     "./guide.js": "./guide.js?impact2",
     "./icons.js": "./icons.js?window1",
     "./island/model.js": "./island/model.js?impact2",
@@ -104,7 +104,7 @@
     "./memories/clock.js": "./memories/clock.js?window1",
     "./memories/party.js": "./memories/party.js?window1",
     "./memories.js": "./memories.js?window1",
-    "./motor.js": "./motor.js?window1",
+    "./motor.js": "./motor.js?impact3",
     "./plan.js": "./plan.js?window1",
     "./quality.js": "./quality.js?impact1",
     "./rails.js": "./rails.js?window1",
@@ -133,7 +133,7 @@
     "./premiere/shopWindows.js": "./premiere/shopWindows.js?impact1",
     "./premiere/shots-ride.js": "./premiere/shots-ride.js?window1",
     "./premiere/shots-set.js": "./premiere/shots-set.js?window1",
-    "./premiere/shots.js": "./premiere/shots.js?window1",
+    "./premiere/shots.js": "./premiere/shots.js?impact3",
     "./premiere/snow.js": "./premiere/snow.js?window1",
     "./premiere/snowAir.js": "./premiere/snowAir.js?window1",
     "./premiere/snowIce.js": "./premiere/snowIce.js?window1",
@@ -211,7 +211,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <div id="player" class="glass" hidden>
   <button id="flySound" title="Включить музыку и полный экран" hidden><i data-i="music"></i>С музыкой</button>
   <button id="play" aria-label="Приостановить облёт"><i data-i="pause"></i></button>
-  <input id="seek" type="range" min="0" max="90" value="0" step=".1" aria-label="Положение в полёте">
+  <input id="seek" type="range" min="0" max="120" value="0" step=".1" aria-label="Положение в полёте">
   <time id="clock">0:00</time><button id="stop" aria-label="Выйти из облёта" title="Свободный полёт · Esc"><i data-i="x"></i></button>
  </div>
  <div id="modes" class="glass" role="group" aria-label="Способ передвижения">
@@ -364,7 +364,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <dt>Назад</dt><dd>Esc · закрыть окно, выйти из ночного показа или полёта</dd>
  </dl>
  <p>В «Карте и поиске» откройте «Справочник». Вкладка «Сегодня» показывает современные адреса. Наберите «Калининград», чтобы пройти шесть мест по старым снимкам.</p>
- <p>«Автообход» ведёт пешком через город, «Автопоездка» в машине идёт вокруг замка, а «Автопрогулка» на реке огибает остров. Для ручного управления нажмите ту же кнопку или начните движение. В режиме полёта «Автооблёт» за полторы минуты проведёт вас от замка к собору. Пробел ставит полёт на паузу, Esc возвращает к исходной точке. В трамвае и повозке «Автопоездка» чередует ракурсы. Выбор камеры вручную отключает смену видов.</p>
+ <p>«Автообход» ведёт пешком через город, «Автопоездка» в машине идёт вокруг замка, а «Автопрогулка» на реке огибает остров. Для ручного управления нажмите ту же кнопку или начните движение. Все автоматические маршруты повторяются по кругу. «Автооблёт» за две минуты проведёт вас от замка к собору и обратно. Пробел ставит полёт на паузу, Esc возвращает к исходной точке. В трамвае, повозке и машине «Автопоездка» чередует ракурсы с плавным затемнением. Выбор камеры вручную отключает смену видов.</p>
  <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Кнопка с камерой открывает шесть видов из трамвая и снаружи. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
@@ -449,6 +449,10 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <div class="departures">
    <button class="gold" id="firstTrip" aria-describedby="tripInfo welcomeTerms"><i data-i="tram"></i>Сесть в трамвай № 27<i data-i="arrow"></i></button>
    <div id="tripInfo">3 мин 25 с <span>·</span> Трамвай едет сам <span>·</span> Со звуком</div>
+   <a class="flightLink" id="coverFlight" href="#fpv" aria-label="Ночной полёт с музыкой. По кругу, 4 минуты 12 секунд">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor"/><path fill="currentColor" d="M13 10.5 22 16l-9 5.5Z"/></svg>
+    <span>Ночной полёт<span>С музыкой · 4:12</span></span>
+   </a>
    <button id="giveTrip"><i data-i="stub"></i>Подарить место у окна</button>
    <div class="walkLinks"><button id="freeWalk">Гулять самому</button><b></b><button id="evening" aria-haspopup="dialog"><i data-i="moon"></i>На весь вечер</button></div>
    <div id="welcomeTerms">Бесплатно · Без регистрации</div>
@@ -495,5 +499,5 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
 })();
 </script>
 <script type="module" src="window/gift-early.js?window1"></script>
-<script type="module" id="cityApp" src="app.js?impact2"></script>
+<script type="module" id="cityApp" src="app.js?impact3"></script>
 </body></html>

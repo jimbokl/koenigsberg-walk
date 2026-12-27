@@ -84,6 +84,12 @@ export function motorCar(scene){
    w.pivot.rotation.y=w.z<0?-steer*.45:0;
    w.spinner.rotation.x=-spin
   }
+  if(state.carLens){
+   const lens=state.carLens;
+   camera.position.set(lens.x,lens.h,lens.z);
+   camera.rotation.set(lens.pitch,-lens.yaw,0,'YXZ');
+   return
+  }
   let d=0;
   while(d<7.6&&nav.valid(x-sin(yaw)*(d+.24),z+cos(yaw)*(d+.24),'walk',.19))d+=.24;
   if(d<3.25){camera.position.set(x,2.18,z);car.visible=false}

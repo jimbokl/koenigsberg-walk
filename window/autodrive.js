@@ -1,3 +1,5 @@
+import {createTracking} from './tracking.js?impact3';
+import {calm} from './comfort.js?impact1';
 import {drive,fits} from '../motor.js';
 import {X,Z} from '../blocks.js';
 const {cos,sin,atan2,hypot,min,max,abs,exp}=Math;
@@ -98,10 +100,12 @@ function yieldSpeed(world,path,s){
 }
 export function createAutoDrive({world,nav,state,msg,getWeather}){
  const s=state;
- let mode,path,position=0,velocity=0,city,port;
+ let mode,path,position=0,velocity=0,city,port,track;
+ const curtain=document.getElementById('curtain');
  const ice=()=>getWeather?.()===3;
  function stop(){
   if(mode==='car'&&s.mode===mode){s.steer=0;s.speed=0}
+  if(track){delete s.carLens;track=null}
   mode=null;velocity=0
  }
  function start(){
@@ -114,6 +118,7 @@ export function createAutoDrive({world,nav,state,msg,getWeather}){
   const p=path.at(position);
   if(auto?!fits(nav,p.x,p.z,p.a):!wet(nav,p.x,p.z,p.a))return false;
   mode=s.mode;velocity=0;
+  if(auto&&!calm())track=createTracking(true);
   Object.assign(s,{x:p.x,z:p.z,yaw:p.a,roll:0,pitch:auto?-.21:ice()?-.038:-.095,h:auto?3.47:ice()?-1.73:-2.17});
   if(auto)Object.assign(s,{heading:p.a,steer:0,speed:0,spin:0});
   return true
@@ -149,6 +154,8 @@ export function createAutoDrive({world,nav,state,msg,getWeather}){
    if(!step(h)){stop();msg('Путь занят · Ручное управление');return false}
    left-=h
   }
+  // The lens is separate from the car's pose, steering and collision checks.
+  if(track)s.carLens=track(dt,curtain,{x:s.x,z:s.z,a:s.heading},d=>path.at(position+d));
   return true
  }
  return {start,stop,update}

@@ -11,10 +11,34 @@
 #firstTrip,#giveTrip{border-radius:34px;width:100%;font-size:16px;min-height:54px}
 #firstTrip{position:relative;font-weight:600;box-shadow:0 4px 26px #ffc66425;background:linear-gradient(112deg,#ffe4ac,#efc87f);color:#152722;gap:11px;padding:0 18px}
 #firstTrip i:last-child:not(:first-child){width:17px}
-#giveTrip{gap:11px;border:1px solid #e6c69071;color:#ffdfa6;background:#10243170;min-height:49px}
-#giveTrip:hover{background:#283938}
+#giveTrip{gap:9px;color:#ffdfa6;min-height:44px;font-size:15px;margin-top:8px}
+#giveTrip:hover{color:#fff4d8}
+.flightLink{
+ display:flex;align-items:center;gap:12px;width:100%;padding:11px 18px;min-height:66px;
+ pointer-events:auto;text-align:left;text-decoration:none;touch-action:manipulation;
+ color:#fff5da;border:1px solid #efcd898c;border-radius:34px;
+ background:linear-gradient(90deg,#112636 7%,#132838 50%,#132838c4 58%,transparent 76%),
+  url(night-flight.webp) right center/max(50%,174px) auto no-repeat,#132838;
+ box-shadow:inset 0 0 20px #06182822,0 4px 18px #0002;
+ font:600 17px/1.2 Golos,Arial,sans-serif
+}
+.flightLink svg{width:32px;height:32px;color:#ffda90}
+.flightLink span span{display:block;color:#f2eee0;font-size:12px;font-weight:400;margin-top:4px;text-shadow:0 1px 5px #03151c}
+.flightLink:hover,.flightLink:focus-visible{border-color:var(--gold);filter:brightness(1.12)}
+.flightLink:focus-visible{outline:2px solid #ffdf97;outline-offset:3px}
+.flightLink:active{transform:scale(.98)}
+@media(max-width:390px),(max-height:730px){
+ .flightLink{min-height:55px;gap:9px;font-size:15px;padding:8px 14px}
+ .flightLink svg{width:28px;height:28px}
+ .flightLink span span{font-size:11px;margin-top:3px}
+}
+@media(max-height:425px) and (orientation:landscape){
+ .flightLink{min-height:46px;padding:6px 12px;font-size:14px}
+ .flightLink span span{margin-top:1px}
+ #giveTrip{margin-top:0}
+}
 #tripInfo,#welcomeTerms{font:400 13px/1.35 Golos,sans-serif;color:#f9f2e4cf;white-space:nowrap}
-#tripInfo{margin:12px auto 25px}
+#tripInfo{margin:11px auto 18px}
 #tripInfo span{color:#f5cf90;padding:0 2px}
 .walkLinks{display:flex;align-items:center;justify-content:space-evenly;margin-block:5px}
 .walkLinks button,#freeWalk{font-size:14px;padding:0;min-height:44px;gap:6px;color:#fffaed}
@@ -52,7 +76,7 @@ body[data-mode=tram] #ride #lenses{gap:5px}
  #welcomeLinks button{min-height:40px;padding:0 13px;font-size:13px}
  #firstTrip{min-height:52px;font-size:16px}
  #giveTrip{min-height:46px;font-size:15px}
- #tripInfo{font-size:12px;margin:10px 0 17px}
+ #tripInfo{font-size:12px;margin:9px 0 14px}
  #boardCar{inset:6% 3% 50% 3%}
 }
 @media(orientation:portrait) and (max-height:730px){
@@ -65,6 +89,7 @@ body[data-mode=tram] #ride #lenses{gap:5px}
  #tripInfo{margin:7px auto 13px;font-size:11.5px}
  .walkLinks{margin:0}
  #firstTrip,#giveTrip{min-height:44px;font-size:14px}
+ #giveTrip{margin-top:3px}
 }
 @media(orientation:portrait) and (max-height:610px){
  #welcome small{display:none}
