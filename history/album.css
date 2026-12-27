@@ -1,0 +1,116 @@
+#coverPhotos,#cityPhotos{color:var(--gold)}
+#welcomeLinks #preview{gap:0}
+#preview i{margin-right:6px}
+#placePhotos{padding:10px 0;color:#764820}
+#album{
+ --space:clamp(16px,2.4vw,36px);
+ width:min(1250px,94vw);height:min(930px,92dvh);max-width:100vw;max-height:100dvh;
+ background:#f7efdf;color:#19352e;overflow:hidden;overscroll-behavior:contain
+}
+#album[open]{display:flex;flex-direction:column}
+#album::backdrop{background:#050e10bd;backdrop-filter:blur(8px)}
+#album>header{flex:none;margin:0;padding:9px 16px 9px var(--space);gap:16px;background:#102d2b;color:var(--paper)}
+#albumMark{font:400 clamp(22px,2.3vw,32px)/1.15 Koenigsberg,Georgia,serif}
+#albumMark em{font-size:1.13em;color:var(--gold)}
+#albumCount{margin-left:auto;font:500 13px Golos;letter-spacing:1px;white-space:nowrap}
+#albumClose,#printWell button{width:42px;height:42px;background:#fff2dc16;border-radius:50%;color:var(--paper)}
+#albumBack{height:40px;font-size:15px}
+#albumIndex{overflow:auto;overscroll-behavior:contain;scroll-behavior:auto}
+#albumTools,#albumTabs,#albumTools label{display:flex;gap:6px;align-items:center}
+#albumTools{justify-content:space-between;padding:18px var(--space) 8px;flex-wrap:wrap;row-gap:12px}
+#albumTools label{cursor:pointer;font-size:14px;min-height:32px}
+#showFrames{accent-color:#196552;width:18px;height:18px;margin:0 3px 0 0}
+#albumTabs{position:static;transform:none;flex-wrap:wrap}
+#albumTabs button{border:1px solid #6d624347;border-radius:30px;font-size:14px;padding:8px 13px}
+#albumTabs button[aria-pressed=true]{background:#21453c;color:var(--paper)}
+#albumHint{margin:4px var(--space) 22px;font-size:14px;line-height:1.4;color:#545c4c}
+#albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:26px 20px;margin:0 var(--space) 28px}
+#albumGrid button{flex-direction:column;justify-content:start;align-items:stretch;white-space:normal;text-align:left;gap:6px}
+#albumGrid img{width:100%;aspect-ratio:1.52;object-fit:contain;display:block;background:#ded5c3;border:5px solid #fffcf5;box-shadow:0 3px 8px #2c23172e;margin-bottom:6px}
+#albumGrid span{font:400 20px/1.18 Koenigsberg,Georgia,serif}
+#albumGrid small,#albumDate{font-size:11px;color:#865630;letter-spacing:.8px}
+#albumDetail{display:flex;flex-direction:column;flex:1;min-height:0}
+#printWell{background:#141e1d;position:relative;min-height:0;flex:1}
+#printScroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;color:white}
+#albumPrint{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#printWell button{position:absolute;background:#0a201fbc;border:1px solid #fffc}
+#albumZoom{right:14px;bottom:14px}
+#albumPrev,#albumNext{top:calc(50% - 21px);font:32px/1 Georgia;padding-bottom:5px}
+#albumPrev{left:14px}
+#albumNext{right:14px}
+#album.zoomed #albumInfo,#album.zoomed :is(#albumPrev,#albumNext){display:none}
+.zoomed #printScroll{display:block}
+.zoomed #albumPrint{width:auto;height:auto;min-width:170%;min-height:145%;cursor:zoom-out;object-fit:contain}
+#albumInfo{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:20px var(--space);max-height:37%;overflow:auto;user-select:text;overscroll-behavior:contain}
+#albumTitle{font:400 clamp(24px,2.1vw,30px)/1.16 Koenigsberg,Georgia,serif;letter-spacing:0;margin:6px 0}
+#albumInfo p{font-size:15px;line-height:1.45}
+#albumCredits{font-size:12px;color:#525c52;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}
+#albumCredits a{color:#75461b}
+#albumActions{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex:none}
+#albumActions .gold{background:#20473f;color:#ffedc8}
+#albumShare{height:36px;font-size:13px}
+@media(hover:hover){
+ #albumGrid button:hover,#albumShare:hover,#albumTabs button[aria-pressed=false]:hover{color:#974514}
+ #albumGrid button:hover img{border-color:#d5b686}
+ #albumClose:hover,#printWell button:hover{background:#846135}
+ #albumBack:hover{color:var(--gold)}
+}
+@media(max-width:850px){
+ #welcomeLinks #preview span{display:none}
+ #albumInfo{padding:15px var(--space);gap:10px}
+ #albumTabs button{font-size:13px;padding:8px 11px}
+}
+@media(max-width:650px),(max-height:530px){
+ #album{width:100vw;height:100dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+ #album>header{gap:10px;padding:calc(5px + env(safe-area-inset-top)) 10px 5px 16px}
+ #albumMark{font-size:22px}
+ #albumMark em{display:none}
+ #albumTools{padding-top:12px;row-gap:6px}
+ #albumHint{margin-bottom:14px;font-size:13px}
+ #albumGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}
+ #albumGrid img{border-width:3px;margin-bottom:3px}
+ #albumGrid span{font-size:17px}
+ #albumGrid small{font-size:10px}
+ #albumInfo{flex-direction:column-reverse;justify-content:flex-end;align-items:stretch;max-height:46%;padding:10px 15px 16px}
+ #albumInfo>div:first-child{overflow:auto}
+ #albumInfo p{font-size:13px}
+ #albumTitle{font-size:21px}
+ #albumActions{flex-direction:row;align-items:center;gap:14px}
+ #albumActions .gold{min-height:38px;padding:0 14px;font-size:13px}
+ #albumPrev{left:6px}
+ #albumNext{right:6px}
+ #albumZoom{right:6px;bottom:6px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #albumDetail{flex-direction:row}
+ #albumInfo{width:39%;max-height:100%}
+ #albumGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #albumActions{flex-wrap:wrap;gap:2px 8px}
+ #albumActions .gold{min-height:34px;padding:0 10px}
+ #albumShare{height:27px}
+}
+@media(max-width:440px){
+ #welcomeLinks{gap:11px;max-width:96vw;right:4vw}
+ #welcomeLinks i{display:none}
+}
+@media(max-width:360px){#welcomeLinks button{font-size:11.5px}}
+
+#albumWide{height:36px;font-size:14px;color:#21453c;border-radius:26px;border:1px solid #21453c4a;padding:0 12px}
+#albumStudy{margin-left:6px}
+@media(max-width:650px),(max-height:530px){
+ #albumActions{gap:7px;flex-wrap:wrap}
+ #albumWide,#albumShare{font-size:12px}
+ #albumWide{padding:0 9px}
+ #albumActions .gold{padding:0 12px}
+}
+@media(max-width:365px){#albumActions{gap:5px}#albumActions .gold{padding:0 9px;font-size:12px}}
+
+#albumTools label{margin:0;padding:4px 8px}
+@media(min-width:651px) and (max-width:841px) and (min-height:601px){
+ #extras{top:calc(140px + env(safe-area-inset-top))}
+}
+@media(min-width:470px) and (max-width:720px) and (max-height:600px){
+ #welcome h1{width:63vw}
+ #welcomeLinks{gap:4px}
+ body #hud:not(.clean) ~ #tramCaptions{left:calc(50% - 76px);max-width:calc(100vw - 176px)}
+}

@@ -1,3 +1,5 @@
+import {createRoyalDetails} from './royal-details.js';
+import {createLandmarkDetails} from './landmark-details.js';
 import * as T from 'three';
 import {MeshoptDecoder} from './lib/meshopt_decoder.mjs';
 import {GLTFLoader} from './lib/GLTFLoader.js';
@@ -50,7 +52,9 @@ export async function makeWorld(canvas0,progress){
    if(n==='tile')t.colorSpace=T.NoColorSpace
  })]);
  progress(29);const {gl,canvas,gpu}=render;
- scene.add(island);
+ scene.add(island,city.scene);
+ createLandmarkDetails(scene,d);
+ createRoyalDetails(scene);
  d.walls.push(...footprints,...vessels);
  d.blocks.push(...footprints.slice(1));d.sites.push(footprints[0]);
  const nav=await plan(d);
@@ -79,10 +83,11 @@ export async function makeWorld(canvas0,progress){
   if(["plaster","mould","stone","blush","sienna","ochre","chalk","sage"].includes(m.name))m.color.multiplyScalar(m.name==='mould'?1.56:1.26);
   }
   o.geometry.computeBoundingSphere();main.push(o)
- });scene.add(city.scene);
+ });
  const land=terrain(scene,d,tex,nav,gpu);
  progress(48);
- const {walls,roof,blocks,details,cullHouses}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)),nav,land.tracks);
+ const {walls,roof,blocks,details,cullHouses,merchantGlass}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)),nav,land.tracks);
+ windowMat.add(merchantGlass);
  const {water,tracks}=land;
  const trains=[];
  for(let [i,x,y] of [[16,994,710],[16,918,883],[11,816,838],[8,885,747],[26,1016,897],[11,909,661],[8,1211,795],[1,701,494],[14,1105,547],[4,1330,152]]){

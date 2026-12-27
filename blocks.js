@@ -1,3 +1,4 @@
+import {merchantProfile,merchantFront} from './history/altstadt.js';
 import * as T from 'three';
 export const K=100/40.938, X=x=>(x-940)*K,Z=z=>(z-760)*K,M=(x,z)=>[x/K+940,z/K+760];
 let sd=92728;
@@ -44,6 +45,7 @@ const mix=(p,q,t=.5)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const V=(a,h)=>[a[0],h,a[1]];
 export async function buildBlocks(scene,data,tex,progress,nav,tracks){
+ const merchantWalls=batch(),merchantLight=batch();
  const houses=townhouses(scene,nav,tracks,batch,material);
  // Advance past the old atlas generator's 525233 draws in one LCG step.
  // This leaves all existing heights, peaks and surrounding street life in place.
@@ -66,10 +68,19 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
    const dist=Math.hypot(...center),near=dist<1000,attr=row[0];
    let h=(attr?15.6:dist<750?10.4:7.1)+rand()*(near?6.7:7.5),hh=3.8+rand()*3.7;
    let ix=Math.floor(rand()*16),color=pick([0xfffaf0,0xffedde,0xeeeae3,0xf5f2ee,0xe3e6e2,0xfdf6f2]),tile=pick(warm);
+   const profile=merchantProfile(row);
    let at=rand()>.43?0:1;
+   if(profile){
+    h=profile.height;hh=profile.rise;
+    at=(profile.front+(profile.kind==='press'||profile.kind==='volutes'?0:1))%2;
+    merchantFront(merchantWalls,merchantLight,p[profile.front],p[(profile.front+1)%4],profile)
+   }
    let A=p[at],B=p[at+1],C=p[(at+2)%p.length],D=p[(at+3)%p.length],l=mix(A,B),o=mix(C,D);
    if(p.length===4&&len(l,o)<6){at=1-at;A=p[at];B=p[at+1];C=p[at+2];D=p[(at+3)%4];l=mix(A,B);o=mix(C,D)}
    let hip=rand()>.56?.20:.01,L=mix(l,o,hip),O=mix(o,l,hip);
+   if(profile&&(profile.kind==='press'||profile.kind==='volutes')){
+    hip=.01;L=mix(l,o,hip);O=mix(o,l,hip)
+   }
    // A narrow corner house wraps one material around both street fronts.
    const corner=p.length===4&&p.every((q,i)=>len(q,p[(i+1)%4])<21);
    let streetStyle=null;
@@ -77,7 +88,7 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
     let u=p[k],v=p[(k+1)%p.length],size=len(u,v),m=mix(u,v);
     const N=Math.max(1,Math.round(size/14)),gableIndex=(k+4-at)%4;
     const gableStreet=p.length===4&&gableIndex%2===0&&hip<.05;
-    for(let j=0;j<N;j++){
+    if(profile?.front!==k)for(let j=0;j<N;j++){
      let s=mix(u,v,j/N),f=mix(u,v,(j+1)/N);
      const angle=Math.atan2(f[1]-s[1],f[0]-s[0]);
      const normal=(m[0]-center[0])*Math.sin(angle)-(m[1]-center[1])*Math.cos(angle)>0?1:-1;
@@ -111,7 +122,7 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
     if(p.length===4&&j%2===1)pts.splice(2,0,ridge[(j+1)%4]);
     const gable=p.length===4&&j%2===0&&hip<.05;
     let uvR=pts.length===4?[[0,0],[0,1.3],[H,1.3],[H,0]]:[[0,0],[H/2,1.3],[H,0]];
-    r.face(pts,gable?0xd2b491:tile,uvR,[.81,1,1,.81]);
+    if(!gable||profile?.front!==k)r.face(pts,gable?0xd2b491:tile,uvR,[.81,1,1,.81]);
     if(near&&size>6){
      let ang=Math.atan2(v[1]-u[1],v[0]-u[0]),dx=Math.sin(ang),dz=-Math.cos(ang);
      e.box(m[0],h-.28,m[1],size+.09,.29,.49,0x726055,ang);
@@ -139,5 +150,24 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
   blocks.push([cx/rows.length,cz/rows.length,w.done(scene,walls),r.done(scene,roof),e.done(scene,extra)]);
   if(performance.now()-t>40){progress(blocks.length/groups.size);await new Promise(r=>setTimeout(r,0));t=performance.now()}
  }
- return {walls,roof,blocks,details,cullHouses:houses.finishBatches()}
+ // Local, seeded limewash grain. The rest of the city keeps its original atlas.
+ const pixels=new Uint8Array(256*256*4);
+ let noise=515;
+ for(let j=0;j<pixels.length;j+=4){
+  noise=(Math.imul(noise,1664525)+1013904223)>>>0;
+  const shade=229+(noise>>>27)*.81;
+  pixels[j]=pixels[j+1]=pixels[j+2]=shade;pixels[j+3]=255
+ }
+ const grain=new T.DataTexture(pixels,256,256);
+ grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.magFilter=T.LinearFilter;
+ grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.needsUpdate=true;
+ const historical=merchantWalls.done(scene,material({map:grain}));
+ if(historical){
+  historical.name='Альтштадт · Типография и торговые дома';
+  const {uv,position:p}=historical.geometry.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(p.getX(i)-p.getZ(i))/8,p.getY(i)/7)
+ }
+ const merchantGlass=material({emissive:0xffae5f,emissiveIntensity:0});
+ merchantLight.done(scene,merchantGlass);
+ return {walls,roof,blocks,details,merchantGlass,cullHouses:houses.finishBatches()}
 }

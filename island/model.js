@@ -3,7 +3,13 @@ import {generate} from './textures.js';
 import {X,Z} from '../blocks.js';
 // Least-squares registration against five bridge landings and the Dom portal.
 const project=(x,z)=>[.46446*x-.08971*z+750.875,.06444*x+.46243*z+745.713];
-export const footprints=[],vessels=[];
+export const footprints=[],vessels=[],mounts={},housePlans=[];
+// Compute the wall normal after registration: the old plan is slightly skewed.
+function picture(id,a,b,x,y,depth,width=2.2){
+ const u=unit(a,b),pt=move(move(a,u,x),perp(u),-depth);
+ const [v,w]=project(...pt),[dx,dz]=unit(project(...a),project(...b));
+ mounts[id]=[X(v),y,Z(w),dz,-dx,width]
+}
 const ring=P=>[P.flatMap(([x,z])=>project(x,z))];
 footprints.push(ring([[449,268],[511,274],[511,281],[559,285],[559,307],[511,302],[511,309],[446,303]]));
 const batches={},ink='#463832',iron='#344346',green='#4f7368',brass='#e9af51',limestone='#e3cda9',oak='#865937',red='#a94d30',slate='#596062';
@@ -12,8 +18,9 @@ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=a=
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),mid=(a,b)=>lerp(a,b,.5),dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),off=(p,x,z)=>[p[0]+x,p[1]+z],unit=(a,b)=>[(b[0]-a[0])/dist(a,b),(b[1]-a[1])/dist(a,b)],move=(p,d,s)=>off(p,d[0]*s,d[1]*s),perp=([x,z])=>[-z,x],up=([x,z],h)=>[x,z,h];
 const col=new T.Color(),cols=new Map();
 function shade(c){if(!cols.has(c))cols.set(c,col.set(c).toArray());return cols.get(c)}
-let group='Остров',count=0;
+let group='Остров',count=0,omit=false;
 function face(points,c,m='',uv=null,ao=null){
+ if(omit)return;
  const k=group+'@'+m,B=batches[k]??={pos:[],tex:[],color:[],idx:[]},b=B.pos.length/3,clr=shade(c);
  for(let i=0;i<points.length;i++){
  const [x,z,y]=points[i],v=ao?ao[i]:1;
@@ -157,13 +164,151 @@ function frontage(a,b,n,h1,h,floors,sf,market,normal,cap){
   wall(l,r,h1-1.33,h1-.47,'#ffffff','portals',.246,.247,1,(sf-5)/4+.002)
  }
 }
+// The southern end of Langgasse. E037 shows the five-bay central pavilion,
+// two splayed returns, the high basement and the cornice opposite the bank.
+function classicalBank([a,b,c,d]){
+ const inset=(p,q,k)=>move(p,unit(p,q),k);
+ const arc=(a,b,c)=>[inset(b,a,7),lerp(inset(b,a,4.4),inset(b,c,4.4),.5),inset(b,c,7)];
+ const p=[a,b,...arc(b,c,d),...arc(c,d,a)];
+ footprints[footprints.length-1]=ring(p);
+ const ash='#d6c5a9',chalk='#fff3d8',stone='#efe5cf',course='#b7a688';
+ for(let i=0;i<p.length;i++){
+  const A=p[i],B=p[(i+1)%p.length],L=dist(A,B),U=unit(A,B),N=perp(U),main=i===4,side=i===1;
+  const at=(x,d=.04)=>move(move(A,U,x),N,-d);
+  const bayCount=main?5:i===0?10:side?5:i===7?4:1;
+  const margin=main?2.45:.03,bay=(L-2*margin)/bayCount;
+  wall(A,B,0,20.45,stone);
+  wall(at(0),at(L),.07,3.54,ash,'quay',L/9,.4);
+  for(const [h,w,r,col] of [[.63,.19,.44,course],[3.56,.31,.32,chalk],[3.75,.2,.17,ash],[8.06,.38,.28,chalk],[8.25,.25,.16,ash],[16.18,.27,.15,ash],[16.65,.53,.28,chalk],[16.95,.36,.25,course],[20.41,.4,.35,chalk]])
+   beam(at(0,0),at(L,0),w*2,h-r,h,col);
+  if(main||side)for(let x=.35;x<L;x+=.71)beam(at(x-.12,.31),at(x+.12,.31),.21,16.05,16.4,stone);
+  if(main)picture('bank',A,B,margin+bay*.5,1.94,.11,2.52);
+  const left=at(margin,.055),right=at(L-margin,.055);
+  for(const [lo,hi] of [[3.75,7.88],[8.25,12.41],[12.41,16.04],[16.95,20.09]])
+   wall(left,right,lo,hi,stone,'fac1',bayCount/4,1,.88,i%4*.25);
+  for(let j=0;j<bayCount;j++){
+   const x=margin+bay*(j+.5);
+   if(side&&j===1){
+    const l=at(x-1.11,.12),r=at(x+1.11,.12);
+    wall(l,r,.16,3.44,'#e1c3a3','portals',.25,.74,1,.5);
+    for(const s of [-1,1])pole(at(x+s*1.22,.13),.18,.15,3.41,chalk,8);
+   }else if(!main||j!==0){
+    const w=bay*.216;
+    wall(at(x-w,.09),at(x+w,.09),.98,2.4,'#423e38');
+    for(let s=-3;s<=3;s++)pole(at(x+s*w/3.5,.1),.029,.99,2.4,'#817560',4);
+    ledge(at(x-w-.09),at(x+w+.09),N,.18,2.54,.18,stone)
+   }
+   for(let h of [4.68,9.12,13.21,17.64])ledge(at(x-bay*.31),at(x+bay*.31),N,.25,h,.135,chalk);
+   if(main){
+    const w=bay*.345,tip=up(at(x,.36),12.65);
+    const l=up(at(x-w,.36),11.93),r=up(at(x+w,.36),11.93);
+    face([l,r,tip],ash);rod(l,tip,.24,chalk);rod(tip,r,.24,chalk);
+    beam(at(x-w,.19),at(x+w,.19),.56,11.74,11.97,chalk);
+    if(j){
+     const u=x-bay/2;
+     beam(at(u,-.04),at(u,.39),.72,8.28,15.95,chalk);
+     for(const [h,w] of [[8.39,.53],[8.53,.47],[15.67,.49],[15.92,.59]])
+      beam(at(u-w,.24),at(u+w,.24),.53,h-.16,h,chalk)
+    }
+   }
+  }
+  if(main){
+   for(const x of [1.13,L-1.13])for(let i=0;i<16;i++)
+    beam(at(x-1.12,-.02),at(x+1.12,-.02),.4,3.79+.76*i,4.50+.76*i,stone);
+   beam(at(0,0),at(L,0),.55,20.42,21.82,stone);
+   beam(at(0,0),at(L,0),.74,21.82,22.03,chalk);
+   for(const x of [1.2,L*.3,L*.5,L*.7,L-1.2]){
+    lathe(at(x,.23),[[20.42,.09],[20.99,.5],[21.5,.46],[21.74,.07]],ash,8);
+    if(x===1.2||x===L-1.2){
+     lathe(at(x),[[22,.36],[22.29,.21],[22.63,.4],[23,.11]],stone);
+     pole(at(x),.052,23,26.8,iron)
+    }
+   }
+  }
+ }
+ top(p,20.29,slate);
+ const q=[lerp(a,b,.12),lerp(a,b,.88),p[4],p[5]];
+ roof(q,20.36,7.05,'#56575a',.23,'roof');
+ for(const [x,y,z] of [[a,p[6],p[5]],[b,p[2],p[4]]]){
+  const m=mid(x,y);
+  face([up(x,20.31),up(y,20.31),up(z,20.31),up(m,22.72)],slate)
+ }
+}
+function oppositeBank(p){
+ const c='#ead9bc',trim='#fff1d2';
+ for(let i=0;i<4;i++){
+  const a=p[i],b=p[(i+1)%4],U=unit(a,b),N=perp(U),L=dist(a,b),n=i%2?8:10,dx=L/n;
+  const at=(x,d=0)=>move(move(a,U,x),N,-d);
+  wall(a,b,-.06,.66,'#806750','quay',L/6,.14);
+  if(i===3){
+   wall(at(dx,.044),at(2*dx,.044),.67,3.98,'#714530');
+   picture('langgasse',a,b,dx*1.5,2.26,.15,2.35)
+  }
+  wall(a,b,.66,5.08,'#fff6df',i===3?'fac6':'fac0',n/4);
+  wall(a,b,5.08,17.76,c,'fac0',n/4,3);
+  for(let h of [5.06,9.31,13.52,17.71,18.05])beam(a,b,h<17?.36:.74,h-.21,h,trim);
+  if(i<2)continue;
+  for(let x of [.22,L-.22,dx*2,L-dx*2])beam(at(x,-.02),at(x,.22),.41,.28,17.67,trim);
+  for(let j=0;j<n;j++){
+   const x=(j+.5)*dx;
+   for(let h of [6.04,10.26,14.48])ledge(at(x-.87),at(x+.87),N,.18,h,.14,trim);
+   for(let k=0;k<6;k++){
+    const u=(k-3)/3,v=(k-2)/3;
+    rod(up(at(x+u,.21),12.91+.26*(1-u*u)),up(at(x+v,.21),12.91+.26*(1-v*v)),.15,trim)
+   }
+  }
+  const l=at(2*dx),r=at(L-2*dx),q=at(2*dx,1.19),v=at(L-2*dx,1.19);
+  prism([l,r,v,q],9.11,9.39,trim);
+  wall(q,v,9.39,10.27,'#fff','portals',(n-4)*.25,.245,1,.752);
+  for(let j=2;j<n-1;j++)rod(up(at(dx*j),8.36),up(at(dx*j,1.04),9.11),.15,iron)
+ }
+ prism(p,18.05,18.55,c);roof(p,18.56,2.14,slate,.35,'roof');
+ for(let i=0;i<=5;i++){
+  const z=lerp(p[2],p[3],i/5);
+  lathe(z,[[18.55,.28],[19,.24],[19.25,.38],[19.63,.05]],trim,8)
+ }
+}
+// A168 & A201: projecting entablatures, pilasters, narrow shopfronts and globe lamps.
+function langgasse(a,b,n,h1,h,floors,normal,cap){
+ const u=unit(a,b),L=dist(a,b),w=L/n,step=(h-h1)/(floors-1),at=(x,d=0)=>move(move(a,u,x),normal,-d);
+ const limestone=count%3===0?'#ead6ae':'#fff0d6';
+ for(const x of [.3,L-.3]){
+  beam(at(x),at(x,.22),.32,h1,h-.53,cap);
+  for(const y of [h1+.35,h-.6])beam(at(x),at(x,.32),.58,y-.21,y,limestone)
+ }
+ for(let i=0;i<n;i++){
+  const x=(i+.5)*w,z=h1+.85*step,d=w*.32;
+  ledge(at(x-d),at(x+d),normal,.37,z,.15,limestone);
+  if(count%3){
+   for(const s of [-1,1]){
+    rod(up(at(x+s*d,.22),z),up(at(x,.22),z+(count%2?.54:.27)),.16,limestone);
+    beam(at(x+s*.87*d),at(x+s*.87*d,.15),.14,h1+.2*step,z,cap)
+   }
+  }
+ }
+ for(const [y,d] of [[h-.51,.32],[h-.19,.49],[h1+.29,.4]])ledge(a,b,normal,d,y,.17,limestone);
+ if(count%2===0)for(let x=.58;x<L-.35;x+=.59)beam(at(x),at(x,.33),.16,h-.83,h-.5,cap);
+ if(count%3!==0){
+  const pos=(d,y)=>up(at(L-.48,d),y);
+  rod(pos(0,4.6),pos(1.57,4.6),.079,iron);
+  rod(pos(0,4.05),pos(1.16,4.6),.079,iron);
+  rod(pos(1.45,4.6),pos(1.45,4.15),.058,iron);
+  lathe(at(L-.48,1.45),[[3.48,.06],[3.62,.26],[3.83,.34],[4.04,.26],[4.11,.15],[4.21,.18,iron],[4.25,.06,iron]],'#ffe6b4',10)
+ }
+}
+
 function house(P,o={}){
  footprints.push(ring(P));
+ // Keep the four plan corners for the park transition even where the
+ // collision polygon follows a chamfer or the plinth has more faces.
+ housePlans.push(P.map(p=>{const [u,v]=project(...p);return [X(u),Z(v)]}));
  count++;
  let p=[...P],w=dist(p[0],p[1]),depth=dist(p[0],p[3]),floors=o.f||pick([3,3,3,4,4,4,4,5]),h=o.h||floors*range(3.64,4.14)+.65;
  const c=o.c||pick(paints),rc=o.rc||pick(tiles),style=o.style??pick([0,1,2,2,3,4]),shop=o.shop??(rnd()<.29),cap=pick([limestone,c,'#eee0ca']),base=1.1;
  let bigger=size(p,.35),tiny=size(p,.12)
  p.forEach((a,i)=>{
+ // Consume the same seeded draws for a replacement facade as for the original parcel.
+ omit=o.customFront===i||o.replace===true;
  let b=p[(i+1)%4],len=dist(a,b),n=Math.max(2,Math.round(len/(o.bay||3.38))),sf=pick([5,6,7]),s=pick([0,.25,.5,.75]);
  let h1=base+(h-base)/floors*1.12;
  wall(a,b,-.12,base,'#9b8064','quay',len/7,.18,.39);
@@ -172,7 +317,10 @@ function house(P,o={}){
  wall(a,b,base,h1,storefront?'#fff5df':c,'fac'+(storefront?sf:style),n/4,1,.63,s);
  wall(a,b,h1,h,c,'fac'+style,n/4,floors-1,.88,s);
  ledge(a,b,normal,.19,h1+.16,.30,cap);
- if(near)frontage(a,b,n,h1,h,floors,sf,storefront,normal,cap);
+ if(near){
+  frontage(a,b,n,h1,h,floors,sf,storefront,normal,cap);
+  if(mid(a,b)[0]<230)langgasse(a,b,n,h1,h,floors,normal,cap)
+ }
  if(i===0||i===2){
  const u=unit(a,b),normal=perp(u),d=move(lerp(a,b,Math.min(.5,1.5/n)),normal,-.065);
  const A=move(d,u,-.96),B=move(d,u,.96);
@@ -192,6 +340,7 @@ function house(P,o={}){
  }
  }
  });
+ omit=o.replace===true;
  prism(tiny,h-.58,h-.22,cap);prism(bigger,h-.22,h+.12,rc);
  let cross=o.cross??(depth>w*1.2&&rnd()<.74),hip=o.hip??(cross?(rnd()<.24?.24:0):pick([0,.18,.3])),flat=o.flat??(rnd()<.08);
  if(cross){p.push(p.shift());bigger.push(bigger.shift())}
@@ -207,6 +356,7 @@ function house(P,o={}){
  let high=h+(flat?0:rise*.75)+range(1.15,2.1);
  box(pos,1,1.16,h,high,pick([c,red,ink]));box(pos,1.23,1.35,high,high+.28,'#694633');
  }
+ omit=false;
 }
 function block(p,settings={}){
  const [a,b,c,d]=p; // front left, front right, rear right, rear left
@@ -214,7 +364,11 @@ function block(p,settings={}){
  let T=Array.from({length:n+1},(_,i)=>i===0?0:i===n?1:(i+range(-.17,.17))/n);
  for(let i=0;i<n;i++){
  let u=T[i],v=T[i+1];let q=[lerp(a,b,u),lerp(a,b,v),lerp(d,c,v),lerp(d,c,u)];
- house(size(q,-.08),settings)
+ const parcel=size(q,-.08);
+ if(settings.quay&&i===0){
+  house(parcel,{...settings,replace:true});
+  oppositeBank(parcel)
+ }else house(parcel,settings)
  }
 }
 const coastline=[[71,339],[77,298],[87,251],[98,196],[112,151],[134,106],[149,86],[164,75],[179,70],[201,70],[221,76],[259,86],[287,94],[322,106],[349,124],[374,142],[391,154],[409,172],[440,193],[461,204],[505,219],[555,235],[595,245],[595,313],[596,359],[601,426],[562,424],[512,420],[446,409],[379,401],[310,391],[253,383],[223,377],[177,370],[133,363],[106,352]];
@@ -241,7 +395,7 @@ const blocks=[
  [[360,202],[386,211],[367,282],[341,273],{n:5,turn:true}],
  [[169,231],[193,238],[168,324],[144,320],{n:8,turn:true}],
  [[194,238],[220,246],[197,329],[169,324],{n:8,turn:true}],
- [[139,327],[244,343],[239,366],[133,354],{n:4,f:3,cross:false,hip:.19,r:5,shop:false}],
+ [[139,327],[244,343],[239,366],[133,354],{n:4,f:3,cross:false,hip:.19,r:5,shop:false,quay:true}],
  [[280,264],[304,272],[281,344],[258,340],{n:7,turn:true}],
  [[305,272],[329,280],[309,349],[282,345],{n:6,turn:true}],
  [[336,282],[361,290],[343,355],[315,350],{n:6,turn:true}],
@@ -270,7 +424,7 @@ function town(){
  }
  for(const [a,b,c,d,o] of blocks){
  const p=[a,b,c,d];prism(size(p,1.35),.014,.21,'#bdae95','paving',8)
- if(o.bank){house(p,{f:4,c:'#f6ead3',rc:slate,style:1,hip:.25,r:8,shop:false,flat:false});prism(size(p,-5),20,22,slate);continue}
+ if(o.bank){house(p,{replace:true,f:4,c:'#f6ead3',rc:slate,style:1,hip:.25,r:8,shop:false,flat:false});classicalBank(p);continue}
  block(o.turn?[d,a,b,c]:p,o)
  }
 }
@@ -325,6 +479,7 @@ function cathedral(){
  prism(slab(101,-14.5,16,6.5),.02,.52,limestone);prism(slab(101,-14.5,16.3,6.7),5.25,5.95,metal);
  // Westwerk
  stone(6,0,12,36,0,29.3);
+ picture('cathedral',at(0,18),at(0,-18),11.74,2.55,.18,2.3);
  for(let h of [1.4,8.5,16.8,29.3])stone(6,0,12.65,36.6,h-.34,h+.18,h==1.4?'#917863':brickLight)
  for(let i=-5;i<=5;i++){
  let z=i*3.13;
@@ -391,24 +546,235 @@ function cathedral(){
  for(let a of circle(L,1.49,8))pole(a,.12,39.4,42,ink,4)
  pole(L,.135,47,48.8,brass)
 }
+// Kneiphöfisches Rathaus. Street facade after B 102 and the frontal view of the Freitreppe.
+function historicalRathaus(a,b,t,L,D){
+ const stucco='#e9cfac',trim='#f3dfc1',ashlar='#c6b198',stone='#ae967d',shade='#887460',soot='#544940',bronze='#394745';
+ house([a,b,t(L,17),t(0,17)],{cross:false,f:3,style:1,hip:.18,flat:false,shop:false,h:17,bay:4.5,rc:slate,r:8.5,c:stucco,customFront:0});
+ // Local x is signed distance from the entrance. Positive depth faces the street.
+ const q=L/11.24,p=(x,d)=>t(L/2+x,-d),u=(x,d,y)=>up(p(x,d),y);
+ const block=(x,d,w,l,h,c,z=0)=>beam(p(x-w/2,(z+d)/2),p(x+w/2,(z+d)/2),d-z,l,h,c);
+ const band=(x,d,w,l,h,c)=>wall(p(x-w/2,d),p(x+w/2,d),l,h,c);
+ const oval=(x,d,y,w,h,c,n=20)=>face(Array.from({length:n},(_,i)=>u(x+w*Math.cos(2*Math.PI*i/n),d,y+h*Math.sin(2*Math.PI*i/n))),c);
+ function pane(x,d,w,l,h,k){
+  const v=.25*k;
+  band(x,d-.038,w+.34,l-.19,h+.14,stone);
+  band(x,d-.018,w+.18,l-.08,h+.07,soot);
+  face([u(x-w/2,d,l),u(x+w/2,d,l),u(x+w/2,d,h),u(x-w/2,d,h)],'#ffeed7','fac1',[[v+.066,.243],[v+.184,.243],[v+.184,.818],[v+.066,.818]]);
+ }
+ function door(d,w,l,h,k){
+  const v=.25*k;
+  band(0,d-.02,w+.12,l,h,soot);
+  face([u(-w/2,d,l),u(w/2,d,l),u(w/2,d,h),u(-w/2,d,h)],'#e4cbaf','portals',[[v+.249,.252],[v+.001,.252],[v+.001,.998],[v+.249,.998]]);
+ }
+ function rail(x,d,w,l,h,n){
+  band(x,d-.12,w,l,h,shade);
+  block(x,d+.03,w+.1,l,l+.1,limestone,d-.18);
+  for(let i=0;i<n;i++){
+   let c=x+w*((i+.5)/n-.5),r=w/n*.21;
+   band(c,d-.045,2*r,l,h,trim);
+   face([u(c-r,d,l+.09),u(c-r*1.7,d,l+.22),u(c,d,h-.11),u(c+r*1.7,d,l+.22),u(c+r,d,l+.09)],trim)
+  }
+  block(x,d+.04,w+.13,h-.1,h,trim,d-.21)
+ }
+ band(0,0,L,.94,17,stucco);
+ wall(a,b,-.12,.94,'#a49282','quay',L/7,.18,.44);
+ block(0,.075,L,.91,1.04,ashlar);
+ for(let i=0;i<8;i++){
+  const y=1.04+i*.55;
+  band(0,.02,L,y,y+.55,shade);
+  band(0,.054,L,y+.024,y+.54,i%2?stucco:'#e3c9a7');
+  band(0,.075,L,y+.024,y+.064,trim)
+ }
+ for(const s of [-1,1]){
+  // Ten window axes. Crossbars on the rusticated floor, triangular hoods on the piano nobile.
+  for(let i=1;i<=5;i++){
+   const x=s*i*q;
+   pane(x,.12,1.67,1.29,4.59,i%4);
+   block(x,.2,1.98,1.12,1.25,limestone);
+   for(let j=-1;j<2;j++)band(x+j*.43,.14,.048,1.26,4.61,'#937f66');
+   band(x,.16,1.8,2.93,3,soot);
+   face([u(x-.14,.13,4.63),u(x+.14,.13,4.63),u(x+.23,.13,5.2),u(x-.23,.13,5.2)],trim);
+   pane(x,.102,1.74,6.14,10.05,(i+2)%4);
+   rail(x,.33,1.99,5.39,6.13,7);
+   pane(x,.098,1.72,12.02,14.18,(i+1)%4);
+   for(let j of [-1,1]){
+    block(x+j*1.02,.185,.135,6.06,10.45,trim);
+    block(x+j*.993,.15,.113,11.86,14.32,trim);
+    block(x+j*1.085,.325,.19,9.97,10.56,limestone)
+   }
+   block(x,.18,2.18,14.28,14.4,trim);
+   block(x,.21,2.22,11.8,11.94,trim);
+   block(x,.2,2.15,10.11,10.33,trim);
+   band(x,.096,2.43,10.22,10.45,stone);
+   block(x,.35,2.49,10.45,10.61,ashlar);
+   block(x,.42,2.62,10.59,10.69,trim);
+   face([u(x-1.29,.29,10.68),u(x+1.29,.29,10.68),u(x,.29,11.24)],shade);
+   for(const j of [-1,1])rod(u(x+j*1.32,.37,10.67),u(x,.37,11.25),.21,trim)
+  }
+  for(const x of [1.73,1.5*q-.34,1.5*q+.34,L/2-.55]){
+   block(s*x,.27,.54,5.47,15.31,'#ebd7b6');
+   for(let y of [5.47,5.66,14.95,15.21])block(s*x,.36,.71,y,y+.16,trim)
+  }
+ }
+ for(const [y,h,d,c] of [[5.24,.19,.28,limestone],[5.41,.11,.34,trim],[15.34,.14,.23,trim],[16.19,.25,.35,shade],[16.47,.24,.63,trim],[16.73,.19,.71,limestone],[16.92,.29,.49,stucco]])block(0,d,L+.18,y,y+h,c);
+ for(let i=-40;i<=40;i++)block(i*.59,.52,.24,16.21,16.49,limestone,.33);
+ rail(0,.29,L-.55,17.2,18.16,124);
+ block(0,.5,L+.12,18.16,18.33,trim,-.23);
+ // Figures above the parapet. Small silhouettes rather than conjectural attributes.
+ for(const s of [-1,1])for(const x of [1.5*q,L/2-.56]){
+  block(s*x,.44,1.08,17,18.52,stucco,-.39);
+  block(s*x,.56,1.17,18.48,18.65,trim,-.48);
+  const c=p(s*x,.04);
+  lathe(c,[[18.65,.33],[18.73,.4],[19.36,.181],[19.51,.207],[19.66,.196],[19.98,.287],[20.04,.22],[20.12,.086],[20.32,.154],[20.45,.105]],limestone,8);
+  const turned=x<q*2?1:-1;
+  for(const j of [-1,1]){
+   const elbow=u(s*x+j*.32,.16,19.7);
+   rod(u(s*x+j*.19,.07,19.97),elbow,.179,trim);
+   rod(elbow,u(s*x+j*.49,.32,j*s*turned>0?19.63:19.97),.122,trim);
+   rod(u(s*x+j*.11,.177,19.42),u(s*x+j*.19,.28,18.75),.126,trim)
+  }
+  rod(u(s*(x-turned*.49),.31,18.68),u(s*(x-turned*.49),.31,20.48),.052,ashlar)
+ }
+ // Central bay, clock and shallow balcony over the main doorway.
+ block(0,.22,3.44,2.24,16.1,stucco);
+ door(.255,2.1,2.26,5.07,0);
+ for(const s of [-1,1]){
+  const x=s*1.3;
+  block(x,.54,.35,2.28,5.16,limestone);
+  block(x,.61,.52,2.28,2.55,trim);
+  block(x,.65,.53,4.91,5.14,trim);
+  block(x,.47,.21,6.14,10.44,trim);
+  block(x,.52,.32,10.2,10.58,limestone)
+ }
+ block(0,.61,3.1,5.08,5.33,limestone);
+ for(let i=-5;i<=5;i++)band(i*.25,.625,.04,5.1,5.32,stone);
+ block(0,1.02,3.74,5.34,5.55,trim);
+ band(0,.26,2.32,5.55,10.03,soot);
+ pane(0,.29,1.96,6.21,7.86,2);
+ rail(0,1.01,3.44,5.52,6.31,11);
+ for(let i of [-1,1])block(i*1.61,.99,.3,5.52,6.34,limestone,.22);
+ oval(0,.32,8.94,.97,.97,ashlar,32);
+ clock(p(0,.349),[-D[0],-D[1]],8.94,.86);
+ block(0,.62,3.36,10.45,10.62,trim);
+ block(0,.47,2.38,9.99,10.11,trim,.24);
+ oval(0,.4,10.26,.53,.129,stone,16);
+ oval(0,.42,10.26,.42,.072,limestone,16);
+ for(let i=-7;i<7;i++){
+  const pt=j=>u(j*.24,.57,11.31-.7*(j/7)**2);
+  rod(pt(i),pt(i+1),.2,trim);
+  face([u(i*.24,.4,10.61),u((i+1)*.24,.4,10.61),pt(i+1),pt(i)],ashlar)
+ }
+ // Only the outline of the escutcheon is distinguishable in the street view.
+ for(let s of [-1,1]){
+  oval(.4*s,.27,13.04,.21,.23,stone,12);
+  oval(.4*s,.29,13.04,.14,.16,trim,12);
+  rod(u(0,.27,12.11),u(.44*s,.27,12.81),.14,stone)
+ }
+ face([u(-.41,.295,13.31),u(.41,.295,13.31),u(.32,.295,12.71),u(0,.295,12.4),u(-.32,.295,12.71)],shade);
+ oval(0,.31,12.97,.24,.31,ashlar);
+ block(0,.38,.9,13.32,13.45,trim,.24);
+ // Cellar openings and two flights of the double stair.
+ block(0,3.35,8.2,.015,2.31,stone);
+ for(let y=.22;y<2.2;y+=.42)band(0,3.38,8.2,y,y+.033,soot);
+ block(0,3.49,8.29,2.22,2.35,limestone);
+ block(0,3.54,8.27,2.35,2.49,ashlar,3.18);
+ door(3.43,1.29,.05,1.91,2);
+ block(0,3.6,1.73,1.91,2.05,ashlar,3.33);
+ function pier(x,h){
+  block(x,3.66,.63,.01,h,stone,3.09);
+  block(x,3.69,.75,Math.max(.01,h-.22),h+.07,ashlar,3.03);
+  block(x,3.6,.59,h+.07,h+1.17,limestone,3.14);
+  band(x,3.62,.39,h+.24,h+.97,shade);
+  oval(x,3.64,h+.6,.14,.25,ashlar,8);
+  block(x,3.69,.72,h+1.14,h+1.31,trim,3.07)
+ }
+ function grille(x0,x1,y0,y1,n){
+  const at=(s,h)=>u(x0+s*(x1-x0),3.51,y0+h+s*(y1-y0));
+  for(let h of [.14,1.09])rod(at(0,h),at(1,h),.24,ashlar);
+  for(let i=0;i<n;i++){
+   const mid=(i+.5)/n;
+   for(const j of [-1,1]){
+    const a=mid+j*.43/n;
+    for(const h of [.21,1]){
+     rod(at(a,.61),at(mid,h),.065,bronze);
+     rod(at(mid,.61),at(a,h),.042,bronze)
+    }
+   }
+   rod(at(i/n,.18),at(i/n,1.08),.084,bronze);
+   const x=x0+mid*(x1-x0),y=y0+.61+mid*(y1-y0);
+   oval(x,3.55,y,.156,.163,bronze,12);
+   oval(x,3.57,y,.093,.104,brass,8)
+  }
+ }
+ grille(-1.23,1.23,2.35,2.35,3);
+ for(let s of [-1,1]){
+  const x=s*2.52;
+  for(let [d,w,h,c] of [[3.417,.8,.69,shade],[3.46,.75,.64,limestone],[3.48,.65,.55,stone],[3.5,.58,.48,soot]])oval(x,d,1.15,w,h,c);
+  band(x,3.53,.05,.67,1.63,ashlar);
+  band(x,3.53,1.16,1.12,1.18,ashlar);
+  for(let j=0;j<12;j++){
+   const x=s*(4.1+(j+.5)*.37),h=2.35-(j+1)*.18;
+   block(x,3.46,.37,.015,h,stone,.48);
+   block(x,3.51,.367,h-.052,h,ashlar,.46)
+  }
+  for(let z of [.43,3.57]){
+   const at=(x,y)=>u(x*s,z,y);
+   face([at(4.05,.014),at(8.55,.014),at(8.55,.43),at(4.05,2.59)],stone);
+   rod(at(4.05,2.51),at(8.38,.431),.37,limestone);
+   for(let j=1;j<=4;j++){
+    const y=.44*j;
+    rod(at(4.05,y),at(4.05+(2.32-y)/.48,y),.027,shade)
+   }
+  }
+  grille(1.23*s,3.86*s,2.35,2.35,3);
+  grille(3.86*s,8.39*s,2.35,.2,6);
+  pier(1.23*s,2.35);pier(3.86*s,2.35);pier(8.39*s,.2);
+  lathe(p(8.39*s,3.36),[[1.51,.25],[1.61,.27],[1.68,.145],[2.04,.308],[2.16,.295],[2.21,.2],[2.26,.26],[2.31,.221]],bronze,8);
+  lathe(p(3.86*s,3.34),[[3.64,.24],[3.75,.22],[3.95,.064],[4.69,.06],[4.77,.17],[4.88,.14],[4.99,.23],[5.48,.32,'#ffde98'],[5.52,.38],[5.72,.09],[5.93,.041]],bronze,6);
+  for(let j=-1;j<=1;j++)rod(u(3.86*s+j*.19,3.51,4.99),u(3.86*s+j*.27,3.56,5.49),.042,bronze)
+ }
+ // The belfry stands proud of the roof slope.
+ block(0,.46,4.21,16.75,25.09,stucco,-3.35);
+ block(0,.69,2.84,16.75,25.1,limestone,-.3);
+ for(const s of [-1,1]){
+  block(s*1.83,.56,.45,18.17,24.52,trim);
+  band(s*.53,.71,.45,19.05,23.72,shade);
+  for(let i=0;i<12;i++)band(s*.53,.73,.43,19.15+i*.38,19.24+i*.38,ashlar)
+ }
+ for(const s of [-1,1]){
+  for(const z of [-3.11,.07])beam(p(2.1*s,z-.19),p(2.1*s,z+.19),.16,18.19,24.83,trim);
+  for(let y of [18.83,23.98])beam(p(2.1*s,-2.61),p(2.1*s,-.37),.19,y,y+.12,trim)
+ }
+ for(const y of [17.14,18.28,24.12,24.59,24.96]){
+  const c=y>24.9?green:trim;
+  block(0,.66,4.72,y,y+.21,c,-3.55);
+  block(0,.92,3.12,y,y+.21,c,.45)
+ }
+ const spire=p(0,-1.4);
+ lathe(spire,[[25.1,2.12],[25.46,1.68],[25.56,1.81],[25.7,1.59]],green,8);
+ lathe(spire,[[26.06,.81],[26.22,.69],[26.43,.47],[27.49,.37]],bronze,8);
+ for(const e of circle(spire,1.39,8))lathe(e,[[25.61,.192],[25.89,.192],[25.97,.136],[27.43,.123],[27.51,.198],[27.78,.198]],limestone,6);
+ lathe(spire,[[27.64,1.69],[27.83,1.88],[28.17,1.42],[28.41,1.33],[28.98,.59],[29.21,.42],[29.38,.49],[31.25,.072],[31.47,.19,brass],[31.65,.062,brass],[32.5,.033,brass]],green,8);
+ face([u(0,-1.4,32.33),u(.9,-1.4,32.14),u(0,-1.4,31.98)],brass)
+}
+
 function institutions(){
  group='Общественные здания';
  let opt={cross:false,f:3,style:4,hip:.18,r:6.7,flat:false,shop:false,c:'#e6c696',rc:'#85503c'};
  // Rathaus, south annexes, courtyard
  const a=[225,257],b=[272,268],D=unit(a,b),N=perp(D),L=dist(a,b),t=(x,z)=>move(move(a,D,x),N,z);
- house([a,b,t(L,17),t(0,17)],{...opt,style:1,h:17,bay:4.5,rc:slate,r:8.5,c:'#e9cfac'});
- for(let x of [0,5,10,15,19,L-19,L-15,L-10,L-5,L])beam(t(x,-.45),t(x,.42),.72,1.12,16.63,limestone);
- for(let x of [0,L])pole(t(x,0),.32,17,20,brass)
- beam(t(19,-1.4),t(L-19,-1.4),3.7,0,3.7,'#af987b');
- for(let i=0;i<10;i++)for(let sign of [1,-1]){
- let x=sign==1?L-19+i*.55:19-i*.55;
- beam(t(x,-3.3),t(x,.1),.6,.08,3.68-i*.35,limestone)
- }
- clock(t(L/2,-.25),D,10,1.31)
+ picture('rathaus',a,b,L/2-2.5*L/11.24,2.04,.18);
+ historicalRathaus(a,b,t,L,D);
  for(let [x,w,z,d,f] of [[1,12,17,37,2],[36,12,17,29,3],[14,22,37,17,2],[0,23,55,15,3],[22,22,54,16,3]]){
  house([t(x,z),t(x+w,z),t(x+w,z+d),t(x,z+d)],{...opt,f,cross:d>w,hip:.17,rc:pick(tiles)})
  }
  // school, library and old university wing
+ const east=[541,260],west=[456,238],U=unit(east,west),V=perp(U);
+ const pt=(x,d)=>move(move(east,U,x),V,-d);
+ const twin=dist(east,west)/22*13.5;
+ beam(pt(twin-1.42,.03),pt(twin+1.42,.03),.12,.96,4.27,'#814d36');
+ beam(pt(twin-1.48,.06),pt(twin+1.48,.06),.24,4.16,4.33,oak);
+ picture('albertina',east,west,twin,2.5,.18);
  house([[463,217],[548,238],[541,260],[456,238]],{...opt,c:'#bc8364',h:16.5,rc:'#66554a',r:3.72,hip:.14,bay:3.94})
  for(let i=1;i<=2;i++){let p=lerp([463,217],[548,238],i/3);beam(p,move(p,perp(unit([463,217],[548,238])),21),.84,0,17.3,'#e1bd96')}
  house([[554,239],[590,249],[589,265],[550,256]],{...opt,f:2,h:9.6,rc:'#845241'});

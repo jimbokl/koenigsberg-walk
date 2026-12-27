@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {parcels} from './parcels.js';
+import {housePlans} from '../../island/model.js';
 import {winterPark} from './park.js';
 
 const clamp=n=>Math.min(1,Math.max(0,n));
@@ -18,13 +19,13 @@ function readIsland(island){
    const a=batch(m)?.geometry.attributes.position;
    if(a?.count!==counts.reduce((sum,n)=>sum+n,0))throw Error('Изменилась геометрия '+name+'@'+m)
   }
-  // The four plinth faces in @quay give us the parcel in world coordinates.
+  // Only the shore is regular. Plinths can contain cut corners, steps or recessed doors.
   const base=batch('quay').geometry.attributes.position;
   const point=i=>new T.Vector2(base.getX(i*4),base.getZ(i*4));
   const shore=runs.quay[0]/4,local=[];
   if(shore)coast=Array.from({length:shore},(_,i)=>point(i));
   for(let i=1;i<runs.quay.length;i++){
-   const corners=Array.from({length:4},(_,j)=>point(shore+(i-1)*4+j));
+   const corners=housePlans[lots.length].map(p=>new T.Vector2(...p));
    const center=new T.Vector2();
    for(const p of corners)center.add(p);
    center.multiplyScalar(.25);

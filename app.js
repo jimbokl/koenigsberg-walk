@@ -1,3 +1,4 @@
+import {createAlbum} from './history/album.js';
 import {createSeats} from './premiere/seats.js';
 import {bridgeHunt} from './bridges.js';
 import {parking,drive} from './motor.js';
@@ -26,7 +27,7 @@ let festive=new URLSearchParams(location.search).get('season')!=='classic';
 let classic=[0,0],holiday=[2,3];
 const landing=!location.hash&&festive&&!new URLSearchParams(location.search).has('card');
 let music,guide,director,memories;
-let world,nav,tours,hunt,selected=0,overview='',seconds=0,time=festive?2:0,weather=festive?3:0,iceX=0,iceZ=0;
+let world,nav,photos,tours,hunt,selected=0,overview='',seconds=0,time=festive?2:0,weather=festive?3:0,iceX=0,iceZ=0;
 const riding=()=>state.mode==='tram'||state.mode==='carriage';
 let mx=0,mz=0,lift=0,toast,refresh=true,ready=false;
 const down=new Set(),keys=(...list)=>list.some(k=>down.has(k))?1:0;
@@ -129,10 +130,11 @@ function move(x,z,mode='walk',id=null){
  setMode(mode);label(id??closest(...pos));return true
 }
 function jump(id){
+ if(photos?.extra(id)&&photos.visit(photos.place(id),true))return;
  const [n,,x,z,a,b]=nav.entries[id];
  if(!move(X(x),Z(z),'walk',id)){msg('Эта точка за границей модели');return}
  state.yaw=atan2(X(a)-state.x,state.z-Z(b));
- state.pitch=[.1,.22,.46,.104,.11,.015,.05,.08,.23][id]??.115;
+ state.pitch=[.1,.22,.46,.104,.23,.015,.05,.08,.23,.18,.33,.115,.36][id]??.115;
  slug(slugs[id]||'p'+id)
 }
 // The standard tram, map and film stay usable even if an extra module fails.
@@ -231,6 +233,11 @@ function route(){
  const key=location.hash.slice(1);
  const idTrip=key.split('=')[0];
  if(key.startsWith('view=')&&restorePosition(key.slice(5)))return;
+ if(/^(frame|house)=/.test(key)&&photos.visit(key.slice(6),key.startsWith('house=')))return;
+ if(key==='photos'||key.startsWith('photo=')){
+  aerial('island');slug(key);
+  requestAnimationFrame(()=>{if(location.hash==='#'+key)photos.open(key.slice(6))});return
+ }
  if(key==='feedback'){location.replace('feedback/');return}
  if(key==='lines'){
   tours.board(0);slug('lines');
@@ -271,6 +278,7 @@ function story(){
  const [n,d,,,,,text]=nav.entries[selected];
  $('placeName').textContent=d;$('placeTitle').textContent=n;
  $('description').textContent=text||'Название и положение улицы взяты с городского плана 1905 года. Точка привязана к подписи на плане.';
+ $('placePhotos').hidden=!photos.place(selected);
  $('story').showModal()
 }
 function transport(mode){
@@ -428,6 +436,10 @@ function setSky(sky){
 }
 function controls(){
  const canvas=world.canvas;
+ $('cityPhotos').onclick=$('coverPhotos').onclick=$('deskPhotos').onclick=()=>{
+  music.open(false);$('winterDesk').close();reset();photos.open()
+ };
+ $('placePhotos').onclick=()=>{$('story').close();photos.open(photos.place(selected))};
  const seats=createSeats(tours,director,music);
  $('tour').onclick=startTour;
  $('play').onclick=()=>{if(elapsed>=duration)elapsed=0;playPause(!paused)};
@@ -509,6 +521,7 @@ function controls(){
  });
  document.addEventListener('close',e=>{
   if(e.target.open)return;
+  if(e.target.id==='album'&&e.target.dataset.entry===location.hash&&/^#(photos$|photo=)/.test(location.hash))slug('island');
   if(location.hash==='#lines'&&e.target.id==='itinerary')slug('tram');
   if(location.hash==='#stories'&&e.target.id==='winterDesk')slug('castle');
   if(/^#ticket(?:=|$)/.test(location.hash)&&e.target.id==='kl-ticket')slug('island');
@@ -573,6 +586,7 @@ function controls(){
  canvas.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   if(drag.d<6){
+   if(photos.hit(e.clientX,e.clientY)){drag=tap=null;return}
    if(tap&&performance.now()-tap.t<350&&hypot(tap.x-e.clientX,tap.y-e.clientY)<25){
     streetAt(e.clientX,e.clientY);tap=null
    }else tap={x:e.clientX,y:e.clientY,t:performance.now()}
@@ -608,6 +622,7 @@ let last=0,lastMini=0,prev,redraw=true;
 function frame(now){
  if(ready&&(director.active()||!$('welcome').hidden)&&now-last<31){requestAnimationFrame(frame);return}
  const dt=clamp((now-last)/1000,0,.08);last=now;
+ photos.update(state,!$('hud').hidden&&!$('hud').classList.contains('clean')&&$('welcome').hidden&&!director.active()&&!touring&&['tram','carriage','walk','car'].includes(state.mode));
  if(modal()&&!document.hidden&&redraw){
   world.renderFrame(state,seconds,0)
  }else if(!modal()&&!document.hidden&&!$('welcome').hidden){
@@ -661,6 +676,28 @@ $('film').onclose=()=>video.pause();
 $('watch').onclick=$('preview').onclick=$('filmButton').onclick=watch;
 async function start(){
  world=await makeWorld($('city'),progress);nav=world.nav;
+ photos=createAlbum(world,(key,pos,id,wide)=>{
+  enter();dawn?.stop();
+  if(wide){
+   // Street-level viewpoints. Rooflines and widths are approximate, so these
+   // never imply a pixel-registered overlay with a scanned photograph.
+   const views={
+    bank:[770.1,932.6,776.9,910.3,12],langgasse:[784.02,904.14,828.76,816,8],
+    rathaus:[835.12,874.34,841.96,882.72,10],albertina:[945.63,893.26,955.77,891.28,9],
+    'altstadt-3':[914.56,758.87,908.04,764.21,9.5],'altstadt-4':[921.05,795.07,914.65,783.97,10],
+    'castle-gate':[981,703.4,963,699,10],'castle-yard':[936,700,903,689,18],
+    cathedral:[919,904,934,907,20],exchange:[763,951.6,772.89,954.29,11],synagogue:[1027,958,1049,954,19]
+   };
+   const [u,v,a,b,h]=views[key];
+   if(!move(X(u),Z(v),'walk',id))return;
+   state.yaw=atan2(X(a)-state.x,state.z-Z(b));
+   state.pitch=atan2(h-state.h,hypot(X(a)-state.x,Z(b)-state.z));
+   slug('house='+key);return
+  }
+  if(!move(pos.x,pos.z,'walk',id<0?null:id))return;
+  state.yaw=pos.yaw;state.pitch=pos.pitch;slug('frame='+key);
+  msg('Нажмите на фотографию, чтобы рассмотреть её')
+ });
  hunt=bridgeHunt(nav,state,jump,msg);
  tours=transportTours(world,state,{setMode,slug,label,move,positionLink,excursion,circuit:()=>director.circuit(),fixedView:()=>director.fixedView()});
  music=concert(msg,()=>festive);
