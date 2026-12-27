@@ -113,7 +113,7 @@ kenigsberg.live/
 
 ## 4. Исследование города
 
-**Навигация.** Логотип возвращает к началу. Верхние кнопки ведут к замку, острову и ночному рейсу. В обычной прогулке доступны название места, описание, переходы между местами, мини-карта и большая карта с поиском и выбором точки. На плане 13 основных мест, 9 переправ и 239 записей улиц. Двойное нажатие по доступной поверхности переносит туда. По воде и суше действуют разные ограничения движения.
+**Навигация.** Логотип возвращает к началу. Верхние кнопки ведут к замку, острову и ночному рейсу. В обычной прогулке доступны название места, описание, переходы между местами, мини-карта и большая карта с поиском и выбором точки. В поиске карты 266 точек. В базовом плане 13 основных мест, 9 переправ и 239 записей улиц. Фотоархив добавляет пять мест осмотра, включая ратушу Альтштадта и старый университет. Двойное нажатие по доступной поверхности переносит туда. По воде и суше действуют разные ограничения движения.
 
 | Режим | Возможности |
 |---|---|
@@ -128,6 +128,8 @@ kenigsberg.live/
 
 **Ночной полёт.** Камера огибает замковую башню, показывает двор, снижается вдоль трамвайного пути на Ланггассе, у Биржи поворачивает вдоль Прегеля, облетает собор и возвращается к замку через Альтштадт. Маршрут рассчитывается на устройстве. Загрузки фильма на 80 МБ при этом нет. По прямой ссылке звук запускается кнопкой «С музыкой». При системном уменьшении движения прямая ссылка открывает полёт на паузе. С заставки и из «Ещё» нажатие запускает музыку и запрашивает полный экран. Управление скрывается примерно через четыре секунды, возвращается по движению мыши или касанию. Пробел или кнопка плеера приостанавливает камеру. Музыкой управляет отдельная панель. При выходе через крестик адрес меняется на ссылку с координатами текущего ракурса.
 
+**Карта и поиск.** Можно искать по русскому или немецкому имени, в том числе по части слов. Поиск учитывает варианты написания без диакритики. У части достопримечательностей есть дополнительные названия. Выберите строку в списке, чтобы переместиться к объекту. Карту можно перетаскивать и масштабировать двумя пальцами. Нажатие на произвольное место переносит на ближайшую доступную поверхность. Для точки за границей модели появляется подсказка. Из карточки места можно открыть карту сразу на нужном участке.
+
 **Среда.** Утро, день, вечер, ночь. Ясная погода, туман, дождь и снег. Ёлка переключает праздник и обычный сезон. На улице есть горожане, экипажи, торговые витрины и трамваи. Видны фактура мостовой, фонари, опоры, снег, дым, отражения, ярмарка. На жилых домах объёмные наличники, карнизы, ставни, медальоны, рельефные гирлянды, кованые и каменные балконы. В отдельных окнах движется тюль, опускаются шторы и проходят силуэты. При системном уменьшении движения эта анимация отключается.
 
 **Семь мостов.** [Задание](https://kenigsberg.live/#bridges) отслеживает посещение точек семи исторических мостов. Пролёт сверху не засчитывается. Отметки можно собрать в поездке. После седьмой становится доступен ответ. Проверяется близость к мостам, а не строгая последовательность пересечений.
@@ -135,7 +137,8 @@ kenigsberg.live/
 ## 5. Архив и сравнение
 
 - [Фотоархив](https://kenigsberg.live/#photos) содержит 80 изображений. У каждого фото есть карточка с датировкой, описанием и происхождением. На изображениях выделено по три детали, всего 240 пояснений.
-- У 14 объектов есть рамки в городе. Карточка открывается с фасада либо из галереи. Снимок можно сопоставить с выбранным ракурсом реконструкции при текущем освещении. По кнопке перехода посетитель возвращается к объекту. Перечень ссылок дан ниже.
+- Вкладки «Все», «На домах», «Кнайпхоф», «Замок», «Мосты» и «Город» фильтруют галерею. В карточке доступны увеличение, предыдущий и следующий снимок, авторство, лицензия и копирование ссылки на открытый режим. Стрелки переключают снимки, клавиши 1–3 выбирают деталь. Если полный скан не загрузился, остаётся уменьшенная копия.
+- У 14 объектов есть рамки в городе. Карточка открывается с фасада либо из галереи. Один объект может быть виден на нескольких фото. В 33 карточках есть «К рамке» и «Общий вид». Вкладка «На домах» показывает по одному главному снимку на каждую раму. Снимок можно сопоставить с выбранным ракурсом реконструкции при текущем освещении. По кнопке перехода посетитель возвращается к объекту. Перечень ссылок дан ниже.
 - [Тогда и сейчас](https://kenigsberg.live/#then-now) сопоставляет исторический Кнайпхоф и современный остров Канта. Это фотографическое сравнение. [Вернуть город](https://kenigsberg.live/#era) показывает другой эффект в 3D — постепенное появление 202 зданий вместо условного парка.
 - [Буквы города](https://kenigsberg.live/#type) показывает сочетание исторической и современной гарнитур, ввод пробного текста и [скачивание шрифтов](https://kenigsberg.live/media/Koenigsberg-Kaliningrad.zip).
 
@@ -171,7 +174,7 @@ kenigsberg.live/
 
 Адреса внутри города часто меняются через замену текущей записи истории браузера. Кнопка «Назад» не гарантирует отмену последнего действия. Надёжный выход — крестик панели, «Выйти», Esc или логотип. Обычная ссылка на вагон открывает начало линии. Чтобы передать конкретный момент, используйте открытку.
 
-Прогресс мостов и предпочтения качества записываются локально, когда браузер разрешает это. Имя в билете и рисунок на стекле доступны всем, у кого есть соответствующая ссылка. Для обратной связи данные отправляются в Яндекс Формы. На сайте нет публичной ленты отзывов или личных кабинетов.
+Прогресс мостов, видимость рамок и предпочтения качества записываются локально, когда браузер разрешает это. Имя в билете и рисунок на стекле доступны всем, у кого есть соответствующая ссылка. Для обратной связи данные отправляются в Яндекс Формы. На сайте нет публичной ленты отзывов или личных кабинетов.
 
 ## 9. Условия и ограничения
 
@@ -475,34 +478,39 @@ kenigsberg.live/
 | 258 | [Baderstraße](https://kenigsberg.live/#p258) | — |
 | 259 | [Paradeplatz](https://kenigsberg.live/#p259) | — |
 | 260 | [Prinzessin-Straße](https://kenigsberg.live/#p260) | — |
+| 261 | [Ратуша Альтштадта](https://kenigsberg.live/#p261) | [Общий вид](https://kenigsberg.live/#house=alt-rathaus) |
+| 262 | [Банк у Зелёного моста](https://kenigsberg.live/#p262) | [Общий вид](https://kenigsberg.live/#house=bank) |
+| 263 | [Старый университет](https://kenigsberg.live/#p263) | [Общий вид](https://kenigsberg.live/#house=albertina) |
+| 264 | [Типография на Ланггассе](https://kenigsberg.live/#p264) | [Общий вид](https://kenigsberg.live/#house=altstadt-3) |
+| 265 | [Дома на рынке](https://kenigsberg.live/#p265) | [Общий вид](https://kenigsberg.live/#house=altstadt-4) |
 
 ### Снимки, детали, сравнения и точки в городе
 
-В последнем столбце прочерк означает, что отдельной рамы на здании для этого снимка нет. Источник и дата доступны в карточке.
+Из 80 фотографий 33 ведут к 14 объектам с рамами. Если к объекту относится несколько фотографий, переходы у них общие. В самой раме показан один основной снимок. Прочерк означает, что у объекта нет рамы. Перейти в соответствующий ракурс 3D можно у каждого снимка через сравнение и «К этому месту».
 
 | Снимок | Рассмотреть | Сопоставить | Посетить |
 |---|---|---|---|
 | [Новый банк у Зелёного моста](https://kenigsberg.live/#photo=bank) | [Детали](https://kenigsberg.live/#details=bank) | [3D](https://kenigsberg.live/#compare=bank) | [Рамка](https://kenigsberg.live/#frame=bank) · [Общий план](https://kenigsberg.live/#house=bank) |
 | [Трамваи на Кнайпхофской Длинной](https://kenigsberg.live/#photo=langgasse) | [Детали](https://kenigsberg.live/#details=langgasse) | [3D](https://kenigsberg.live/#compare=langgasse) | [Рамка](https://kenigsberg.live/#frame=langgasse) · [Общий план](https://kenigsberg.live/#house=langgasse) |
-| [С Зелёного моста на Длинную улицу](https://kenigsberg.live/#photo=langgasse-2) | [Детали](https://kenigsberg.live/#details=langgasse-2) | [3D](https://kenigsberg.live/#compare=langgasse-2) | — |
-| [Вывески над тротуаром Длинной улицы](https://kenigsberg.live/#photo=langgasse-3) | [Детали](https://kenigsberg.live/#details=langgasse-3) | [3D](https://kenigsberg.live/#compare=langgasse-3) | — |
-| [Длинная улица и Зелёные ворота](https://kenigsberg.live/#photo=langgasse-4) | [Детали](https://kenigsberg.live/#details=langgasse-4) | [3D](https://kenigsberg.live/#compare=langgasse-4) | — |
+| [С Зелёного моста на Длинную улицу](https://kenigsberg.live/#photo=langgasse-2) | [Детали](https://kenigsberg.live/#details=langgasse-2) | [3D](https://kenigsberg.live/#compare=langgasse-2) | [Рамка](https://kenigsberg.live/#frame=langgasse) · [Общий план](https://kenigsberg.live/#house=langgasse) |
+| [Вывески над тротуаром Длинной улицы](https://kenigsberg.live/#photo=langgasse-3) | [Детали](https://kenigsberg.live/#details=langgasse-3) | [3D](https://kenigsberg.live/#compare=langgasse-3) | [Рамка](https://kenigsberg.live/#frame=langgasse) · [Общий план](https://kenigsberg.live/#house=langgasse) |
+| [Длинная улица и Зелёные ворота](https://kenigsberg.live/#photo=langgasse-4) | [Детали](https://kenigsberg.live/#details=langgasse-4) | [3D](https://kenigsberg.live/#compare=langgasse-4) | [Рамка](https://kenigsberg.live/#frame=langgasse) · [Общий план](https://kenigsberg.live/#house=langgasse) |
 | [Фасад Кнайпхофской ратуши](https://kenigsberg.live/#photo=rathaus) | [Детали](https://kenigsberg.live/#details=rathaus) | [3D](https://kenigsberg.live/#compare=rathaus) | [Рамка](https://kenigsberg.live/#frame=rathaus) · [Общий план](https://kenigsberg.live/#house=rathaus) |
-| [На улице у ратуши](https://kenigsberg.live/#photo=rathaus-2) | [Детали](https://kenigsberg.live/#details=rathaus-2) | [3D](https://kenigsberg.live/#compare=rathaus-2) | — |
-| [Две лестницы под часами](https://kenigsberg.live/#photo=rathaus-3) | [Детали](https://kenigsberg.live/#details=rathaus-3) | [3D](https://kenigsberg.live/#compare=rathaus-3) | — |
-| [Фигуры на крыше ратуши](https://kenigsberg.live/#photo=rathaus-4) | [Детали](https://kenigsberg.live/#details=rathaus-4) | [3D](https://kenigsberg.live/#compare=rathaus-4) | — |
+| [На улице у ратуши](https://kenigsberg.live/#photo=rathaus-2) | [Детали](https://kenigsberg.live/#details=rathaus-2) | [3D](https://kenigsberg.live/#compare=rathaus-2) | [Рамка](https://kenigsberg.live/#frame=rathaus) · [Общий план](https://kenigsberg.live/#house=rathaus) |
+| [Две лестницы под часами](https://kenigsberg.live/#photo=rathaus-3) | [Детали](https://kenigsberg.live/#details=rathaus-3) | [3D](https://kenigsberg.live/#compare=rathaus-3) | [Рамка](https://kenigsberg.live/#frame=rathaus) · [Общий план](https://kenigsberg.live/#house=rathaus) |
+| [Фигуры на крыше ратуши](https://kenigsberg.live/#photo=rathaus-4) | [Детали](https://kenigsberg.live/#details=rathaus-4) | [3D](https://kenigsberg.live/#compare=rathaus-4) | [Рамка](https://kenigsberg.live/#frame=rathaus) · [Общий план](https://kenigsberg.live/#house=rathaus) |
 | [Кнайпхоф за Потроховым мостом](https://kenigsberg.live/#photo=kneiphof) | [Детали](https://kenigsberg.live/#details=kneiphof) | [3D](https://kenigsberg.live/#compare=kneiphof) | — |
 | [Собор и дома у Старого Прегеля](https://kenigsberg.live/#photo=kneiphof-2) | [Детали](https://kenigsberg.live/#details=kneiphof-2) | [3D](https://kenigsberg.live/#compare=kneiphof-2) | — |
 | [Западный фасад Кафедрального собора](https://kenigsberg.live/#photo=cathedral) | [Детали](https://kenigsberg.live/#details=cathedral) | [3D](https://kenigsberg.live/#compare=cathedral) | [Рамка](https://kenigsberg.live/#frame=cathedral) · [Общий план](https://kenigsberg.live/#house=cathedral) |
-| [Гимназия и Кафедральный собор](https://kenigsberg.live/#photo=cathedral-2) | [Детали](https://kenigsberg.live/#details=cathedral-2) | [3D](https://kenigsberg.live/#compare=cathedral-2) | — |
+| [Гимназия и Кафедральный собор](https://kenigsberg.live/#photo=cathedral-2) | [Детали](https://kenigsberg.live/#details=cathedral-2) | [3D](https://kenigsberg.live/#compare=cathedral-2) | [Рамка](https://kenigsberg.live/#frame=cathedral) · [Общий план](https://kenigsberg.live/#house=cathedral) |
 | [Старый университет у собора](https://kenigsberg.live/#photo=albertina) | [Детали](https://kenigsberg.live/#details=albertina) | [3D](https://kenigsberg.live/#compare=albertina) | [Рамка](https://kenigsberg.live/#frame=albertina) · [Общий план](https://kenigsberg.live/#house=albertina) |
 | [Фонари на Зелёном мосту](https://kenigsberg.live/#photo=gruen) | [Детали](https://kenigsberg.live/#details=gruen) | [3D](https://kenigsberg.live/#compare=gruen) | — |
 | [Открытие нового Зелёного моста](https://kenigsberg.live/#photo=gruen-2) | [Детали](https://kenigsberg.live/#details=gruen-2) | [3D](https://kenigsberg.live/#compare=gruen-2) | — |
 | [Зелёный мост и Биржа](https://kenigsberg.live/#photo=gruen-3) | [Детали](https://kenigsberg.live/#details=gruen-3) | [3D](https://kenigsberg.live/#compare=gruen-3) | — |
 | [Медовый мост и Новая синагога](https://kenigsberg.live/#photo=honig) | [Детали](https://kenigsberg.live/#details=honig) | [3D](https://kenigsberg.live/#compare=honig) | — |
 | [Трамвай на Кузнечном мосту](https://kenigsberg.live/#photo=schmiede) | [Детали](https://kenigsberg.live/#details=schmiede) | [3D](https://kenigsberg.live/#compare=schmiede) | [Рамка](https://kenigsberg.live/#frame=schmiede) · [Общий план](https://kenigsberg.live/#house=schmiede) |
-| [Ажурные перила Кузнечного моста](https://kenigsberg.live/#photo=schmiede-2) | [Детали](https://kenigsberg.live/#details=schmiede-2) | [3D](https://kenigsberg.live/#compare=schmiede-2) | — |
-| [Кузнечный мост и Верхний рыбный рынок](https://kenigsberg.live/#photo=schmiede-3) | [Детали](https://kenigsberg.live/#details=schmiede-3) | [3D](https://kenigsberg.live/#compare=schmiede-3) | — |
+| [Ажурные перила Кузнечного моста](https://kenigsberg.live/#photo=schmiede-2) | [Детали](https://kenigsberg.live/#details=schmiede-2) | [3D](https://kenigsberg.live/#compare=schmiede-2) | [Рамка](https://kenigsberg.live/#frame=schmiede) · [Общий план](https://kenigsberg.live/#house=schmiede) |
+| [Кузнечный мост и Верхний рыбный рынок](https://kenigsberg.live/#photo=schmiede-3) | [Детали](https://kenigsberg.live/#details=schmiede-3) | [3D](https://kenigsberg.live/#compare=schmiede-3) | [Рамка](https://kenigsberg.live/#frame=schmiede) · [Общий план](https://kenigsberg.live/#house=schmiede) |
 | [Через Лавочный мост к замку](https://kenigsberg.live/#photo=kraemer) | [Детали](https://kenigsberg.live/#details=kraemer) | [3D](https://kenigsberg.live/#compare=kraemer) | — |
 | [Повозка на Лавочном мосту](https://kenigsberg.live/#photo=kraemer-2) | [Детали](https://kenigsberg.live/#details=kraemer-2) | [3D](https://kenigsberg.live/#compare=kraemer-2) | — |
 | [Судно в пролёте Лавочного моста](https://kenigsberg.live/#photo=kraemer-3) | [Детали](https://kenigsberg.live/#details=kraemer-3) | [3D](https://kenigsberg.live/#compare=kraemer-3) | — |
@@ -517,9 +525,9 @@ kenigsberg.live/
 | [Шпиль над южной террасой](https://kenigsberg.live/#photo=castle-tower-2) | [Детали](https://kenigsberg.live/#details=castle-tower-2) | [3D](https://kenigsberg.live/#compare=castle-tower-2) | — |
 | [Башня со стороны гавани Хундегатт](https://kenigsberg.live/#photo=castle-tower-3) | [Детали](https://kenigsberg.live/#details=castle-tower-3) | [3D](https://kenigsberg.live/#compare=castle-tower-3) | — |
 | [Ворота Альбрехта с Замковой площади](https://kenigsberg.live/#photo=castle-gate) | [Детали](https://kenigsberg.live/#details=castle-gate) | [3D](https://kenigsberg.live/#compare=castle-gate) | [Рамка](https://kenigsberg.live/#frame=castle-gate) · [Общий план](https://kenigsberg.live/#house=castle-gate) |
-| [Главный караул у парадного въезда](https://kenigsberg.live/#photo=castle-gate-2) | [Детали](https://kenigsberg.live/#details=castle-gate-2) | [3D](https://kenigsberg.live/#compare=castle-gate-2) | — |
+| [Главный караул у парадного въезда](https://kenigsberg.live/#photo=castle-gate-2) | [Детали](https://kenigsberg.live/#details=castle-gate-2) | [3D](https://kenigsberg.live/#compare=castle-gate-2) | [Рамка](https://kenigsberg.live/#frame=castle-gate) · [Общий план](https://kenigsberg.live/#house=castle-gate) |
 | [Внутренний двор и Замковая кирха](https://kenigsberg.live/#photo=castle-yard) | [Детали](https://kenigsberg.live/#details=castle-yard) | [3D](https://kenigsberg.live/#compare=castle-yard) | [Рамка](https://kenigsberg.live/#frame=castle-yard) · [Общий план](https://kenigsberg.live/#house=castle-yard) |
-| [Деревянная галерея северного крыла](https://kenigsberg.live/#photo=castle-yard-2) | [Детали](https://kenigsberg.live/#details=castle-yard-2) | [3D](https://kenigsberg.live/#compare=castle-yard-2) | — |
+| [Деревянная галерея северного крыла](https://kenigsberg.live/#photo=castle-yard-2) | [Детали](https://kenigsberg.live/#details=castle-yard-2) | [3D](https://kenigsberg.live/#compare=castle-yard-2) | [Рамка](https://kenigsberg.live/#frame=castle-yard) · [Общий план](https://kenigsberg.live/#house=castle-yard) |
 | [Трамвайные пути на Шлоссплац](https://kenigsberg.live/#photo=castle-square) | [Детали](https://kenigsberg.live/#details=castle-square) | [3D](https://kenigsberg.live/#compare=castle-square) | — |
 | [Смена караула на Замковой площади](https://kenigsberg.live/#photo=castle-square-2) | [Детали](https://kenigsberg.live/#details=castle-square-2) | [3D](https://kenigsberg.live/#compare=castle-square-2) | — |
 | [Военный оркестр у ворот](https://kenigsberg.live/#photo=castle-square-3) | [Детали](https://kenigsberg.live/#details=castle-square-3) | [3D](https://kenigsberg.live/#compare=castle-square-3) | — |
@@ -528,22 +536,22 @@ kenigsberg.live/
 | [Вывески и витрины Штайндамма](https://kenigsberg.live/#photo=steindamm) | [Детали](https://kenigsberg.live/#details=steindamm) | [3D](https://kenigsberg.live/#compare=steindamm) | — |
 | [Экипажи у Штайндаммской кирхи](https://kenigsberg.live/#photo=steindamm-2) | [Детали](https://kenigsberg.live/#details=steindamm-2) | [3D](https://kenigsberg.live/#compare=steindamm-2) | — |
 | [Биржа со стороны парадной лестницы](https://kenigsberg.live/#photo=exchange) | [Детали](https://kenigsberg.live/#details=exchange) | [3D](https://kenigsberg.live/#compare=exchange) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
-| [Биржа у старого Зелёного моста](https://kenigsberg.live/#photo=exchange-2) | [Детали](https://kenigsberg.live/#details=exchange-2) | [3D](https://kenigsberg.live/#compare=exchange-2) | — |
-| [Биржа с пристани](https://kenigsberg.live/#photo=exchange-3) | [Детали](https://kenigsberg.live/#details=exchange-3) | [3D](https://kenigsberg.live/#compare=exchange-3) | — |
-| [Лев у входа на Биржу](https://kenigsberg.live/#photo=exchange-4) | [Детали](https://kenigsberg.live/#details=exchange-4) | [3D](https://kenigsberg.live/#compare=exchange-4) | — |
-| [Биржа с воды](https://kenigsberg.live/#photo=exchange-5) | [Детали](https://kenigsberg.live/#details=exchange-5) | [3D](https://kenigsberg.live/#compare=exchange-5) | — |
-| [Большой зал Биржи](https://kenigsberg.live/#photo=exchange-6) | [Детали](https://kenigsberg.live/#details=exchange-6) | [3D](https://kenigsberg.live/#compare=exchange-6) | — |
+| [Биржа у старого Зелёного моста](https://kenigsberg.live/#photo=exchange-2) | [Детали](https://kenigsberg.live/#details=exchange-2) | [3D](https://kenigsberg.live/#compare=exchange-2) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
+| [Биржа с пристани](https://kenigsberg.live/#photo=exchange-3) | [Детали](https://kenigsberg.live/#details=exchange-3) | [3D](https://kenigsberg.live/#compare=exchange-3) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
+| [Лев у входа на Биржу](https://kenigsberg.live/#photo=exchange-4) | [Детали](https://kenigsberg.live/#details=exchange-4) | [3D](https://kenigsberg.live/#compare=exchange-4) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
+| [Биржа с воды](https://kenigsberg.live/#photo=exchange-5) | [Детали](https://kenigsberg.live/#details=exchange-5) | [3D](https://kenigsberg.live/#compare=exchange-5) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
+| [Большой зал Биржи](https://kenigsberg.live/#photo=exchange-6) | [Детали](https://kenigsberg.live/#details=exchange-6) | [3D](https://kenigsberg.live/#compare=exchange-6) | [Рамка](https://kenigsberg.live/#frame=exchange) · [Общий план](https://kenigsberg.live/#house=exchange) |
 | [По Зелёному мосту к Бирже](https://kenigsberg.live/#photo=gruen-4) | [Детали](https://kenigsberg.live/#details=gruen-4) | [3D](https://kenigsberg.live/#compare=gruen-4) | — |
 | [Разведённый Зелёный мост](https://kenigsberg.live/#photo=gruen-5) | [Детали](https://kenigsberg.live/#details=gruen-5) | [3D](https://kenigsberg.live/#compare=gruen-5) | — |
 | [Новая синагога со стороны Прегеля](https://kenigsberg.live/#photo=synagogue) | [Детали](https://kenigsberg.live/#details=synagogue) | [3D](https://kenigsberg.live/#compare=synagogue) | [Рамка](https://kenigsberg.live/#frame=synagogue) · [Общий план](https://kenigsberg.live/#house=synagogue) |
-| [Купол синагоги над Линденмарктом](https://kenigsberg.live/#photo=synagogue-2) | [Детали](https://kenigsberg.live/#details=synagogue-2) | [3D](https://kenigsberg.live/#compare=synagogue-2) | — |
-| [Экипаж перед синагогой](https://kenigsberg.live/#photo=synagogue-3) | [Детали](https://kenigsberg.live/#details=synagogue-3) | [3D](https://kenigsberg.live/#compare=synagogue-3) | — |
+| [Купол синагоги над Линденмарктом](https://kenigsberg.live/#photo=synagogue-2) | [Детали](https://kenigsberg.live/#details=synagogue-2) | [3D](https://kenigsberg.live/#compare=synagogue-2) | [Рамка](https://kenigsberg.live/#frame=synagogue) · [Общий план](https://kenigsberg.live/#house=synagogue) |
+| [Экипаж перед синагогой](https://kenigsberg.live/#photo=synagogue-3) | [Детали](https://kenigsberg.live/#details=synagogue-3) | [3D](https://kenigsberg.live/#compare=synagogue-3) | [Рамка](https://kenigsberg.live/#frame=synagogue) · [Общий план](https://kenigsberg.live/#house=synagogue) |
 | [Набережная острова Ломзе](https://kenigsberg.live/#photo=lomse) | [Детали](https://kenigsberg.live/#details=lomse) | [3D](https://kenigsberg.live/#compare=lomse) | — |
 | [Дома на Линденмаркте](https://kenigsberg.live/#photo=lomse-2) | [Детали](https://kenigsberg.live/#details=lomse-2) | [3D](https://kenigsberg.live/#compare=lomse-2) | — |
 | [Рыбный рынок у воды](https://kenigsberg.live/#photo=fish) | [Детали](https://kenigsberg.live/#details=fish) | [3D](https://kenigsberg.live/#compare=fish) | — |
 | [От рынка к Кузнечному мосту](https://kenigsberg.live/#photo=fish-2) | [Детали](https://kenigsberg.live/#details=fish-2) | [3D](https://kenigsberg.live/#compare=fish-2) | — |
 | [Рыночный день у ратуши Альтштадта](https://kenigsberg.live/#photo=alt-rathaus) | [Детали](https://kenigsberg.live/#details=alt-rathaus) | [3D](https://kenigsberg.live/#compare=alt-rathaus) | [Рамка](https://kenigsberg.live/#frame=alt-rathaus) · [Общий план](https://kenigsberg.live/#house=alt-rathaus) |
-| [Башня Альтштадтской ратуши](https://kenigsberg.live/#photo=alt-rathaus-2) | [Детали](https://kenigsberg.live/#details=alt-rathaus-2) | [3D](https://kenigsberg.live/#compare=alt-rathaus-2) | — |
+| [Башня Альтштадтской ратуши](https://kenigsberg.live/#photo=alt-rathaus-2) | [Детали](https://kenigsberg.live/#details=alt-rathaus-2) | [3D](https://kenigsberg.live/#compare=alt-rathaus-2) | [Рамка](https://kenigsberg.live/#frame=alt-rathaus) · [Общий план](https://kenigsberg.live/#house=alt-rathaus) |
 | [Фонтан «Ева» на Альтштадтском рынке](https://kenigsberg.live/#photo=altstadt) | [Детали](https://kenigsberg.live/#details=altstadt) | [3D](https://kenigsberg.live/#compare=altstadt) | — |
 | [Лавка Кантера на Ланггассе, 23](https://kenigsberg.live/#photo=altstadt-2) | [Детали](https://kenigsberg.live/#details=altstadt-2) | [3D](https://kenigsberg.live/#compare=altstadt-2) | — |
 | [Фронтон типографии на Ланггассе, 29](https://kenigsberg.live/#photo=altstadt-3) | [Детали](https://kenigsberg.live/#details=altstadt-3) | [3D](https://kenigsberg.live/#compare=altstadt-3) | [Рамка](https://kenigsberg.live/#frame=altstadt-3) · [Общий план](https://kenigsberg.live/#house=altstadt-3) |
