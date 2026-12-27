@@ -3,7 +3,7 @@ import {generate} from './textures.js';
 import {X,Z} from '../blocks.js';
 // Least-squares registration against five bridge landings and the Dom portal.
 const project=(x,z)=>[.46446*x-.08971*z+750.875,.06444*x+.46243*z+745.713];
-export const footprints=[],vessels=[],mounts={},housePlans=[];
+export const footprints=[],vessels=[],mounts={},housePlans=[],frontages=[];
 // Compute the wall normal after registration: the old plan is slightly skewed.
 function picture(id,a,b,x,y,depth,width=2.2){
  const u=unit(a,b),pt=move(move(a,u,x),perp(u),-depth);
@@ -386,6 +386,15 @@ function house(P,o={}){
  wall(a,b,base,h1,storefront?'#fff5df':c,'fac'+(storefront?sf:style),n/4,1,.63,s);
  wall(a,b,h1,h,c,'fac'+style,n/4,floors-1,.88,s);
  ledge(a,b,normal,.19,h1+.16,.30,cap);
+ // Project both ends rather than scaling a doorway by an average map factor.
+ // The animation and upper-floor joinery use precisely the same bays as wall().
+ if(!omit&&group==='Остров'&&len>5){
+  const [u,v]=project(...a),[r,t]=project(...b);
+  const x=X(u),z=Z(v),dx=X(r)-x,dz=Z(t)-z,w=Math.hypot(dx,dz);
+  frontages.push({x:x+dx/2,z:z+dz/2,nx:dz/w,nz:-dx/w,w,h:h*1.03,base:h1*1.03,
+   island:true,n,floors:floors-1,style,seed:count*73+i*19,offset:s*4,
+   balcony:near&&count%3===0&&len>6.25,near,scale:w/len})
+ }
  if(near){
   frontage(a,b,n,h1,h,floors,sf,storefront,normal,cap);
   if(breadSt||mid(a,b)[0]<230)langgasse(a,b,n,h1,h,floors,normal,cap)

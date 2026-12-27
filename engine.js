@@ -4,12 +4,13 @@ import * as T from 'three';
 import {MeshoptDecoder} from './lib/meshopt_decoder.mjs';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {X,Z,buildBlocks,rand,mesh,material,batch} from './blocks.js';
-import {build as buildIsland,footprints,vessels} from './island/model.js';
+import {build as buildIsland,footprints,vessels,frontages} from './island/model.js';
 import {plan} from './plan.js';
 import {terrain} from './terrain.js';
 import {winterSurfaces,flurries} from './winter.js';
 import {quality} from './quality.js';
 import {streetLife} from './street.js';
+import {residentialDetails} from './relief.js';
 import {festival} from './festival.js';
 import {cab} from './cab.js';
 import {motorCar} from './motor.js';
@@ -124,6 +125,7 @@ export async function makeWorld(canvas0,progress){
  const festiveCity=festival(scene,tracks,nav,trains[0].object,ironwork,land.spans);
  const crowd=citizens(scene,tracks,nav,land.spans);
  const winter=winterSurfaces(land,roof,tex,island,processed,dome,tram.scene);
+ const detailsAt=residentialDetails(scene,nav,details.fronts,island,frontages,land.spans.clearance);
  const snowfall=flurries(scene,small),street=streetLife(scene,trains[0].object,details);
  const skiff=new T.Group(),boat=batch();
  boat.box(0,0,0,1.54,.21,3.54,0x714928);
@@ -216,7 +218,7 @@ export async function makeWorld(canvas0,progress){
   crowd(t,camera);skiff.visible=mode==='boat'&&weather!==3;
   if(skiff.visible){skiff.position.set(x,-3.43+sin(t*1.7)*.044,z);skiff.rotation.y=-yaw;skiff.rotation.z=.022*sin(t*1.21)}
   water.uniforms.t.value=t;
-  street(camera,state,t,weather,time,profile);
+  street(camera,state,t,weather,time,profile,detailsAt(camera,profile,weather===3));
   snowfall(camera,t,weather,profile.flakes,state);festiveCity.frame(camera,t)
   gl.render(scene,camera);budget.frame()
  }

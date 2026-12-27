@@ -32,10 +32,65 @@ function frost(){
 }
 function silhouette(){
  return canvasMap(64,128,g=>{
-  g.fillStyle='#1b1220';
-  g.beginPath();g.ellipse(32,22,14,18,0,0,PI*2);g.fill();
-  g.beginPath();g.moveTo(6,128);g.quadraticCurveTo(3,35,22,39);g.lineTo(42,39);
-  g.quadraticCurveTo(61,35,58,128);g.fill()
+  g.filter='blur(1.7px)';g.fillStyle='#241921';
+  g.beginPath();g.ellipse(33,22,13,16,-.21,0,PI*2);g.fill();
+  g.beginPath();g.moveTo(44,17);g.lineTo(49,26);g.lineTo(44,27);
+  g.lineTo(42,33);g.lineTo(36,34);g.lineTo(37,39);
+  g.quadraticCurveTo(55,43,56,62);g.lineTo(61,128);g.lineTo(4,128);
+  g.lineTo(9,65);g.quadraticCurveTo(11,43,25,40);g.lineTo(27,30);g.fill()
+ })
+}
+// Clip UVs at each jamb so the passing figure keeps a constant shoulder width.
+// One dynamic mesh for the whole street, with no shader patches on either GPU.
+function residents(scene){
+ const geometry=new T.BufferGeometry(),indices=[];
+ for(let n=0;n<40*4;n+=4)indices.push(n,n+1,n+2,n,n+2,n+3);
+ const points=new T.Float32BufferAttribute(new Float32Array(40*12),3);
+ const tex=new T.Float32BufferAttribute(new Float32Array(40*8),2);
+ geometry.setAttribute('position',points);geometry.setAttribute('uv',tex);
+ geometry.setIndex(indices);
+ const mat=new T.MeshBasicMaterial({map:silhouette(),transparent:true,opacity:.65,
+  depthWrite:false,side:T.DoubleSide});
+ mat.forceSinglePass=true;
+ const obj=new T.Mesh(geometry,mat);
+ obj.frustumCulled=false;obj.name='Окна · жильцы';scene.add(obj);
+ let count=0;
+ function add(a,u,side,phase){
+  const w=Math.min(a.width*.45,a.height*.345);
+  const x=side*(a.width+w)*(u-.5+.043*sin(2*PI*u));
+  const bottom=a.y-a.height*.5,h=a.height*(.84+.011*sin(phase*6));
+  const l=Math.max(-a.width*.5,x-w/2),r=Math.min(a.width*.5,x+w/2);
+  if(l>=r)return;
+  for(let i=0;i<4;i++){
+   const off=i===0||i===3?l:r;
+   points.setXYZ(4*count+i,a.x+off*cos(a.theta),bottom+(i>1?h:0),a.z+off*sin(a.theta));
+   tex.setXY(4*count+i,.5+side*(off-x)/w,i>1?1:0)
+  }
+  count++
+ }
+ function finish(){
+  geometry.setDrawRange(0,6*count);
+  obj.visible=count>0;
+  if(count)for(const attr of [points,tex]){
+   attr.clearUpdateRanges();attr.addUpdateRange(0,count*4*attr.itemSize);attr.needsUpdate=true
+  }
+  count=0
+ }
+ return {add,finish}
+}
+function lace(){
+ return canvasMap(72,144,g=>{
+  // A scalloped cloth edge. The outer selvage stays attached to the frame.
+  for(let i=0;i<5;i++){
+   const x=i*12;
+   const grad=g.createLinearGradient(x,0,x+14,0);
+   grad.addColorStop(0,'#805d4166');grad.addColorStop(.52,'#fff5d5da');grad.addColorStop(1,'#e4c49b74');
+   g.fillStyle=grad;g.beginPath();g.moveTo(x,0);g.lineTo(x+13,0);
+   g.quadraticCurveTo(x+18-2*i,80,x+15,138);
+   g.quadraticCurveTo(x+5,145,x,138);
+   g.quadraticCurveTo(x+5-2*i,80,x,0);g.fill()
+  }
+  g.fillStyle='#ffeaca8a';g.fillRect(0,125,62,3)
  })
 }
 function batch(scene,map,color,opacity,count,add=false){
@@ -68,14 +123,18 @@ export function streetLife(scene,train,data){
  const halo=radial([[0,1],[.5,.4],[.82,.07],[1,0]]);
  const pools=batch(scene,halo,0xffa957,.24,72,true);
  const smoke=batch(scene,radial([[0,.95],[.34,.69],[.64,.26],[1,0]]),0xc7d2dc,.18,25*9);
- const figures=batch(scene,silhouette(),0xffffff,.82,16);
- const unlit=batch(scene,null,0x293340,.91,16);
- const layers=[pools,smoke,figures,unlit],o=new T.Object3D();
+ const figures=residents(scene);
+ const unlit=batch(scene,null,0x452821,.58,40);
+ const curtains=batch(scene,lace(),0xfff4dd,.63,40);
+ const still=matchMedia('(prefers-reduced-motion: reduce)');
+ const moving=opts.get('rooms')!=='0';
+ unlit.name='Окна · шторы';curtains.name='Окна · тюль';
+ const layers=[pools,smoke,unlit,curtains],o=new T.Object3D();
  function place(layer,x,y,z,w,h){
   o.position.set(x,y,z);o.scale.set(w,h,1);o.updateMatrix();layer.setMatrixAt(layer.count++,o.matrix)
  }
- let cx=Infinity,cz=Infinity,prev,chimneys,shops,rooms;
- return (camera,state,t,weather,hour,profile)=>{
+ let cx=Infinity,cz=Infinity,prev,chimneys,shops;
+ return (camera,state,t,weather,hour,profile,rooms)=>{
   const winter=weather===3,evening=hour>=2,tram=state.mode==='tram';
   ice.visible=winter&&tram&&state.vehicle.cab;
   const {x,z}=camera.position;
@@ -83,7 +142,6 @@ export function streetLife(scene,train,data){
    cx=x;cz=z;prev=profile;
    chimneys=nearest(data.smoke,x,z,174,profile.smoke);
    shops=nearest(data.shops,x,z,92,profile.shops);
-   rooms=nearest(data.rooms,x,z,70,profile.rooms)
   }
   if(enabled){
    if(!started&&shops.length&&camera.position.y<40){
@@ -116,21 +174,29 @@ export function streetLife(scene,train,data){
     }
    }
   }
-  if(evening)for(const a of rooms){
-   o.rotation.set(0,-a.theta,0);
-   const cycle=67+a.seed%113,phase=(t+a.seed*13)%cycle;
-   if(phase<cycle*.23){
-    // A blind drawn from the top, then lifted slowly later in the circuit.
-    const h=a.height*Math.min(1,phase*.63,(cycle*.23-phase)*.55);
-    place(unlit,a.x,a.y+(a.height-h)*.5,a.z,a.width,h)
-   }else{
-    const walk=(t+a.seed*3)%(13+a.seed%32);
-    if(walk>6)continue;
-    const u=walk/6,offset=(u-.5)*a.width;
-    const w=a.width*Math.min(.34,u*2,(1-u)*2);
-    place(figures,a.x+offset*cos(a.theta),a.y-a.height*.135,a.z+offset*sin(a.theta),w,a.height*.73)
+  if(moving&&!still.matches){
+   const count=Math.min(rooms.length,profile.rooms*2+5);
+   for(let j=0;j<count;j++){
+    const a=rooms[j],key=a.seed;
+    const cycle=45+key%42,phase=(t+key*.731)%cycle;
+    o.rotation.set(0,-a.theta,0);
+    if(evening&&phase<8){
+     // The person pauses briefly at the light, then disappears behind the jamb.
+     figures.add(a,phase/8,key%2?1:-1,phase)
+    }else if(key%5===1&&phase>16&&phase<30){
+     const u=Math.min(1,(phase-16)/3,(30-phase)/3);
+     const h=a.height*.9*u*u*(3-2*u);
+     place(unlit,a.x,a.y+(a.height-h)*.5,a.z,a.width,h)
+    }
+    if(key%3!==1){
+     const puff=Math.pow(.5+.5*sin(.41*t+key),3);
+     const w=a.width*(.21+.123*puff+.018*sin(.87*t+key));
+     const offset=(key%2?1:-1)*(a.width-w)*.5;
+     place(curtains,a.x+offset*cos(a.theta),a.y,a.z+offset*sin(a.theta),w,a.height)
+    }
    }
   }
+  figures.finish();
   for(const layer of layers){
    layer.visible=layer.count>0;
    if(layer.visible){

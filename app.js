@@ -259,6 +259,7 @@ function route(){
   return
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
+ if(key==='fpv'){aerial('castle');slug('fpv');watch(true);return}
  if(key==='flight'){startTour();return}
  const seat=/^tram(-exchange|-ring)?-(right|left|rear|sky)$/.exec(key);
  if(seat){
@@ -671,14 +672,48 @@ function progress(n){
  $('status').textContent=(n<30?'Загружаем город':n<85?'Собираем кварталы':'Открываем панораму')+' · '+n+'%';
  document.querySelector('.line div').style.width=n+'%'
 }
-const video=$('film').querySelector('video');
-function watch(e){
- e.preventDefault();$('guide').close();
- $('film').showModal();video.play().catch(()=>{})
+const cinema=$('film'),fpv=$('fpvFilm'),tramFilm=$('tramFilm'),chapters=$('filmChapters');
+const chaptersByTime=[...chapters.querySelectorAll('button')];
+function watch(castle){
+ $('guide').close();$('winterDesk').close();
+ const own=castle?fpv:tramFilm,other=castle?tramFilm:fpv;
+ other.pause();other.hidden=true;
+ if(castle&&!fpv.hasAttribute('src')){
+  // Load the long film only when requested, even on a metered connection.
+  fpv.poster='media/castle-fpv.jpg';
+  const sub=document.createElement('track');
+  sub.kind='subtitles';sub.label='Русский';sub.srclang='ru';sub.default=true;
+  sub.src='media/castle-fpv.ru.vtt';fpv.append(sub);
+  fpv.src='media/castle-fpv.mp4'
+ }
+ $('filmError').hidden=true;
+ $('fpvTab').setAttribute('aria-pressed',String(castle));
+ $('tramTab').setAttribute('aria-pressed',String(!castle));
+ chapters.hidden=!castle;own.hidden=false;
+ if(!cinema.open)cinema.showModal();
+ own.play().catch(()=>{}) // Native play controls remain available if autoplay is blocked.
 }
-$('film').querySelector('.close').onclick=()=>$('film').close();
-$('film').onclose=()=>video.pause();
-$('watch').onclick=$('preview').onclick=$('filmButton').onclick=watch;
+for(const v of [fpv,tramFilm])v.onerror=()=>{
+ if(!v.hidden){$('filmError').hidden=false;$('filmError').querySelector('a').href=v.src}
+};
+fpv.ontimeupdate=()=>{
+ for(const [i,btn] of chaptersByTime.entries()){
+  const here=fpv.currentTime>=+btn.dataset.sec&&(!chaptersByTime[i+1]||fpv.currentTime<+chaptersByTime[i+1].dataset.sec);
+  if(here)btn.setAttribute('aria-current','true');else btn.removeAttribute('aria-current')
+ }
+};
+for(const btn of chaptersByTime)btn.onclick=()=>{
+ fpv.currentTime=+btn.dataset.sec+.3;
+ fpv.play().catch(()=>{})
+};
+cinema.querySelector('.close').onclick=()=>cinema.close();
+cinema.onclose=()=>{
+ if(cinema.open)return;
+ fpv.pause();tramFilm.pause();
+ if(location.hash==='#fpv')slug('castle')
+};
+for(const id of ['deskFpv','fallbackFpv','fpvTab','filmButton'])$(id).onclick=e=>{e.preventDefault();watch(true)};
+$('watch').onclick=$('preview').onclick=$('tramTab').onclick=e=>{e.preventDefault();watch(false)};
 async function start(){
  world=await makeWorld($('city'),progress);nav=world.nav;
  photos=createAlbum(world,(key,pos,id,wide)=>{
@@ -724,7 +759,19 @@ async function start(){
  else route();
  controls();deskControls();memories.restore();progress(94);frame(performance.now())
 }
-start().catch(e=>{
+// A shared film link should also work on machines unable to create a WebGL context.
+async function launchCity(){
+ if(location.hash==='#fpv'){
+  $('status').textContent='Полёт над Королевским замком';
+  watch(true);
+  const leave=()=>cinema.close();
+  window.addEventListener('hashchange',leave);
+  await new Promise(resolve=>cinema.addEventListener('close',resolve,{once:true}));
+  window.removeEventListener('hashchange',leave)
+ }
+ await start()
+}
+launchCity().catch(e=>{
  console.error(e);
  if(document.documentElement.dataset.engine==='WebGPU'&&!location.search.includes('engine=webgl')){
   const url=new URL(location.href);url.searchParams.set('engine','webgl');location.replace(url);return

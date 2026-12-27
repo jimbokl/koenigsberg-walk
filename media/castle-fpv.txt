@@ -1,0 +1,29 @@
+Кёнигсберг. Полёт над Королевским замком
+
+Экскурсия по 3D-реконструкции. Отдельные сцены относятся к разным векам. Облик деревянной крепости, костюмы, движение горожан, отделка интерьеров и дальняя застройка переданы приблизительно.
+
+Веб-версия собрана из 5 000 исходных кадров Three.js. Освещение архитектуры рассчитано в Cycles. Длительность 100 секунд при 50 кадрах в секунду. В проигрывателе можно включить или отключить русский текст.
+
+Фасады и башня
+https://commons.wikimedia.org/wiki/File:Koenigsberg_Schloss_Ostseite_1900.jpg
+https://ru.wikipedia.org/wiki/Замковая_башня_(Кёнигсберг)
+Двор замка
+https://www.loc.gov/pictures/item/2002714016/
+Янтарная комната
+https://www.tzar.ru/science/curatorsarchive/mosyakin-amber-mistery
+https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_foto.cgi?id=104788
+
+Фото мозаики «Вкус» из современной реконструкции Янтарной комнаты — Shakko.
+https://commons.wikimedia.org/wiki/File:Amber_frame_with_florentine_mosaic_Taste_(modern_reconstruction)_01.JPG
+Фрагмент снимка, UV-развёртка и рельеф этой мозаики доступны по CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Материалы и освещение — Poly Haven, CC0.
+https://polyhaven.com/
+Звуки улицы и экипажей — Freesound, CC0.
+https://freesound.org/people/bruno.auzet/sounds/538438/
+https://freesound.org/people/craigsmith/sounds/479797/
+https://freesound.org/people/simgo/sounds/380687/
+https://freesound.org/people/ValentinPetiteau/sounds/563547/
+https://freesound.org/people/Prauchi/sounds/835724/
+Звон и органная тема написаны для этой версии. Тембры синтезированы по гармоникам.

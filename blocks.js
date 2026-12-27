@@ -58,7 +58,7 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row)
  }
  roof.color.setRGB(6.7,6.1,5.9);
- const blocks=[],details={smoke:[],shops:[],rooms:[]};
+ const blocks=[],details={smoke:[],shops:[],fronts:[]};
  let t=performance.now();
  for(let rows of groups.values()){
   const w=batch(),r=batch(),e=batch();let cx=0,cz=0;
@@ -102,7 +102,7 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
      const style=choice??(corner?ix:initial);
      const a=(style%4)/4,b=1-(Math.floor(style/4)+1)/4;
      const uv=[[a+.248,b+.001],[a+.248,b+.248],[a+.002,b+.248],[a+.002,b+.001]];
-     // Reverse the same UV interpolation to pin room animations to lit casements.
+     // Keep the window grid attached to this exact stretch of wall.
      if(near&&size>6){
       const theta=angle,nx=Math.sin(theta),nz=-Math.cos(theta),side=normal;
       const seed=(Math.abs(Math.round(s[0]*137+f[1]*79))+style*5+k*13+j*23)>>>0;
@@ -111,12 +111,9 @@ export async function buildBlocks(scene,data,tex,progress,nav,tracks){
        const [x,z]=mix(s,f);
        details.shops.push({x:x+nx*side*.94,z:z+nz*side*.94,theta,width:size/N,seed})
       }
-      const cell=lit[style][seed%lit[style].length];
-      if(cell){
-       const [x,z]=mix(f,s,(cell.x-4)/504);
-       details.rooms.push({x:x+nx*side*.027,z:z+nz*side*.027,y:h-(cell.y-4)*(h+.08)/506,
-        width:(cell.w-7)*size/(N*504),height:66*(h+.08)/506,theta,seed})
-      }
+      const [x,z]=mix(s,f);
+      if(h>=8&&nav.cell(x+nx*side*1.6,z+nz*side*1.6)!==3)
+       details.fronts.push({x,z,nx:nx*side,nz:nz*side,w:size/N,h,seed,style,lit:lit[style],side})
      }
      w.face([V(s,-.08),V(s,h),V(f,h),V(f,-.08)],color,uv,[.62,1,1,.62])
     }
