@@ -48,6 +48,11 @@ export async function makeWorld(canvas0,progress){
  const cityFace=Promise.race([document.fonts.load('400 64px Koenigsberg','BÖRSE 27').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2200))]);
  // Keep independent files in the browser cache. Retry just the failed
  // transfer on a transient connection error. Never retry a malformed asset.
+ const assetError=(file,cause)=>{
+  const error=new Error('Не удалось открыть '+file,{cause});
+  error.asset=file;
+  throw error
+ };
  const load=async file=>{
   const get=async retry=>{
    const r=await fetch('media/'+file,retry?{cache:'reload'}:undefined);
@@ -67,10 +72,12 @@ export async function makeWorld(canvas0,progress){
   }
   return file.endsWith('.json')?JSON.parse(new TextDecoder().decode(data)):model.parseAsync(data,'media/')
  };
- const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),load('map.json'),load('city.glb'),load('tram.glb?winter'),load('foundry.glb'),
+ const asset=file=>load(file).catch(cause=>assetError(file,cause));
+ const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),asset('map.json'),asset('city.glb'),asset('tram.glb?winter'),asset('foundry.glb'),
  cityFace.then(()=>buildIsland()),
  ...['sky','paving','tile'].map(async n=>{
-   let t=tex[n]=await loader.loadAsync('media/'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
+   const file=n+'.jpg';
+   let t=tex[n]=await loader.loadAsync('media/'+file).catch(cause=>assetError(file,cause));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
    if(n==='tile')t.colorSpace=T.NoColorSpace
  })]);
  progress(29);const {gl,canvas,gpu}=render;

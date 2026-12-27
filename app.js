@@ -883,7 +883,8 @@ async function launchCity(){
 launchCity().catch(e=>{
  dispatchEvent(new Event('kl:scene_error'));
  console.error(e);
- if(document.documentElement.dataset.engine==='WebGPU'&&!location.search.includes('engine=webgl')){
+ // A missing model, map or texture cannot be fixed by changing the renderer.
+ if(!e?.asset&&document.documentElement.dataset.engine==='WebGPU'&&!location.search.includes('engine=webgl')){
   const url=new URL(location.href);url.searchParams.set('engine','webgl');location.replace(url);return
  }
  if(window.klLoading){window.klLoading.fail();return}
