@@ -80,6 +80,11 @@ export async function plan(d){
   for(let [x,y,a,b,w] of d.bridges){
    g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.strokeStyle='#856747';g.lineWidth=w;g.stroke();g.strokeStyle='#f6e8ca';g.lineWidth=w*.72;g.stroke()
   }
+  if(this.route?.length){
+   g.beginPath();
+   for(let [a,b] of this.route)g.lineTo(a,b);
+   g.lineWidth=(mini?5:6)/scale;g.strokeStyle='#a53a24';g.lineCap='round';g.stroke()
+  }
   if(!mini){
    g.font='600 '+(20/scale)+'px Golos, sans-serif';g.textAlign='center';
    for(let [n,a,b] of [['Штайндамм',688,419],['Альтштадт',876,750],['Кнайпхоф',874,915],['Ломзе',1127,985],['Лёбенихт',1176,781],['Форштадт',798,1120],['Россгартен',1353,477],['Хаберберг',695,1378],['Трагхайм',962,332],['Лаак',578,607]]){
@@ -87,7 +92,15 @@ export async function plan(d){
    }
   }
   for(let i=0;i<places.length;i++){
-   let [n,,a,b]=places[i];if(i>12&&scale<1.6&&!mini)continue;
+   let [n,,a,b]=places[i];
+   if(i>=13&&i<20&&!mini){
+    const done=this.visited&(1<<(i-13));
+    g.fillStyle=done?'#2a6555':'#9f4c27';g.strokeStyle='#fffae8';g.lineWidth=2/scale;
+    g.beginPath();g.arc(a,b,13/scale,0,Math.PI*2);g.fill();g.stroke();
+    g.fillStyle='#fffae8';g.font='600 '+(17/scale)+'px Golos, sans-serif';g.fillText(done?'✓':'?',a,b+5.9/scale);
+    continue
+   }
+   if(i>12&&scale<1.6&&!mini)continue;
    g.fillStyle=i===selected?'#ca532f':'#24494a';g.strokeStyle='#fffae8';g.lineWidth=(mini?3:2)/scale;
    g.beginPath();g.arc(a,b,(mini?6:i===selected?13:8)/scale,0,Math.PI*2);g.fill();g.stroke()
   }

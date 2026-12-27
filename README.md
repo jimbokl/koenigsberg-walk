@@ -2,7 +2,9 @@
 
 [Облёт за 90 секунд](https://kenigsberg.live/#flight) · [Замок](https://kenigsberg.live/#castle) · [Кнайпхоф, современный остров Канта](https://kenigsberg.live/#island) · [Замковый двор](https://kenigsberg.live/#court) · [Кафедральный собор](https://kenigsberg.live/#dom)
 
-Свободная прогулка по реконструкции центра Кёнигсберга начала XX века. Перетаскивайте панораму, чтобы осмотреться. Дважды нажмите на улицу для перехода. На телефоне двигайтесь джойстиком. В трамвае камера следует за вагоном. Чтобы сменить вагон, ещё раз нажмите «Трамвай».
+Свободная прогулка по реконструкции центра Кёнигсберга начала XX века. Перетаскивайте панораму, чтобы осмотреться. Дважды нажмите на улицу для перехода. На телефоне двигайтесь джойстиком. В [трамвае](https://kenigsberg.live/#tram) и [конной повозке](https://kenigsberg.live/#horse-exchange) есть внешний вид и камера от первого лица. Для выбора остановки и маршрута нажмите название маршрута или повторно выберите транспорт. Два экскурсионных маршрута и стоянки условны. [Место вагоновожатого](https://kenigsberg.live/#tram-cab) и [место кучера](https://kenigsberg.live/#horse-exchange-cab) открываются по прямой ссылке.
+
+[Автомобиль](https://kenigsberg.live/#car) управляется стрелками или джойстиком. В снегопад [лодку](https://kenigsberg.live/#boat) заменяют [коньки](https://kenigsberg.live/#ice). На карте доступна [загадка семи мостов](https://kenigsberg.live/#bridges) по мотивам [городского путеводителя](https://www.klgd.ru/city/tourism/progulki_po_kaliningradu.pdf#page=7). Отметки хранятся в этом браузере.
 
 | Клавиши | Действие |
 | --- | --- |
@@ -12,6 +14,8 @@
 | M | Карта, выбор места и поиск улиц |
 | T / P | Смена времени суток и погоды |
 | Пробел / Esc | Пауза или выход из автоматического облёта |
+| C / пробел | В поездке сменить камеру или приостановить движение |
+| Пробел в автомобиле | Тормоз |
 | F / H | Полный экран и скрытие панелей |
 
 ## Реконструкция
@@ -21,7 +25,7 @@
 - [Городской план Кёнигсберга 1905 года, Furfur, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg). [Локальная версия SVG](media/1905.svg) с нормализованной кодировкой. План переработан в слои суши и воды, кварталов, парков, путей и топонимов. Контуры упрощены, мосты и пути совмещены с моделями. План, производные данные в [map.json](media/map.json), производная картография и геометрия кварталов распространяются по [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [План Кнайпхофа 1938 года](https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_karteninfos.cgi?id=4829&typ=o), [материалы о застройке острова](https://kneiphof.ru/about/) и [городская история района](https://www.klgd.ru/city/history/gubin/moskovs.php).
 - [Кёнигсбергский замок](https://ru.wikipedia.org/wiki/Кёнигсбергский_замок), [Замковая башня](https://ru.wikipedia.org/wiki/Замковая_башня_(Кёнигсберг)), [архивные фотографии замка](https://tripofrussia.ru/regions/zamok-kenigsberg).
-- Текстуры и небо [Poly Haven](https://polyhaven.com/), звуковая среда из записей [Prauchi](https://freesound.org/people/Prauchi/sounds/835724/) и [ValentinPetiteau](https://freesound.org/people/ValentinPetiteau/sounds/563547/), CC0.
+- Текстуры и небо [Poly Haven](https://polyhaven.com/), звуковая среда из записей [Prauchi](https://freesound.org/people/Prauchi/sounds/835724/) и [ValentinPetiteau](https://freesound.org/people/ValentinPetiteau/sounds/563547/), CC0. Звуки колёс и копыт основаны на фрагментах записей [guynoland](https://freesound.org/people/guynoland/sounds/549882/) и [HenKonen](https://freesound.org/people/HenKonen/sounds/797673/), CC0. Это современная звуковая иллюстрация.
 - Three.js [MIT](lib/LICENSE), meshoptimizer [MIT](lib/LICENSE.md). Шрифты [Golos Text](media/Golos-LICENSE.txt) и [Literata](media/Literata-LICENSE.txt) по SIL Open Font License.
 
 ## Запуск

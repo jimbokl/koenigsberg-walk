@@ -109,7 +109,9 @@ export function terrain(scene,d,tex,plan,gpu){
   }j++
  }
  scene.add(leaf,bark);leaf.castShadow=leaf.receiveShadow=bark.castShadow=true;
- return {water,tracks,mat,lawn,leaves:m}
+ const ice=new T.MeshStandardMaterial({color:0xb8d8e6,roughness:.27,metalness:.08,bumpMap:tex.tile,bumpScale:.035});
+ function freeze(v){lake.material=v?ice:water}
+ return {water,tracks,mat,lawn,leaves:m,freeze}
 }
 function waterTSL(gpu){
  const {uniform,vec3,positionWorld,cameraPosition,normalize,sin,cos,mix,reflect,dot,pow,max,clamp,smoothstep,length}=gpu.TSL;

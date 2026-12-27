@@ -267,3 +267,20 @@ export function citizens(scene,tracks,plan){
   update(camera);
  }
 }
+
+export function coach(scene){
+ const src=new T.Group(),root=new T.Group(),anim=[];
+ root.rotation.x=-pi/2;scene.add(root);
+ carriage(src,0,0,0,anim,1,0x193e39,0x673923);
+ const update=batch(src,root);
+ return (s,camera)=>{
+  root.visible=s.mode==='carriage';
+  if(!root.visible)return;
+  const {x,z,a,dist}=s.vehicle;
+  for(let f of anim)f(dist);
+  const coach=src.children[0];
+  coach.position.set(x-1.07*Math.sin(a),-z-1.07*Math.cos(a),.02);
+  coach.rotation.z=pi/2-a;
+  update(camera)
+ }
+}

@@ -39,6 +39,16 @@
    <div id="browse" class="glass"><button id="prev" title="Предыдущее место" aria-label="Предыдущее место"><i data-i="prev"></i></button><b></b><button id="next" title="Следующее место" aria-label="Следующее место"><i data-i="next"></i></button></div>
   </div>
  </section>
+ <section id="ride" class="location" hidden>
+  <div class="tripHeader"><button id="routes" class="glass">Маршрут</button><small id="remaining"></small></div>
+  <h1 id="station"></h1>
+  <div class="tripButtons glass">
+   <button id="cab">Из кабины</button><b></b>
+   <button id="hold">Пауза</button>
+   <button id="skip" title="К следующей остановке" aria-label="Следующая остановка"><i data-i="skip"></i></button><b></b>
+   <button id="leave">Выйти</button>
+  </div>
+ </section>
  <div id="player" class="glass" hidden>
   <button id="play" aria-label="Приостановить облёт"><i data-i="pause"></i></button>
   <input id="seek" type="range" min="0" max="90" value="0" step=".1" aria-label="Положение в полёте">
@@ -48,6 +58,8 @@
   <button data-mode="walk"><i data-i="walk"></i>Пешком</button>
   <button data-mode="fly"><i data-i="fly"></i>Полёт</button>
   <button data-mode="tram"><i data-i="tram"></i>Трамвай</button>
+  <button data-mode="carriage"><i data-i="coach"></i>Повозка</button>
+  <button data-mode="car"><i data-i="car"></i>Авто</button>
   <button data-mode="boat"><i data-i="boat"></i>Лодка</button>
  </div>
  <button id="openMap" title="Открыть карту · M"><canvas id="mini" width="304" height="304"></canvas><em>С</em><span class="glass"><i data-i="map"></i>Карта <kbd>M</kbd></span></button>
@@ -60,6 +72,7 @@
   <section>
    <div class="heading"><h2 id="mapTitle">Карта города</h2><button class="close" aria-label="Закрыть карту"><i data-i="x"></i></button></div>
    <label><i data-i="search"></i><input id="search" type="search" placeholder="Место или улица" aria-label="Найти место или улицу"></label>
+   <button id="hunt">Семь мостов <span id="tally"></span></button>
    <div id="results"></div>
   </section>
   <div class="plan">
@@ -68,6 +81,20 @@
    <span class="glass" id="mapHint">Нажмите на карту, чтобы переместиться</span>
   </div>
  </div>
+</dialog>
+<dialog id="itinerary" class="paper">
+ <div class="heading"><h2>Выберите посадку</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <p>Два экскурсионных маршрута по путям на плане 1905 года. Названия остановок и интервалы условные.</p>
+ <div id="lines"></div>
+</dialog>
+<dialog id="puzzle" class="paper">
+ <div class="heading"><h2>Семь мостов</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+ <p>Получится ли пересечь все семь мостов старого Кёнигсберга по одному разу за одну непрерывную прогулку?</p>
+ <p>Посетите середину каждой переправы в любом порядке, чтобы открыть ответ. Можно выбирать мосты в списке или искать знаки вопроса на карте.</p>
+ <div id="bridgeList"></div>
+ <section id="answer" hidden><h3>Разгадка Эйлера</h3>
+ <p>Такого пути нет. К каждому из четырёх участков суши ведёт нечётное число мостов. При каждом посещении нужны мост для входа и мост для выхода. Только начало и конец пути могут остаться без пары, а у нас таких мест четыре.</p>
+ <a href="https://www.klgd.ru/city/tourism/progulki_po_kaliningradu.pdf#page=7" target="_blank">Городской путеводитель о задаче 1736 года</a></section>
 </dialog>
 <dialog id="story" class="paper">
  <div class="heading"><small id="placeName"></small><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
@@ -86,11 +113,12 @@
  <dt>Скрыть панель</dt><dd>H</dd>
  </dl>
  <p>Нажмите «Облёт», чтобы за полторы минуты пролететь от замка к собору. Пробел ставит полёт на паузу, Esc возвращает управление.</p>
- <p>Трамвай едет сам. Нажмите «Трамвай» ещё раз, чтобы сменить вагон. Чтобы сойти, выберите «Пешком». В лодке поворачивайте камеру по ходу движения.</p>
+ <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
+ <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
  <details><summary>О реконструкции и источниках</summary>
  <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
  <p>Модель Кнайпхофа опирается на <a href="https://www.bildarchiv-ostpreussen.de/cgi-bin/bildarchiv/suche/show_karteninfos.cgi?id=4829&amp;typ=o" target="_blank">план 1938 года</a> и <a href="https://kneiphof.ru/about/" target="_blank">исторические материалы</a>. Замок восстановлен по планам и <a href="https://tripofrussia.ru/regions/zamok-kenigsberg" target="_blank">фотографиям</a>. Обычные дома, часть фасадов, движение и озеленение показаны условно.</p>
- <p>Звуки природы <a href="https://freesound.org/people/Prauchi/sounds/835724/" target="_blank">Prauchi</a> и <a href="https://freesound.org/people/ValentinPetiteau/sounds/563547/" target="_blank">ValentinPetiteau</a>. <a href="https://github.com/jimbokl/koenigsberg-walk" target="_blank">Код и материалы</a>.</p>
+ <p>Звуки природы <a href="https://freesound.org/people/Prauchi/sounds/835724/" target="_blank">Prauchi</a> и <a href="https://freesound.org/people/ValentinPetiteau/sounds/563547/" target="_blank">ValentinPetiteau</a>. Звуки повозки <a href="https://freesound.org/people/guynoland/sounds/549882/" target="_blank">guynoland</a>, трамвая <a href="https://freesound.org/people/HenKonen/sounds/797673/" target="_blank">HenKonen</a>. <a href="https://github.com/jimbokl/koenigsberg-walk" target="_blank">Код и материалы</a>.</p>
  </details>
  <footer><span id="engine"></span><a id="change" href="?engine=webgl">Сменить режим</a></footer>
 </dialog>

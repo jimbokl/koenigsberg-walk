@@ -5,7 +5,9 @@ import {X,Z,buildBlocks,rand,mesh,material,batch} from './blocks.js';
 import {build as buildIsland,footprints,vessels} from './island/model.js';
 import {plan} from './plan.js';
 import {terrain} from './terrain.js';
-import {citizens} from './life.js';
+import {cab} from './cab.js';
+import {motorCar} from './motor.js';
+import {citizens,coach} from './life.js';
 
 const {PI,sin,cos}=Math;
 const opt=new URLSearchParams(location.search);
@@ -82,7 +84,8 @@ export async function makeWorld(canvas0,progress){
   const p=tracks[i];let tramcar=tram.scene.clone();tramcar.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
   scene.add(tramcar);trains.push({i,object:tramcar,s:p.nearest(X(x),Z(y)),path:p})
  }
- const crowd=citizens(scene,tracks,nav);
+ const cabView=cab(trains[0].object);
+ const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
  const drops=new T.BufferGeometry(),pts=new Float32Array(4000*3);
@@ -100,7 +103,7 @@ export async function makeWorld(canvas0,progress){
  for(let k of [-1,1])boat.face([[k*.8,.54,-1.84],[k*.69,.54,-1.84],[0,.656,-2.91],[0,.656,-3.04]],0xd29b5f);
  boat.box(0,.09,1.79,1.54,.38,.1,0x674228);boat.done(skiff,material(),false);scene.add(skiff);
  function environment(hour=0,air=0){
-  weather=air;time=hour;
+  weather=air;time=hour;land.freeze(air===3);
   const [fog,sky,ground,amb,dir,brightness,col,sphere,riv]=[
    [0xc5c5c1,0xe2edff,0xd3c1b0,1.53,[-.48,.57,.97],3.08,0xffedcf,0xfff8ef,0x2d6872],
    [0xd1e0e6,0xe5f2ff,0xdac6a7,1.97,[.45,1.18,.54],2.36,0xfff4e3,0xffffff,0x3c849e],
@@ -133,6 +136,7 @@ export async function makeWorld(canvas0,progress){
  function renderFrame(state,t,dt){
   let {x,z,h,yaw,pitch,mode}=state;
   camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
+  cabView(state);auto(state,camera,nav);horse(state,camera);
   dome.position.copy(camera.position);dome.position.y-=46;dome.rotation.y=-1.24;
   if(shadowPoint.distanceToSquared(camera.position)>90*90){
    shadowPoint.copy(camera.position);sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(skyDir,535);sun.shadow.needsUpdate=true;
@@ -149,12 +153,15 @@ export async function makeWorld(canvas0,progress){
    }
    lastCull=t
   }
+  const riding=mode==='tram'||mode==='carriage';
   for(let train of trains){
    let a=train.path.at(train.s+5.25*t);
-   train.object.visible=Math.hypot(x-a.x,z-a.z)<430;
+   const own=mode==='tram'&&train===trains[0];
+   if(own)a=state.vehicle;
+   train.object.visible=own||Math.hypot(x-a.x,z-a.z)<430&&(!riding||Math.hypot(state.vehicle.x-a.x,state.vehicle.z-a.z)>26);
    train.object.position.set(a.x,.051,a.z);train.object.rotation.y=PI/2-a.a
   }
-  crowd(t,camera);skiff.visible=mode==='boat';
+  crowd(t,camera);skiff.visible=mode==='boat'&&weather!==3;
   if(skiff.visible){skiff.position.set(x,-3.43+sin(t*1.7)*.044,z);skiff.rotation.y=-yaw;skiff.rotation.z=.022*sin(t*1.21)}
   water.uniforms.t.value=t;
   if(precipitation.visible){

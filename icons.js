@@ -1,4 +1,8 @@
 const paths={
+ skip:'M6 4l10 8-10 8ZM19 4v16',
+ coach:'M2 14h16l1-4-3-3H2l3 7m10 0V7M3 7 5 3h8l2 4m-6 0v7m9-2 4-2v5M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+ car:'M3 17v-6l3-7h12l3 7v6H3ZM3 10h18M5 18v2h2v-2m10 0v2h2v-2M6 14h2m8 0h2M4 9 2 8m18 1 2-1',
+ skate:'M7 3h6v6l7 4v3H6V3ZM9 16v4m8-4v4M3 20h17l2-2M11 7h3m-3 3h4',
  play:'M6 3l14 9-14 9Z',pause:'M7 4h3v16H7zM14 4h3v16h-3z',
  castle:'M2 21V8h4v13M2 8l2-5 2 5m12 13V8h4v13M18 8l2-5 2 5M6 12h12m-9 0V7l3-6 3 6v5M1 21h22m-13 0v-4a2 2 0 0 1 4 0v4',
  cathedral:'M2 21h20M3 21V9l3-8 3 8v12m0-12 9 2 3 5v5M9 16h12M6 11v2m6 5v1m4-1v1',

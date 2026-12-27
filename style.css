@@ -198,3 +198,57 @@ input{padding:0;background:none;border:0;outline:0;width:100%;min-width:0;font-s
 @media(max-width:650px){#tour{padding:0 10px;font-size:12px;gap:4px}#player{width:calc(100% - var(--pad)*2)}.touring .location{max-width:90%;bottom:calc(78px + env(safe-area-inset-bottom))}}
 @media(max-height:600px){#tour{padding:0 9px}}
 
+
+#modes button{width:clamp(59px,5.25vw,77px)}
+#ride h1{margin:8px 0 16px}
+.tripHeader,.tripButtons{display:inline-flex;gap:8px;align-items:center}
+#routes{padding:7px 13px;font-size:13px}
+.tripHeader small{font-size:11px;letter-spacing:1.2px;text-shadow:0 1px 5px #000}
+.tripHeader small:before{display:none}
+.tripButtons{gap:0;padding:4px 7px}
+.tripButtons button{padding:0 9px;font-size:13px}
+#lines h3{margin:16px 0 6px;font-size:16px}
+#lines button{width:100%;display:flex;justify-content:space-between;font-size:14px;padding:9px 5px;border-bottom:1px solid #14252619}
+#lines button:before{content:'';border:2px solid #ac6534;width:7px;height:7px;border-radius:100%}
+#lines button:hover{background:#e8dfcb}
+#lines span{font-size:12px;color:#664527;margin-left:auto}
+@media(min-width:921px) and (max-width:1120px){
+ #modes{left:54%}
+ #modes button{font-size:11px}
+}
+@media(max-width:920px){
+ #modes button{width:min(14.86vw,72px);font-size:clamp(9px,2.7vw,12px)}
+}
+@media(max-width:650px){
+ .tripButtons{padding:3px}
+ .tripButtons button{padding:0 6px;min-width:28px;font-size:12px}
+ .tripButtons b{margin:0 2px}
+ #ride h1{margin:6px 0 12px}
+ #routes{font-size:11px;padding:7px 8px}
+ .tripHeader small{font-size:9px;letter-spacing:.5px}
+}
+@media(max-width:386px){
+ body:is([data-mode=carriage],[data-mode=tram]) #openMap{bottom:calc(182px + env(safe-area-inset-bottom))}
+ #ride{max-width:100%}
+}
+@media(max-height:600px){
+ #modes button{width:clamp(45px,6.6vw,60px);font-size:9px}
+ #modes{left:56%}
+ .tripButtons button{padding:0 5px;min-width:27px;font-size:11px}
+ .tripButtons b{margin:0}
+ #ride h1{margin:4px 0 8px}
+ .tripHeader small{font-size:9px;letter-spacing:.5px}
+ #routes{font-size:11px;padding:5px 9px}
+}
+
+
+#hunt{background:#e8dfcb;color:var(--ink);margin:0 18px 8px;justify-content:space-between;padding:10px 14px;border-radius:20px;font-size:14px}
+#hunt:hover{background:#e2d1af}
+#tally{color:#8e4426;font-weight:600}
+#bridgeList button{width:100%;padding:8px 0;justify-content:space-between;border-top:1px solid #14252619}
+#bridgeList span{width:24px;line-height:24px;background:#904528;color:var(--paper);border-radius:50%}
+#answer h3{font:500 22px Literata,serif;margin:13px 0 0}
+#answer a{font-size:13px}
+@media(max-width:650px){#hunt{padding:7px 14px;margin:2px 14px 5px}}
+@media(min-width:921px) and (max-width:980px){#modes{left:55%}#modes button{width:56px}}
+

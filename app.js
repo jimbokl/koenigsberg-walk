@@ -1,3 +1,6 @@
+import {bridgeHunt} from './bridges.js';
+import {parking,drive} from './motor.js';
+import {transportTours,enableBell,mixWheels} from './rides.js';
 import {flight,duration} from './flight.js';
 import {Vector3} from 'three';
 import {makeWorld} from './engine.js';
@@ -12,7 +15,8 @@ const modes=[...document.querySelectorAll('[data-mode]')];
 const timeNames=['Утро','День','Вечер','Ночь'],weatherNames=['Ясно','Туман','Дождь','Снег'];
 const slugs=['gate','court','dom','langgasse','exchange','lake','fish','altstadt','rathaus','steindamm','synagogue','garden','church'];
 const state={mode:'fly',x:0,z:0,h:78,yaw:0,pitch:0};
-let world,nav,selected=0,overview='',seconds=0,train,turn=0,time=0,weather=0;
+let world,nav,tours,hunt,selected=0,overview='',seconds=0,time=0,weather=0,iceX=0,iceZ=0;
+const riding=()=>state.mode==='tram'||state.mode==='carriage';
 let mx=0,mz=0,lift=0,toast,refresh=true,ready=false;
 const down=new Set(),keys=(...list)=>list.some(k=>down.has(k))?1:0;
 const modal=()=>document.querySelector('dialog[open]');
@@ -47,9 +51,11 @@ function endTour(){
 function setMode(mode){
  endTour();
  $('message').classList.remove('show');
- state.mode=mode;refresh=true;
+ state.mode=mode;refresh=true;nav.route=null;iceX=iceZ=0;
+ document.querySelector('.location').hidden=riding();
+ $('ride').hidden=!riding();
  for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
- $('vertical').hidden=mode!=='fly';$('stick').hidden=mode==='tram';
+ $('vertical').hidden=mode!=='fly';$('stick').hidden=riding();
  document.body.dataset.mode=mode
 }
 function slug(s){history.replaceState(null,'','#'+s)}
@@ -93,7 +99,13 @@ function jump(id){
 }
 function route(){
  const key=location.hash.slice(1);
+ if(key==='bridges'){aerial('island');hunt.show();return}
  if(key==='flight'){startTour();return}
+ if(/^(tram|horse)(-exchange)?(-cab)?$/.test(key)){
+  tours.board(key.includes('exchange')?1:0,0,key.startsWith('horse')?'carriage':'tram',key.endsWith('cab'));return
+ }
+ if(key==='car'){aerial('castle');transport('car');return}
+ if(key==='ice'||key==='boat'){aerial('island');weather=key==='ice'?2:3;environment(true);transport('boat');return}
  const id=slugs.indexOf(key)>=0?slugs.indexOf(key):/^p\d+$/.test(key)?Number(key.slice(1)):-1;
  if(id>=0&&id<nav.entries.length)jump(id);
  else aerial(key==='island'?'island':'castle')
@@ -105,36 +117,35 @@ function story(){
  $('story').showModal()
 }
 function transport(mode){
- if(mode==='tram'){
-  const trains=world.trains;
-  if(state.mode==='tram')train=trains[(trains.indexOf(train)+1)%trains.length];
-  else if(overview)train=trains[overview==='island'?2:0];
-  else {
-   const distance=a=>{let p=a.path.at(a.s+seconds*5.25);return hypot(p.x-state.x,p.z-state.z)};
-   train=trains.reduce((a,b)=>distance(a)<distance(b)?a:b)
-  }
-  setMode('tram');turn=0;state.pitch=-.17;ride();
-  label(closest(state.x,state.z));msg('Трамвай едет сам · Нажмите ещё раз, чтобы сменить вагон')
+ if(mode==='tram'||mode==='carriage'){
+  if(mode===state.mode){tours.choose();return}
+  const west=overview==='island'||!overview&&[3,4,8,13,17,18].includes(selected);
+  const stop=overview?0:west?({13:1,3:2,8:2,17:3,18:3,4:4}[selected]||0):({7:1,14:2,2:3,16:4,10:5}[selected]||0);
+  tours.board(west?1:0,stop,mode);
+ }else if(mode==='car'){
+  if(mode===state.mode)return;
+  if(overview)jump(overview==='island'?3:0);
+  if(state.mode==='boat')move(state.x,state.z);
+  const pos=parking(nav,state.x,state.z,state.yaw);
+  if(!pos){msg('Выберите на карте более широкую улицу');return}
+  [state.x,state.z]=pos;
+  Object.assign(state,{heading:state.yaw,steer:0,speed:0,spin:0,h:3.47,pitch:-.23});
+  setMode(mode);label(closest(...pos));slug('car');msg('Авто · Вперёд и назад — газ и реверс, влево и вправо — руль')
  }else if(mode==='boat'){
   const atStart=overview||!nav.nearest(state.x,state.z,'boat',90);
   if(atStart){move(X(855),Z(789.8),'boat');state.yaw=2.087}
   else {move(state.x,state.z,'boat');state.yaw=2.06}
-  msg('Лодка · Вперёд по направлению взгляда')
+  slug(weather===3?'ice':'boat');
+  msg(weather===3?'Коньки · Разгонитесь и скользите по льду':'Лодка · Вперёд по направлению взгляда')
  }else if(mode==='fly'){
   if(state.mode==='fly')return;
-  state.h=58;state.pitch=-.39;setMode(mode);
+  state.h=58;state.pitch=-.39;setMode(mode);label(selected);
   msg('Высота · Q и E или колёсико мыши')
  }else if(overview)jump(overview==='castle'?0:2);
  else if(state.mode!=='walk'){
-  const offset=state.mode==='tram'?3.4:0;
-  if(!move(state.x+cos(state.yaw)*offset,state.z+sin(state.yaw)*offset))jump(selected)
+  if(riding()){$('leave').click();return}
+  if(!move(state.x,state.z))jump(selected);else slug('p'+selected)
  }
-}
-function ride(){
- const p=train.path.at(train.s+5.25*seconds);
- const behind=train.path.at(train.s+5.25*seconds-11);
- const heading=atan2(p.x-behind.x,behind.z-p.z);
- state.x=behind.x;state.z=behind.z;state.yaw=heading+turn;state.h=4.46
 }
 function step(dx,dz){
  const pieces=Math.ceil(hypot(dx,dz)/.27);
@@ -155,10 +166,19 @@ function motion(dt){
    return
   }
  }
- if(state.mode==='tram'){ride();return}
+ if(riding()){tours.update(dt);return}
  let forward=keys('KeyW','ArrowUp')-keys('KeyS','ArrowDown')+mz;
  let right=keys('KeyD','ArrowRight')-keys('KeyA','ArrowLeft')+mx;
+ if(state.mode==='car'){drive(state,nav,forward,right,keys('Space'),dt);return}
  const fly=state.mode==='fly',boat=state.mode==='boat';
+ if(boat&&weather===3){
+  state.h=-1.73;
+  const a=state.yaw,q=dt*7/Math.max(1,hypot(forward,right));
+  iceX=(iceX+q*(sin(a)*forward+cos(a)*right))*Math.exp(-dt*.96);
+  iceZ=(iceZ+q*(sin(a)*right-cos(a)*forward))*Math.exp(-dt*.96);
+  step(iceX*dt,iceZ*dt);return
+ }
+ if(boat)state.h=-2.17;
  const fast=keys('ShiftLeft','ShiftRight');
  let speed=(fly?clamp(state.h*.26,14,54):boat?5.5:2.55)*(fast?2.45:1)*dt/Math.max(1,hypot(forward,right));
  if(fly){
@@ -172,10 +192,11 @@ function motion(dt){
 }
 function look(dx,dy){
  const v=PI/Math.max(innerHeight,480)*.8;
- if(state.mode==='tram')turn+=dx*v;
+ if(riding())tours.look(dx*v);
  state.yaw+=dx*v;state.pitch=clamp(state.pitch-dy*v,-1.51,1.48)
 }
 function streetAt(x,y){
+ if(riding())return;
  const p=world.camera.position;
  vec.set(2*x/innerWidth-1,1-2*y/innerHeight,.5).unproject(world.camera).sub(p).normalize();
  if(vec.y>=-.008)return;
@@ -188,6 +209,10 @@ function streetAt(x,y){
 function environment(air){
  if(air)weather=(weather+1)%4;else time=(time+1)%4;
  world.environment(time,weather);
+ const boat=document.querySelector('[data-mode=boat]');
+ icon(boat.firstElementChild,weather===3?'skate':'boat');
+ boat.lastChild.textContent=weather===3?'Коньки':'Лодка';iceX=iceZ=0;
+ if(state.mode==='boat')slug(weather===3?'ice':'boat');
  $('time').lastElementChild.textContent=timeNames[time];
  icon($('time').firstElementChild,['dawn','sun','dusk','moon'][time]);
  icon($('weather').firstElementChild,['cloud','fog','rain','snow'][weather]);
@@ -220,7 +245,7 @@ function controls(){
  $('weather').onclick=()=>environment(true);
  $('air').volume=.53;
  $('sound').onclick=async()=>{
-  const sound=$('air');
+  const sound=$('air');if(sound.paused)enableBell();
   try{if(sound.paused)await sound.play();else sound.pause()}
   catch{msg('Не удалось включить звук');return}
   icon($('sound').firstElementChild,sound.paused?'mute':'volume');
@@ -250,6 +275,10 @@ function controls(){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
+  if(riding()&&['Space','KeyC'].includes(e.code)){
+   e.preventDefault();if(!e.repeat)$(e.code==='Space'?'hold':'cab').click();return
+  }
+  if(state.mode==='car'&&e.code==='Space')e.preventDefault();
   if(touring&&e.code==='Space'){e.preventDefault();if(!e.repeat)$('play').click();return}
   if(touring&&e.target===$('seek')&&e.code.startsWith('Arrow'))return;
   if(e.code==='Escape')endTour();
@@ -266,6 +295,7 @@ function controls(){
  });
  addEventListener('keyup',e=>down.delete(e.code));
  addEventListener('blur',reset);
+ document.addEventListener('visibilitychange',()=>{reset();if(document.hidden)mixWheels(state,false)});
  let drag=null,tap=null;
  canvas.onpointerdown=e=>{
   if(!e.isPrimary)return;
@@ -292,7 +322,7 @@ function controls(){
   endTour();
   e.preventDefault();
   if(state.mode==='fly')state.h=clamp(state.h*Math.exp(e.deltaY*.00125),5,420);
-  else if(state.mode!=='tram')step(-sin(state.yaw)*e.deltaY*.011,cos(state.yaw)*e.deltaY*.011)
+  else if(!riding()&&state.mode!=='car')step(-sin(state.yaw)*e.deltaY*.011,cos(state.yaw)*e.deltaY*.011)
  };
  [...$('vertical').children].forEach((b,i)=>{
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);lift=i?-1:1;state.h=clamp(state.h+3*lift,5,420)};
@@ -316,10 +346,11 @@ function frame(now){
   seconds+=dt;motion(dt);
   world.renderFrame(state,seconds,dt);
   if(refresh||now-lastMini>125){
+   hunt.check();
    const {x,z,yaw,mode}=state;
    if(!prev||refresh||hypot(prev.x-x,prev.z-z)>1||Math.abs(yaw-prev.yaw)>.04){
     const [u,v]=M(x,z);
-    if(!refresh&&!overview&&mode!=='fly'&&!touring){
+    if(!refresh&&!overview&&mode!=='fly'&&!touring&&!riding()){
      const entry=nav.entries[selected];
      if(hypot(X(entry[2])-x,Z(entry[3])-z)>84){
       const id=closest(x,z);
@@ -332,6 +363,7 @@ function frame(now){
    lastMini=now
   }
  }
+ mixWheels(state,!modal()&&!document.hidden);
  if(!ready){
   ready=true;progress(100);$('hud').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -348,7 +380,7 @@ function progress(n){
 }
 async function start(){
  world=await makeWorld($('city'),progress);nav=world.nav;
- route();controls();progress(94);frame(performance.now())
+ hunt=bridgeHunt(nav,state,jump,msg);tours=transportTours(world,state,{setMode,slug,label,move});route();controls();progress(94);frame(performance.now())
 }
 start().catch(e=>{
  console.error(e);
