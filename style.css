@@ -393,8 +393,8 @@ body:has(#concert:not([hidden])) #tramCaptions{display:none}
  #hud #message{top:58px;max-width:57vw}
 }
 
-@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Italic.woff2') format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Regular.woff2?gables27') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Koenigsberg;src:url('media/Koenigsberg-Italic.woff2?gables27') format('woff2');font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:Kaliningrad;src:url('media/Kaliningrad-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 #home,#load h2,#welcomeTitle,#station,#russian,#typeTitle,#nowPlaying{font-family:Koenigsberg,Literata,Georgia,serif;font-weight:400;letter-spacing:.01em}
 #station,#russian{font-size:clamp(28px,2.77vw,47px);line-height:1.04}

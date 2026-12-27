@@ -98,7 +98,7 @@ export function winterSurfaces(land,roof,tex,island,processed,dome,tram){
    m.emissive.setHex(0xffe6be);lit.push(m)
   }
   if(id.startsWith('fac')){
-   if(!lights.has(id))lights.set(id,windows(Number(id.slice(3))));
+   if(!lights.has(id))lights.set(id,m.userData.windowLight||windows(Number(id.slice(3))));
    m.emissiveMap=lights.get(id);m.emissive.setHex(0xffedc9);lit.push(m)
   }
  });

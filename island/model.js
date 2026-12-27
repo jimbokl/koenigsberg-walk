@@ -102,6 +102,61 @@ function gable(a,b,h,r,c,fancy,front){
  }
  for(let e of [a,b])if(!fancy)rod(up(e,h),up(mid(a,b),t),.28,front?limestone:c)
 }
+// Island-local waypoints sampled from the two existing rails. These only select
+// embellishments and never participate in parcel generation or navigation.
+const promenades=[
+ [[221,27],[192,152],[161,232],[132,335],[118,370]],
+ [[414,125],[379,149],[363,187],[372,203],[412,220],[434,281],[435,303],[465,328],[527,353],[567,365]]
+];
+function roadside(p,normal){
+ for(const path of promenades)for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],x=b[0]-a[0],z=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z)));
+  const u=a[0]+t*x-p[0],v=a[1]+t*z-p[1];
+  if(u*u+v*v<24*24&&u*normal[0]+v*normal[1]<-3.5)return true
+ }
+ return false
+}
+// Project the exposed face and horizontal lip, leaving the hidden back open.
+function ledge(a,b,n,depth,y,height,c){
+ const l=move(a,n,-depth),r=move(b,n,-depth);
+ wall(l,r,y-height,y,c,'',1,1,.65);
+ face([up(a,y),up(b,y),up(r,y),up(l,y)],c)
+}
+function frontage(a,b,n,h1,h,floors,sf,market,normal,cap){
+ const u=unit(a,b),len=dist(a,b),bay=len/n;
+ for(let j=0;j<n;j++){
+  const center=lerp(a,b,(j+.5)/n),w=bay*(market?.45:.34);
+  for(let f=0;f<floors-1;f++){
+   const y=h1+(f+.205)*(h-h1)/(floors-1);
+   const v=bay*.328;
+   ledge(move(center,u,-v),move(center,u,v),normal,.24,y,.10,limestone)
+  }
+  if(j!==1)ledge(move(center,u,-w),move(center,u,w),normal,.21,1.1+(h1-1.1)*(market?.089:.207),.14,cap)
+ }
+ for(const p of [move(a,u,.19),move(b,u,-.19)]){
+  const q=move(p,normal,-.085);
+  wall(move(q,u,-.13),move(q,u,.13),.24,h-.64,cap,'',1,1,.57)
+ }
+ if(count%3===0&&len>6.25){
+  const y=h1+.19*(h-h1)/(floors-1),c=mid(a,b);
+  const a0=move(c,u,-1.69),b0=move(c,u,1.69),l=move(a0,normal,-.89),r=move(b0,normal,-.89);
+  prism([a0,b0,r,l],y-.15,y,'#b19e86');
+  for(const [a,b] of [[a0,l],[l,r],[r,b0]]){
+   wall(a,b,y,y+.94,'#ffffff','portals',.246,.246,1,.752)
+  }
+  for(const q of [l,r])rod(up(move(q,normal,.86),y-.7),up(q,y-.11),.095,iron)
+ }
+ if(market){
+  const plank=move(lerp(a,b,.19),normal,-.11);
+  const hanger=move(plank,normal,-1.52);
+  beam(plank,hanger,.085,h1-.29,h1-.19,iron);
+  const l=move(plank,normal,-.28),r=move(hanger,normal,.11);
+  for(const p of [l,r])rod(up(p,h1-.2),up(p,h1-.50),.044,brass);
+  // One two-sided enamel sign, an icon without reversed lettering.
+  wall(l,r,h1-1.33,h1-.47,'#ffffff','portals',.246,.247,1,(sf-5)/4+.002)
+ }
+}
 function house(P,o={}){
  footprints.push(ring(P));
  count++;
@@ -112,13 +167,20 @@ function house(P,o={}){
  let b=p[(i+1)%4],len=dist(a,b),n=Math.max(2,Math.round(len/(o.bay||3.38))),sf=pick([5,6,7]),s=pick([0,.25,.5,.75]);
  let h1=base+(h-base)/floors*1.12;
  wall(a,b,-.12,base,'#9b8064','quay',len/7,.18,.39);
- wall(a,b,base,h1,c,'fac'+(shop&&i%2===0?sf:style),n/4,1,.63,s);
+ const normal=perp(unit(a,b)),near=i%2===0&&roadside(mid(a,b),normal);
+ const storefront=i%2===0&&(shop||near&&count%4!==1);
+ wall(a,b,base,h1,storefront?'#fff5df':c,'fac'+(storefront?sf:style),n/4,1,.63,s);
  wall(a,b,h1,h,c,'fac'+style,n/4,floors-1,.88,s);
- beam(a,b,.32,h1-.14,h1+.16,cap);
+ ledge(a,b,normal,.19,h1+.16,.30,cap);
+ if(near)frontage(a,b,n,h1,h,floors,sf,storefront,normal,cap);
  if(i===0||i===2){
  const u=unit(a,b),normal=perp(u),d=move(lerp(a,b,Math.min(.5,1.5/n)),normal,-.065);
  const A=move(d,u,-.96),B=move(d,u,.96);
- wall(A,B,0,3.54,pick(['#694332','#50473c',green,ink]));
+ // Select paint using the same single draw as the original solid-colour doors.
+ const wood=pick(['#ecd5b7','#e7e2d5','#c6dcca','#daced2']),door=((count+i)%4)*.25;
+ face([up(A,.06),up(B,.06),up(B,3.54),up(A,3.54)],wood,'portals',
+  [[door+.249,.252],[door+.001,.252],[door+.001,.998],[door+.249,.998]]);
+ if(near)ledge(A,B,normal,.4,.32,.16,'#9b8a78');
  beam(A,B,.37,3.53,3.79,limestone);
  for(let e of [A,B])beam(move(e,u,-.11),move(e,u,.11),.26,0,3.56,limestone)
  if(shop&&len>8&&rnd()<.55){
@@ -455,6 +517,8 @@ export function build(){
  if(m)geo.setAttribute('uv',new T.Float32BufferAttribute(B.tex,2))
  geo.setIndex(B.idx);geo.computeVertexNormals();
  let mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:textures[m]||null,flatShading:true});
+ if(m==='portals')mat.alphaTest=.48;
+ if(textures[m]?.userData.windowLight)mat.userData.windowLight=textures[m].userData.windowLight;
  mat.shadowSide=T.DoubleSide;
  let mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.receiveShadow=mesh.castShadow=true;
  if(g==='Окружение'){mesh.castShadow=false;mesh.userData.context=true;}

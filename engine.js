@@ -42,9 +42,9 @@ export async function makeWorld(canvas0,progress){
  camera.rotation.order='YXZ';
  const tex={},loader=new T.TextureLoader(),model=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  progress(6);
+ const cityFace=Promise.race([document.fonts.load('400 64px Koenigsberg','BÖRSE 27').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2200))]);
  const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),fetch('media/map.json').then(r=>r.json()),model.loadAsync('media/city.glb'),model.loadAsync('media/tram.glb?winter'),model.loadAsync('media/foundry.glb'),
- new Promise(resolve=>setTimeout(resolve,0)).then(()=>buildIsland()),
- Promise.race([document.fonts.load('400 64px Koenigsberg','BÖRSE 27').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2200))]),
+ cityFace.then(()=>buildIsland()),
  ...['sky','paving','tile'].map(async n=>{
    let t=tex[n]=await loader.loadAsync('media/'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
    if(n==='tile')t.colorSpace=T.NoColorSpace
@@ -82,7 +82,7 @@ export async function makeWorld(canvas0,progress){
  });scene.add(city.scene);
  const land=terrain(scene,d,tex,nav,gpu);
  progress(48);
- const {walls,roof,blocks,details}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)));
+ const {walls,roof,blocks,details,cullHouses}=await buildBlocks(scene,d,tex,t=>progress(Math.round(48+30*t)),nav,land.tracks);
  const {water,tracks}=land;
  const trains=[];
  for(let [i,x,y] of [[16,994,710],[16,918,883],[11,816,838],[8,885,747],[26,1016,897],[11,909,661],[8,1211,795],[1,701,494],[14,1105,547],[4,1330,152]]){
@@ -170,6 +170,7 @@ export async function makeWorld(canvas0,progress){
   }
   if(t-lastCull>.25||sun.shadow.needsUpdate){
    const far=weather===1?555:profile.far;
+   cullHouses(x,z,profile.details);
    land.cull(x,z,Math.min(far,weather===3?580:870));
    for(let [a,b,w,r,e] of blocks){
     let dist=(a-x)**2+(b-z)**2;
