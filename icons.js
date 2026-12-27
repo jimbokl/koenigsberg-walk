@@ -1,4 +1,6 @@
 const paths={
+ lens:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0M19 10h.2',
+ frame:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8',
  more:'M5 11a1 1 0 1 0 .01 0M12 11a1 1 0 1 0 .01 0M19 11a1 1 0 1 0 .01 0',
  glassHeart:'M12 20 4 12C-2 5 7 0 12 7c5-7 14-2 8 5Z',
  stub:'M2 5h20v5a2 2 0 1 0 0 4v5H2v-5a2 2 0 1 0 0-4ZM15 5v2m0 4v2m0 4v2',

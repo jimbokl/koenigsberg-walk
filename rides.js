@@ -71,6 +71,20 @@ export function transportTours(w,s,actions){
  const {nav}=w;
  const progress=$('rideProgress');
  const showMap=routeMap(w,lines);
+ // Timetables and sight lines only depend on the fixed track geometry.
+ // Reuse them at the loop boundary, when a missed frame is most visible.
+ const schedules=new Map(),lanes=new Map();
+ function schedule(k,horse=false){
+  const key=k+(horse?2:0);
+  if(!schedules.has(key)){
+   const r=lines[k],track=w.tracks[r.track];
+   const stops=r.stops.map(([n,d,i])=>[n,track.station(d),i]);
+   const timings=timetable(track,stops,horse);
+   const seconds=timings.run.reduce((s,leg)=>s+leg.duration,2.2+5*(stops.length-2));
+   schedules.set(key,{route:{...r,stops},rail:timings,seconds})
+  }
+  return schedules.get(key)
+ }
  let marker=-1,previousDirection=0;
  function routeStrip(){
   progress.replaceChildren();marker=-1;previousDirection=0;
@@ -103,10 +117,10 @@ export function transportTours(w,s,actions){
   $('cab').textContent=c?'Снаружи':mode==='tram'?'Из кабины':'Кучер'
  }
  function board(k,station=0,kind='tram',fromCab=false){
-  line=k;mode=kind;route=lines[k];path=w.tracks[route.track];
-  route={...route,stops:route.stops.map(([n,d,i])=>[n,path.station(d),i])};
-  rail=timetable(path,route.stops,kind==='carriage');
-  left=clearance(-1);rightSide=clearance(1);
+  line=k;mode=kind;
+  ({route,rail}=schedule(k,mode==='carriage'));path=w.tracks[route.track];
+  if(!lanes.has(k))lanes.set(k,[clearance(-1),clearance(1)]);
+  [left,rightSide]=lanes.get(k);
   terminal=returning=false;elapsed=dist=0;
   stop=station;dir=stop===route.stops.length-1?-1:1;
   next=stop+dir;along=route.stops[stop][1];wait=2.2;speed=0;
@@ -128,13 +142,21 @@ export function transportTours(w,s,actions){
   const old=filteredTurn;
   filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*12));
   if(inside){
-   const f=horse?.12:view===4?-2.76:view>=2?-.01:2.79;
-   const side=view===2?.79:view===3?-.79:0;
+   const f=horse?.12:view===4?-2.76:view>=2?-.118:2.79;
+   const side=view===2?.742:view===3?-.742:0;
    s.x=x+sin(angle)*f+cos(angle)*side;s.z=z-cos(angle)*f+sin(angle)*side;
    const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*.18;
-   const target=angle+filteredTurn+lead+(view===4?PI:side*1.35);
+   const target=angle+filteredTurn+lead+(view===4?PI:side*1.76);
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*12));
    s.h=horse?2.45+.017*sin(dist*3.9):2.071;
+  }else if(view===5){
+   // Average the heading over a whole block. A bogie's yaw can change
+   // too rapidly on the tight approaches to the bridges.
+   const f=path.at(along-dir*36),g=path.at(along+dir*11);
+   const v=atan2(g.x-f.x,f.z-g.z)+filteredTurn-.77;
+   s.x=f.x-19*cos(v);s.z=f.z-19*sin(v);s.h=47;
+   const target=atan2(g.x-s.x,s.z-g.z);
+   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*3.4))
   }else{
    // Follow the track behind the vehicle instead of swinging a rigid boom
    // through buildings. Shoulder clearance is smoothed in distance, not time.
@@ -152,14 +174,7 @@ export function transportTours(w,s,actions){
    s.z=p.z+dir*sin(right)*shift;
    const target=atan2(x-s.x,s.z-z);
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*6.4));
-   s.h=horse?3.65:view===5?4.12:4.52
-  }
-  if(view===5){
-   const f=path.at(along-dir*36),g=path.at(along+dir*11);
-   const v=angle-.4;
-   s.x=f.x-19*cos(v);s.z=f.z-19*sin(v);s.h=47;
-   const target=atan2(g.x-s.x,s.z-g.z);
-   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*3.4))
+   s.h=horse?3.65:4.52
   }
   snap=false
  }
@@ -197,8 +212,10 @@ export function transportTours(w,s,actions){
  function reverse(){
   terminal=false;
   if(stop===0&&actions.circuit?.()){
-   const remaining=wait;
-   board(1-line,0,mode,inside);wait=remaining;returning=true;return
+   const remaining=wait,fixedView=actions.fixedView?.()?view:null;
+   board(1-line,0,mode,inside);
+   if(fixedView!=null)selectView(fixedView);
+   wait=remaining;returning=true;return
   }
   dir*=-1;snap=true;turn=inside?0:mode==='tram'?.37:.69
  }
@@ -245,12 +262,17 @@ export function transportTours(w,s,actions){
     if($('welcome').hidden&&line===k&&index===(wait?stop:next)){
      b.setAttribute('aria-current','step');sub.textContent=wait?'Здесь':'Далее'
     }
-    b.onclick=()=>{$('itinerary').close();board(k,index,mode,inside)};
+    b.onclick=()=>{
+     $('itinerary').close();
+     const seat=view;
+     board(k,index,mode,inside);
+     if(mode==='tram'&&seat>1)selectView(seat)
+    };
     list.append(b)
    })
   });
   $('itinerary').showModal();
-  showMap($('welcome').hidden?{line,along}:null)
+  showMap($('welcome').hidden?{line,along,stop,next,dir,wait,mode}:null,lines.map((_,k)=>schedule(k).seconds))
  }
  progress.onclick=$('routes').onclick=choose;
  $('cab').onclick=()=>{
@@ -261,13 +283,21 @@ export function transportTours(w,s,actions){
  $('skip').onclick=()=>{if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
  $('leave').onclick=()=>{
   const {x,z,a}=s.vehicle;
-  if(!actions.move(x+3.1*cos(a),z+3.1*sin(a)))actions.move(x,z);s.yaw=a;actions.slug('p'+route.stops[stop][2])
+  if(!actions.move(x+3.1*cos(a),z+3.1*sin(a))&&!actions.move(x,z))return;
+  s.yaw=a;
+  if(!wait&&actions.positionLink)actions.positionLink();
+  else actions.slug('p'+route.stops[stop][2])
  };
  function shot(n){
   camera(n>=1&&n<=4);view=n;
   if(n===2||n===3)s.pitch=-.045;
   if(n===5)s.pitch=-.69;
   course(0)
+ }
+ function selectView(n){
+  if(mode!=='tram'||!Number.isInteger(n)||n<0||n>5)return;
+  shot(n);
+  actions.slug('tram'+(line?'-exchange':'')+['','-cab','-right','-left','-rear','-sky'][n])
  }
  function snapshot(){
   return {line,stop,dir,along,wait,elapsed,mode,inside,view,turn:filteredTurn,paused:pause,speed,next}
@@ -288,5 +318,5 @@ export function transportTours(w,s,actions){
   if(Number.isFinite(v.turn)){turn=Math.max(-PI,Math.min(PI,v.turn));snap=true;update(0)}
   return true
  }
- return bindShots({board,update,choose,snapshot,restore,shot,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
+ return bindShots({board,update,choose,snapshot,restore,shot,selectView,look(dx){turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
 }

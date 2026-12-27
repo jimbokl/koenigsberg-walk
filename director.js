@@ -47,7 +47,7 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  function end(exitFull=true){
   if(!active)return;
   // move() may already have positioned the next walk or aerial view.
-  const reset=state.x===cameraX&&state.z===cameraZ&&(film?.composed()||tours.snapshot().view>1);
+  const reset=state.x===cameraX&&state.z===cameraZ&&(film?.composed()||tours.snapshot().view>1&&auto);
   active=false;clearTimeout(timer);transition=0;pressed=false;film?.clear();
   hud.classList.remove('sleep','clean');document.body.classList.remove('sleeping','cinema');
   curtain.style.opacity=0;
@@ -114,11 +114,14 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  for(const evt of ['pointerup','pointercancel'])addEventListener(evt,e=>{if(e.isPrimary)pressed=false},true);
  // Clicking the canvas blurs the focused HUD button after pointerdown.
  addEventListener('blur',()=>{pressed=false});
- for(const id of ['cab','routes','rideProgress'])$(id)?.addEventListener('click',()=>{
+ // Inspecting the stops is a pause, not a request for manual framing.
+ function select(){
   if(!active)return;
-  if(id==='cab')film?.clear();
-  changeAuto(false)
- });
+  film?.clear();
+  changeAuto(false);
+  curtain.style.opacity='0'
+ }
+ $('cab').addEventListener('click',select);
  $('skip').addEventListener('click',()=>{if(active)film?.clear()});
  // A followed link owns its camera. Internal route slugs use replaceState.
  addEventListener('hashchange',()=>{if(active)end()});
@@ -127,5 +130,5 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  document.addEventListener('visibilitychange',awake);
  $('autoViews').onclick=()=>changeAuto(!auto);
  $('night').onclick=start;
- return {start,end,update,circuit,reveal,active:()=>active,manual:()=>active&&auto&&changeAuto(false)}
+ return {start,end,update,circuit,reveal,select,fixedView:()=>active&&!auto,automatic:()=>active&&auto,active:()=>active,manual:()=>active&&auto&&changeAuto(false)}
 }

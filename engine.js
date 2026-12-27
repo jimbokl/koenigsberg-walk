@@ -98,6 +98,15 @@ export async function makeWorld(canvas0,progress){
   ironwork[o.material.name]=piece
  });
  const cabView=cab(trains[0].object,ironwork.Klingel);
+ // The luminous exterior glazing is shared by every car. A passenger
+ // looking out should see a weak reflection, not the lit exterior.
+ const panes=[];
+ trains[0].object.traverse(o=>{if(o.isMesh&&o.material.name==='Glazing')panes.push(o)});
+ const outside=panes[0]?.material,inside=outside?.clone();
+ if(inside){
+  inside.depthWrite=false;inside.opacity=.075;
+  inside.emissive.setHex(0xfbb86e);inside.emissiveIntensity=.12
+ }
  const crowd=citizens(scene,tracks,nav),horse=coach(scene),auto=motorCar(scene);
  const skyDir=new T.Vector3(),shadowPoint=new T.Vector3(1e5,1e5,1e5);
  let weather=0,time=0;
@@ -164,6 +173,8 @@ export async function makeWorld(canvas0,progress){
   const profile=budget.current;
   camera.position.set(x,h,z);camera.rotation.set(pitch,-yaw,state.roll||0,'YXZ');
   cabView(state);auto(state,camera,nav);horse(state,camera);
+  const glazing=mode==='tram'&&state.vehicle.cab?inside:outside;
+  if(panes.length&&panes[0].material!==glazing)for(const panel of panes)panel.material=glazing;
   dome.position.copy(camera.position);dome.position.y-=46;dome.rotation.y=-1.24;
   if(shadowPoint.distanceToSquared(camera.position)>90*90){
    shadowPoint.copy(camera.position);sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(skyDir,535);sun.shadow.needsUpdate=true;

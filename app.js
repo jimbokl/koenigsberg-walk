@@ -1,3 +1,4 @@
+import {createSeats} from './premiere/seats.js';
 import {bridgeHunt} from './bridges.js';
 import {parking,drive} from './motor.js';
 import {transportTours,mixWheels} from './rides.js';
@@ -252,6 +253,11 @@ function route(){
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
  if(key==='flight'){startTour();return}
+ const seat=/^tram(-exchange)?-(right|left|rear|sky)$/.exec(key);
+ if(seat){
+  tours.board(seat[1]?1:0);
+  tours.selectView(['right','left','rear','sky'].indexOf(seat[2])+2);return
+ }
  if(/^(tram|horse)(-exchange)?(-cab)?$/.test(key)){
   tours.board(key.includes('exchange')?1:0,0,key.startsWith('horse')?'carriage':'tram',key.endsWith('cab'));return
  }
@@ -422,6 +428,7 @@ function setSky(sky){
 }
 function controls(){
  const canvas=world.canvas;
+ const seats=createSeats(tours,director,music);
  $('tour').onclick=startTour;
  $('play').onclick=()=>{if(elapsed>=duration)elapsed=0;playPause(!paused)};
  $('seek').oninput=()=>{elapsed=+$('seek').value;follow()};
@@ -452,7 +459,9 @@ function controls(){
  $('time').onclick=()=>environment(false);
  $('weather').onclick=()=>environment(true);
  $('quality').value=world.getQualityMode();
- $('quality').onchange=e=>world.setQuality(e.target.value);
+ $('quality').onchange=e=>{world.setQuality(e.target.value);redraw=true};
+ // Resizing clears the WebGL framebuffer even when a dialog has stopped time.
+ addEventListener('resize',()=>{redraw=true});
  $('concert').addEventListener('dismiss',director.reveal);
  $('captions').onclick=()=>$('captions').setAttribute('aria-pressed',String(guide.toggleCaptions()));
  $('tripVoice').onclick=$('listen').onclick=()=>{
@@ -516,8 +525,11 @@ function controls(){
  });
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||!$('welcome').hidden)return;
+  if(e.code==='Tab')$('hud').classList.remove('clean');
+  if(state.mode==='tram'&&(!modal()||$('seats').open)&&!e.target.matches('input,select,textarea')&&seats.shortcut(e))return;
   if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
   if(e.code==='Escape'){
+   if($('hud').classList.contains('clean')){$('hud').classList.remove('clean');return}
    if(!$('concert').hidden){music.open(false);return}
    if(director.active()){director.end();return}
   }
@@ -592,11 +604,13 @@ function controls(){
 function frameCover(){
  state.pitch=innerWidth<innerHeight?(innerHeight<680?-.668:-.622):-.224
 }
-let last=0,lastMini=0,prev;
+let last=0,lastMini=0,prev,redraw=true;
 function frame(now){
  if(ready&&(director.active()||!$('welcome').hidden)&&now-last<31){requestAnimationFrame(frame);return}
  const dt=clamp((now-last)/1000,0,.08);last=now;
- if(!modal()&&!document.hidden&&!$('welcome').hidden){
+ if(modal()&&!document.hidden&&redraw){
+  world.renderFrame(state,seconds,0)
+ }else if(!modal()&&!document.hidden&&!$('welcome').hidden){
   seconds+=dt;coverCalendar();frameCover();world.renderFrame(state,seconds,dt);memories.update(dt)
  }else if(!modal()&&!document.hidden){
   seconds+=dt;motion(dt);ticket?.update(dt);dawn?.update(dt);
@@ -621,6 +635,7 @@ function frame(now){
    lastMini=now
   }
  }
+ if(!document.hidden)redraw=false;
  mixWheels(state,!modal()&&!document.hidden,dt);
  if(!ready){
   ready=true;progress(100);$('hud').hidden=landing;$('welcome').hidden=!landing;
@@ -647,7 +662,7 @@ $('watch').onclick=$('preview').onclick=$('filmButton').onclick=watch;
 async function start(){
  world=await makeWorld($('city'),progress);nav=world.nav;
  hunt=bridgeHunt(nav,state,jump,msg);
- tours=transportTours(world,state,{setMode,slug,label,move,excursion,circuit:()=>director.circuit()});
+ tours=transportTours(world,state,{setMode,slug,label,move,positionLink,excursion,circuit:()=>director.circuit(),fixedView:()=>director.fixedView()});
  music=concert(msg,()=>festive);
  guide=createGuide({msg,duck:on=>music.duck('guide',on)});
  director=createDirector({tours,state,music,nightSky:t=>setSky({time:t,weather:3,festive:true}),stopGuide,msg});
