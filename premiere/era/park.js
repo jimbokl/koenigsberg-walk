@@ -149,7 +149,7 @@ function lanterns(count){
 }
 
 // Paint snow, alleys and pools of lamplight once. One texture, no new lights.
-function snow(coast,paths,trees,lights,lite){
+function snow(coast,paths,trees,lights,lite,rail){
  const bounds=new T.Box2().setFromPoints(coast),{min,max}=bounds;
  const dims=bounds.getSize(new T.Vector2());
  const geo=new T.BufferGeometry(),xyz=[],uv=[];
@@ -186,14 +186,25 @@ function snow(coast,paths,trees,lights,lite){
   pool(p,10,'#ffc980cc','#ffb76400');
   pool(p,5,'#fff6cff0','#ffb86300')
  }
+ // Keep the original bed and both rails under the wheels. Fade the bank
+ // into the existing snow instead of letting the car float over the park.
+ if(rail){
+  ctx.globalCompositeOperation='destination-out';
+  ctx.strokeStyle='#000';ctx.beginPath();
+  for(const p of rail)ctx.lineTo(p.x,p.z);
+  for(const [w,a] of [[13,.25],[10,.45],[8,.66],[6,1]]){
+   ctx.lineWidth=w;ctx.globalAlpha=a;ctx.stroke()
+  }
+ }
  const map=new T.CanvasTexture(cv);
  map.colorSpace=T.SRGBColorSpace;
  const mat=new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true});
  return new T.Mesh(geo,mat)
 }
 
-export function winterPark(root,coast,lots,lite){
+export function winterPark(root,coast,lots,lite,rail=null){
  const rand=randomSeed();
+ const onTrack=p=>rail&&rail.some(q=>(q.x-p.x)**2+(q.z-p.y)**2<25);
  const paths=avenues.map(([w,points])=>[w,new T.SplineCurve(points.map(([x,z])=>project(x,z))).getPoints(60)]);
  const lights=[];
  for(const [i,[w,pts]] of paths.entries()){
@@ -203,7 +214,7 @@ export function winterPark(root,coast,lots,lite){
    dist+=dir.length();
    if(dist>23&&i!==1){
     const l=new T.Vector2(dir.y,-dir.x).setLength(.5*w+.6).add(p);
-    if(!lights.some(v=>v.distanceToSquared(l)<144))lights.push(l);
+    if(!onTrack(l)&&!lights.some(v=>v.distanceToSquared(l)<144))lights.push(l);
     dist=0
    }
   }
@@ -225,6 +236,7 @@ export function winterPark(root,coast,lots,lite){
   const target=1+Math.floor(Math.abs(u.cross(v))/(lite?390:205));
   for(let j=0;j<target*5&&lot.trees.length<target;j++){
    const p=a.clone().addScaledVector(u,.1+.8*rand()).addScaledVector(v,.1+.8*rand());
+   if(onTrack(p))continue;
    if(paths.some(([w,pts])=>pts.some(q=>p.distanceToSquared(q)<(.5*w+1.9)**2)))continue;
    if(trees.some(t=>t.p.distanceToSquared(p)<(lite?9:7.8)**2))continue;
    const type=rand()<.37?1:0;
@@ -236,7 +248,7 @@ export function winterPark(root,coast,lots,lite){
  // rasterize the entire park when the wave has already passed it.
  trees.sort((a,b)=>b.last-a.last);
  for(const item of trees)item.id=counts[item.type]++;
- const floor=snow(coast,paths,trees,lights,lite);
+ const floor=snow(coast,paths,trees,lights,lite,rail);
  floor.renderOrder=1;root.add(floor);
  const ink=plan(lots,root),colors=ink.geometry.attributes.color;
  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true});
@@ -274,6 +286,7 @@ export function winterPark(root,coast,lots,lite){
    if(t.last<=f)break;
    groves[t.type].count++
   }
+  if(rail)for(const o of groves)o.visible=o.count>0;
   lightsMesh.instanceMatrix.needsUpdate=true;
   floor.material.opacity=1-Math.max(0,(f-.46)/.54);
   colors.needsUpdate=true;

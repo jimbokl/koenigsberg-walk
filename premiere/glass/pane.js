@@ -37,13 +37,13 @@ export function fit(box,aspect){
 }
 
 // A rounded finger pad. The narrow grooves hold water even on a fresh line.
-function finger(){
+export function finger(){
  const g=layer(96,96),a=g.createRadialGradient(48,48,0,48,48,48);
  for(const [t,o] of [[0,1],[.5,.99],[.61,.91],[.67,.67],[.7,.54],[.74,.65],[.79,.31],[.82,.18],[.855,.28],[.93,.035],[1,0]])
   a.addColorStop(t,'rgba(215,237,251,'+o+')');
  g.fillStyle=a;g.fillRect(0,0,96,96);return g.canvas
 }
-function brush(g,dab,points,r,portion,w,h){
+export function brush(g,dab,points,r,portion,w,h){
  let ox,oy;
  // Quadratic interpolation through the midpoints keeps rapid, sparsely
  // sampled touch strokes soft. A tap leaves a single wet fingerprint.

@@ -101,7 +101,8 @@ body[data-mode=tram] #ride #lenses{gap:5px}
 #winterDesk #thenNow:before{display:none}
 #winterDesk #preview{font-size:15px;position:static}
 #winterTrips i{transform:none}
-body:has(#klBoarding:not([hidden])) #extras{visibility:hidden}
+body:has(#klBoarding:not([hidden],.klOnHold)) #extras{visibility:hidden}
+#klBoarding.klOnHold{visibility:hidden}
 body:has(#klBoarding:not([hidden])) #hud:has(#concert:not([hidden])) #extras{visibility:visible}
 @media(min-width:651px) and (orientation:landscape){
  #boardCar{inset:18% 6% 14% 46%}
@@ -113,3 +114,103 @@ body:has(#klBoarding:not([hidden])) #hud:has(#concert:not([hidden])) #extras{vis
 @media(max-width:650px) and (orientation:landscape){
  #welcome{background:linear-gradient(90deg,#081b25ed 8%,#081b25c4 38%,#081b2522 73%)}
 }
+
+/* Keep the return journey distinct from starting at the nearest stop. */
+#extras #returnNow{position:absolute;right:calc(100% + 9px);top:0;width:max-content;height:100%;min-height:40px;padding:4px 13px;border:1px solid #f3cf8882;color:#ffdea6;background:#10292bef;display:flex;flex-direction:row;align-items:center;font-size:14px;gap:6px;white-space:nowrap;box-shadow:0 3px 12px #03171420}
+#extras #returnNow:hover,#extras #returnNow:focus-visible{background:#ffdf9a;color:#173431}
+#returnNow i{height:18px;width:18px}
+@media(max-height:520px) and (orientation:landscape){
+ #extras #returnNow{height:39px;min-height:39px;top:2px;right:calc(100% + 6px)}
+}
+@media(max-width:365px){#extras #returnNow{padding:3px 10px;font-size:13px;gap:4px}}
+
+
+/* Address book shares the interactive, draggable 1905 map. */
+#atlasTools{display:flex;gap:6px;margin:0 12px 8px;align-items:stretch}
+#atlasTools #hunt,#atlasTools #bookToggle{flex:1;margin:0;padding:7px 10px;display:flex;align-items:center;min-height:37px;gap:6px;border-radius:20px;white-space:normal;line-height:1.2;font-size:13px}
+#atlasTools #hunt{flex:1.25}
+#bookToggle{border:1px solid #aa9567;color:#294c40}
+#bookToggle:hover,#bookToggle[aria-pressed=true]{background:#21493d;color:#fff4d8}
+#bookToggle:disabled{opacity:.64}
+#results .klBookMore,#results .klIndexBack{color:#7d401f;background:#e9dfc9;font-size:14px;min-height:38px;justify-content:center;padding:8px 16px}
+#results .klBookMore:hover,#results .klIndexBack:hover{background:#e2cfa5}
+#results .klBookHit{overflow-wrap:anywhere;gap:3px}
+#results .klBookHit span{white-space:normal}
+#results .klFilters{display:flex;align-items:center;gap:4px;padding:4px 12px 8px}
+#results .klFilters button{width:auto;padding:6px 10px;font-size:13px;min-height:34px;text-align:center;align-items:center;justify-content:center;border:1px solid transparent;border-radius:18px}
+#results .klFilters [aria-pressed=true]{background:#325146;color:#f9edcf}
+#results .klFilters span{margin-left:auto}
+#results .klBookPage h3,#results .klBookLead h3{margin:13px 15px 3px;color:#183d36;font:400 clamp(21px,1.56vw,26px)/1.13 Koenigsberg,Georgia,serif;overflow-wrap:anywhere}
+#results .klBookPage h4{margin:18px 16px 6px;font-size:15px}
+#results .klBookName{color:#924921;margin:0 15px 11px;font-size:14px;overflow-wrap:anywhere}
+#results .klBookPage p,#results .klBookLead p{color:#4b584e;margin:10px 15px;font-size:var(--reading,14px);line-height:1.45}
+#results .klBookActions,#results .klBookLinks,#results .klBookCredit{display:flex;flex-wrap:wrap;gap:6px;margin:0 14px}
+#results .klBookActions button{width:auto;padding:10px 12px;font-size:14px;align-items:center;justify-content:center;color:#234039;border:1px solid #baa77c;border-radius:22px}
+#results .klBookActions button:first-child{color:#fff3d4;background:#21483e}
+#results .klBookLinks button,#results .klBookLinks a,#results .klBookCredit a{width:auto;margin:0;padding:4px 5px 4px 0;min-height:38px;display:flex;align-items:center;justify-content:center;color:#815334;line-height:1.2;text-decoration:underline;text-underline-offset:3px;border:0;font:500 13px Golos,Arial,sans-serif}
+#results .klBookLinks input{width:100%;min-height:38px}
+#results .klBookCredit{margin-bottom:9px}
+#results .klBookPage h3:focus-visible{outline:2px solid #b78a45;outline-offset:3px}
+#results .klBookHit{content-visibility:auto;contain-intrinsic-block-size:auto 78px}
+#results :is(button,a):focus-visible,#atlasTools button:focus-visible{outline:2px solid #bd6b36;outline-offset:-3px}
+@media(max-width:650px){
+ #atlasTools{margin-bottom:6px}
+ #atlasTools #hunt,#atlasTools #bookToggle{font-size:12px;min-height:34px}
+ #results .klBookPage h3,#results .klBookLead h3{margin-top:7px;font-size:20px}
+ #results .klBookName{margin-bottom:6px}
+ #results .klBookActions button{padding:9px 10px;font-size:13px}
+ #atlas:has(.klBookPage) .atlas section{height:clamp(54%,calc(100% - 225px),67%)}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #atlas:has(.klBookPage) .atlas section{height:100%}
+ #atlasTools #bookToggle,#atlasTools #hunt{font-size:12px;padding:6px}
+}
+html.largeUI #atlasTools button{line-height:1.1;min-width:0;overflow-wrap:anywhere}
+html.largeUI #atlas .atlas section{overflow-y:auto}
+html.largeUI #atlas #results{min-height:126px}
+
+
+/* Contemporary names and the illustrated route share the same historical map. */
+#results .klBookHit .klNowName{color:#23554d;font-size:var(--reading,13px)}
+#results .klToday{padding:10px 12px;border-left:3px solid #347165;background:#e6e9da;color:#1c433c;margin:10px 15px 12px;line-height:1.35;overflow-wrap:anywhere}
+#results .klToday strong{display:block;color:#546c54;font-size:12px;letter-spacing:.04em;margin-bottom:3px}
+#results .klToday div{font-weight:550;font-size:var(--reading,15px)}
+#results .klToday p{margin:6px 0;font-size:var(--reading,13px);line-height:1.32}
+#results .klToday a{color:#71421f;font-size:var(--reading,13px);text-underline-offset:2px}
+#results .klRouteNav{display:flex;align-items:center;background:var(--paper);position:sticky;top:0;z-index:1;border-bottom:1px solid #baa47f}
+#results .klRouteNav button,#results button.klWalkNow{align-items:center;justify-content:center;text-align:center;padding:7px;min-height:40px;width:auto;flex:1}
+#results .klRouteNav button:first-child{max-width:45px}
+#results .klRouteNav button:last-child,#results button.klWalkNow{background:#234e44;color:#fff4d5}
+#results .klRouteNav button:last-child:hover,#results button.klWalkNow:hover{background:#30675b}
+#results button.klWalkNow{border-radius:8px;margin:12px 15px;padding:12px;width:calc(100% - 30px);font-size:var(--reading,14px)}
+#results button.klStopPhoto{background:#e2d6c1;padding:0;width:calc(100% - 30px);margin:8px auto 10px;border-radius:8px;overflow:hidden}
+.klStopPhoto img{display:block;width:100%;height:auto;max-height:215px;object-fit:contain}
+#results .klFilters{flex-wrap:wrap}
+#results .klFilters button{padding-inline:8px}
+#atlas:has(.klBookPage) #atlasTools,#atlas:has(.klBookPage) .atlas section>label{display:none}
+#atlas:has(.klBookPage) .heading{padding-bottom:8px}
+#results .klRouteNav button:focus-visible,#results .klWalkNow:focus-visible{outline:2px solid #dcb764;outline-offset:-3px}
+@media (max-width:760px) and (orientation:portrait){
+ #atlas.klBook .atlas section{height:60%}
+ #atlas:has(.klBookPage) .atlas section{height:66%}
+ #atlas:has(.klBookPage) #mapHint{font-size:11px;max-width:80%;bottom:8px}
+ #atlas:has(.klBookPage) .plan .glass:not(#mapHint){top:6px;right:6px}
+}
+@media(max-height:440px){
+ #results .klRouteNav button{min-height:34px;font-size:13px}
+ #results .klFilters button{padding-inline:5px}
+}
+
+#results .klBookPage h3:focus{outline:none}
+#results .klBookPage:has(.klRouteNav) .klToday{clear:both}
+@media (max-width:760px){
+ #results .klStopPhoto img{height:clamp(92px,17vh,154px);object-fit:cover}
+ #results .klRouteNav button{font-size:14px}
+}
+@media(max-height:440px){
+ #atlas:has(.klRouteNav) h2{font-size:19px}
+ #results .klRouteNav button{font-size:13px}
+ #results .klRouteNav button:first-child{max-width:36px}
+}
+#results .klCredit{margin:0 15px 10px;color:#62584b;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#results .klCredit a{color:inherit;text-underline-offset:2px}

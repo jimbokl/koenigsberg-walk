@@ -52,7 +52,7 @@ export function keyboard(input,list){
    return
   }
   if(!['ArrowDown','ArrowUp'].includes(e.key))return;
-  const rows=list.querySelectorAll('button');
+  const rows=list.querySelectorAll(':scope > button:not(.klBookMore),.klBookPage .klBookActions button');
   if(!rows.length)return;
   e.preventDefault();
   if(rows[active])delete rows[active].dataset.pointed;

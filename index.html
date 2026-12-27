@@ -17,23 +17,51 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)&&window.Worker&&window.OffscreenCanvas&&new URLSearchParams(location.search).get('masonry')!=='0'){
+  window.klPaving=new Promise(resolve=>{
+   let worker;
+   function done(maps){
+    delete window.klPavingStop;worker?.terminate();resolve(maps)
+   }
+   try{
+    worker=new Worker('island/masonry.js?impact1',{type:'module',name:'Кнайпхоф'});
+    worker.onmessage=e=>done(e.data);
+    worker.onerror=e=>{e.preventDefault();done(null)};
+    worker.onmessageerror=()=>done(null);
+    window.klPavingStop=()=>done(null)
+   }catch{done(null)}
+  })
+ }
+</script>
+<!-- Deferred, but requested before the city so a tap works on a slow link. -->
+<script defer fetchpriority="high" src="window/measure/measure.js?window1"></script>
+<script defer fetchpriority="high" src="window/loading/loading.js?impact1"></script>
+<script defer fetchpriority="high" src="window/departure.js?impact1"></script>
+<link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?window1">
 <link rel="stylesheet" href="premiere/desk.css?window1">
 <link rel="stylesheet" href="history/album.css?window1">
 <link rel="stylesheet" href="window/history/history.css?window1">
-<link rel="stylesheet" href="window/cover.css?window2">
-<link rel="stylesheet" href="window/story.css?window1">
-<link rel="stylesheet" href="window/loading/loading.css?window1">
-<link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
+<link rel="stylesheet" href="window/cover.css?impact1">
+<link rel="stylesheet" href="window/comfort.css?impact1">
+<link rel="stylesheet" href="window/story.css?impact1">
+<link rel="stylesheet" href="window/loading/loading.css?impact1">
 <script>
 // Fetch the first route in parallel with the renderer. The ticket and film
 // have their own lightweight first screen and get network priority.
-if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
- for(const file of ['city.glb','map.json','tram.glb?winter']){
+{
+ const packed=new URLSearchParams(location.search).get('pack')!=='0';
+ const plan=packed&&typeof DecompressionStream==='function'?'plan-27.bin':'map.json';
+ const city=packed?'city-27.glb':'city.glb';
+ window.klFiles={plan,city,sky:packed?'winter-sky.webp':'sky.jpg'};
+ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
+ for(const file of [city,plan,'tram.glb?winter','foundry.glb']){
   const asset=document.createElement('link');
   asset.rel='preload';asset.as='fetch';asset.crossOrigin='anonymous';asset.href='media/'+file;
   document.head.append(asset)
+ }
  }
 }
 </script>
@@ -52,25 +80,25 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
     "./history/frames.js": "./history/frames.js?window1",
     "./landmark-details.js": "./landmark-details.js?window1",
     "./royal-details.js": "./royal-details.js?window1",
-    "./atlas.js": "./atlas.js?window1",
-    "./blocks.js": "./blocks.js?window1",
-    "./bridges.js": "./bridges.js?window1",
+    "./atlas.js": "./atlas.js?impact1",
+    "./blocks.js": "./blocks.js?impact1",
+    "./bridges.js": "./bridges.js?impact1",
     "./cab-instruments.js": "./cab-instruments.js?window1",
-    "./premiere/seats.js": "./premiere/seats.js?window1",
+    "./premiere/seats.js": "./premiere/seats.js?impact1",
     "./cab.js": "./cab.js?window1",
     "./citysound.js": "./citysound.js?window1",
     "./concert.js": "./concert.js?window1",
-    "./director.js": "./director.js?window1",
-    "./engine.js": "./engine.js?window3",
+    "./director.js": "./director.js?impact1",
+    "./engine.js": "./engine.js?impact1",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
     "./festival.js": "./festival.js?window1",
     "./flight.js": "./flight.js?window1",
-    "./guide.js": "./guide.js?window1",
+    "./guide.js": "./guide.js?impact1",
     "./icons.js": "./icons.js?window1",
-    "./island/model.js": "./island/model.js?window1",
-    "./island/textures.js": "./island/textures.js?window1",
+    "./island/model.js": "./island/model.js?impact1",
+    "./island/textures.js": "./island/textures.js?impact1",
     "./life.js": "./life.js?window1",
     "./memories/card.js": "./memories/card.js?window1",
     "./memories/clock.js": "./memories/clock.js?window1",
@@ -78,29 +106,31 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
     "./memories.js": "./memories.js?window1",
     "./motor.js": "./motor.js?window1",
     "./plan.js": "./plan.js?window1",
-    "./quality.js": "./quality.js?window1",
+    "./quality.js": "./quality.js?impact1",
     "./rails.js": "./rails.js?window1",
-    "./rides.js": "./rides.js?window1",
-    "./street.js": "./street.js?window1",
+    "./rides.js": "./rides.js?impact1",
+    "./street.js": "./street.js?impact1",
     "./terrain.js": "./terrain.js?window1",
-    "./winter.js": "./winter.js?window1",
+    "./winter.js": "./winter.js?impact1",
     "./premiere/dawn/light.js": "./premiere/dawn/light.js?window1",
     "./premiere/dawn/street.js": "./premiere/dawn/street.js?window1",
     "./premiere/dawn.js": "./premiere/dawn.js?window1",
-    "./premiere/era/island.js": "./premiere/era/island.js?window1",
+    "./premiere/era/island.js": "./premiere/era/island.js?impact1",
     "./premiere/era/overlay.js": "./premiere/era/overlay.js?window1",
     "./premiere/era/parcels.js": "./premiere/era/parcels.js?window1",
-    "./premiere/era/park.js": "./premiere/era/park.js?window1",
-    "./premiere/era.js": "./premiere/era.js?window1",
-    "./premiere/glass/pane.js": "./premiere/glass/pane.js?window1",
+    "./premiere/era/park.js": "./premiere/era/park.js?impact1",
+    "./premiere/era.js": "./premiere/era.js?impact1",
+    "./premiere/glass/pane.js": "./premiere/glass/pane.js?impact1",
     "./premiere/glass/post.js": "./premiere/glass/post.js?window1",
-    "./premiere/glass/window.js": "./premiere/glass/window.js?window1",
-    "./premiere/glass.js": "./premiere/glass.js?window1",
+    "./premiere/glass/window.js": "./premiere/glass/window.js?impact1",
+    "./premiere/glass.js": "./premiere/glass.js?impact1",
     "./premiere/route-map.js": "./premiere/route-map.js?window1",
+    "./premiere/shopStories.js": "./premiere/shopStories.js?impact1",
+    "./premiere/shop/star.js": "./premiere/shop/star.js?impact1",
     "./premiere/shopArt.js": "./premiere/shopArt.js?window1",
     "./premiere/shopFlight.js": "./premiere/shopFlight.js?window1",
-    "./premiere/shopPeople.js": "./premiere/shopPeople.js?window1",
-    "./premiere/shopWindows.js": "./premiere/shopWindows.js?window1",
+    "./premiere/shopPeople.js": "./premiere/shopPeople.js?impact1",
+    "./premiere/shopWindows.js": "./premiere/shopWindows.js?impact1",
     "./premiere/shots-ride.js": "./premiere/shots-ride.js?window1",
     "./premiere/shots-set.js": "./premiere/shots-set.js?window1",
     "./premiere/shots.js": "./premiere/shots.js?window1",
@@ -108,13 +138,23 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
     "./premiere/snowAir.js": "./premiere/snowAir.js?window1",
     "./premiere/snowIce.js": "./premiere/snowIce.js?window1",
     "./premiere/snowSurface.js": "./premiere/snowSurface.js?window1",
-    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?window1",
+    "./premiere/ticket/sketch.js": "./premiere/ticket/sketch.js?impact1",
+    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?impact1",
     "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?window1",
-    "./premiere/ticket/print.js": "./premiere/ticket/print.js?window1",
+    "./premiere/ticket/print.js": "./premiere/ticket/print.js?impact1",
     "./premiere/ticket/qr.js": "./premiere/ticket/qr.js?window1",
     "./premiere/ticket/ride.js": "./premiere/ticket/ride.js?window1",
-    "./premiere/ticket.js": "./premiere/ticket.js?window1"
+    "./premiere/ticket.js": "./premiere/ticket.js?impact1"
   }
+}
+</script>
+<script>
+if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
+ for(const src of ['three.core.min.js','three.module.min.js','GLTFLoader.js','meshopt_decoder.mjs']){
+  const link=document.createElement('link');
+  link.rel='modulepreload';link.href='lib/'+src;
+  document.head.append(link)
+ }
 }
 </script>
 </head>
@@ -141,6 +181,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   </div>
  </header>
  <aside class="glass" id="extras">
+  <button id="returnNow" class="glass" hidden><i data-i="tram"></i><span>В трамвай</span></button>
   <button id="cityPhotos" aria-label="Исторические фотографии" aria-haspopup="dialog" title="Исторические фотографии"><i data-i="archive"></i></button>
   <button id="postcard" aria-label="Создать открытку" title="Создать открытку"><i data-i="mail"></i></button>
   <button id="moreTrips" aria-label="Зимние прогулки и подарки" aria-haspopup="dialog" title="Прогулки, билеты и подарки"><i data-i="more"></i></button>
@@ -247,7 +288,10 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <section>
    <div class="heading"><h2 id="mapTitle">Карта города</h2><button class="close" aria-label="Закрыть карту"><i data-i="x"></i></button></div>
    <label><i data-i="search"></i><input id="search" type="search" placeholder="Место или улица" aria-label="Найти место или улицу"></label>
-   <button id="hunt">Семь мостов <span id="tally"></span></button>
+   <div id="atlasTools">
+    <button id="hunt">Семь мостов <span id="tally"></span></button>
+    <button id="bookToggle" aria-pressed="false" disabled>Справочник</button>
+   </div>
    <div id="results"></div>
   </section>
   <div class="plan">
@@ -290,6 +334,13 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <div class="heading"><h2>Как гулять</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
  <p>Потяните за панораму, чтобы осмотреться. Дважды нажмите на улицу, чтобы переместиться туда. На телефоне двигайтесь джойстиком слева.</p>
  <div id="settings"><label for="quality">Качество графики</label><select id="quality"><option value="auto">Автоматически</option><option value="low">Экономное</option><option value="medium">Среднее</option><option value="high">Высокое</option></select></div>
+ <div id="comfort">
+  <label for="rideMotion">Камера</label>
+  <select id="rideMotion"><option value="system">Как в системе</option><option value="calm">Спокойная</option><option value="normal">Обычная</option></select>
+  <label for="readingSize">Текст и субтитры</label>
+  <select id="readingSize"><option value="regular">Обычные</option><option value="large">Крупные</option><option value="larger">Очень крупные</option></select>
+  <small>Спокойная камера сохраняет выбранный ракурс в ночном рейсе и на кольце. Настройки остаются на вашем устройстве.</small>
+ </div>
  <p>Нажмите на схему под названием остановки, чтобы выбрать место посадки. Кнопка «С экскурсией» запускает рассказ с начала выбранной линии.</p>
  <p>Кольцо вокруг замка проложено для экскурсии. С площади и у ворот вагон идёт по условной трассе. «Ночной рейс» на кольце остаётся у замка, на двух других линиях чередует поездки к Ломзе и Бирже. Через несколько секунд кнопки исчезнут. Коснитесь экрана или пошевелите мышью, чтобы их вернуть. Нажмите «Завершить рейс» для обычной поездки.</p>
  <p>Нота открывает плейлист, экскурсию и старые фотографии. Конверт сохранит открытку, звезда повторит новогоднюю полночь. Рождественские пьесы и голоса рассказчиков созданы с помощью ИИ специально для прогулки.</p>
@@ -302,8 +353,15 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <dt>Новогодний город</dt><dd>N · кнопка с ёлкой</dd>
  <dt>Сутки и погода</dt><dd>T · P</dd>
  <dt>Камеры трамвая</dt><dd>V · выбор, 1–6 · ракурс</dd>
- <dt>Скрыть панели</dt><dd>H</dd>
+ <dt>Пауза в вагоне</dt><dd>Пробел · на кнопке действует как нажатие</dd>
+ <dt>Смена вида</dt><dd>C · трамвай или повозка</dd>
+ <dt>Скрыть панели</dt><dd>H · вернуть по Tab</dd>
+ <dt>Весь экран</dt><dd>F</dd>
+ <dt>Справка</dt><dd>/</dd>
+ <dt>В поиске</dt><dd>↑ ↓ · выбрать, Enter · открыть</dd>
+ <dt>Назад</dt><dd>Esc · закрыть окно, выйти из ночного показа или полёта</dd>
  </dl>
+ <p>В «Карте и поиске» откройте «Справочник». Вкладка «Сегодня» показывает современные адреса. Наберите «Калининград», чтобы пройти шесть мест по старым снимкам.</p>
  <p>Нажмите «Облёт», чтобы за полторы минуты пролететь от замка к собору. Пробел ставит полёт на паузу, Esc возвращает управление.</p>
  <p>Кнопка с ёлкой переключает новогодний вечер и обычную прогулку. Время и погоду можно менять отдельно. Праздничные украшения и вагон с пассажирами — художественная интерпретация.</p>
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Кнопка с камерой открывает шесть видов из трамвая и снаружи. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
@@ -336,11 +394,13 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  </div>
  <div class="deskList">
   <button data-trip="ticket"><i data-i="stub"></i><span>Подарить место у окна<small>Билет с пожеланием и поездка вдвоём</small></span><i data-i="arrow"></i></button>
+  <button id="returnWalk" hidden><i data-i="walk"></i><span>Продолжить прогулку<small></small></span><i data-i="arrow"></i></button>
   <button id="returnSeat" hidden><i data-i="tram"></i><span>Продолжить поездку<small></small></span><i data-i="arrow"></i></button>
   <button id="deskMap"><i data-i="map"></i><span>Карта и поиск<small>Адрес, место или занятие в городе</small></span><i data-i="arrow"></i></button>
   <button id="boarding" aria-haspopup="dialog"><i data-i="tram"></i><span>Линии и остановки<small>К собору, к Бирже или вокруг замка</small></span><i data-i="arrow"></i></button>
   <button id="deskFlight"><i data-i="fly"></i><span>Ночной полёт<small>Круг над городом с музыкой · 4:12 · Повтор</small></span><i data-i="arrow"></i></button>
   <button id="deskPhotos"><i data-i="archive"></i><span>Фотоархив<small>80 снимков и виды города с тех же точек</small></span><i data-i="arrow"></i></button>
+  <button id="deskToday"><i data-i="map"></i><span>Город на старых снимках<small>Шесть мест Калининграда от Деревянного моста до Биржи</small></span><i data-i="arrow"></i></button>
   <button id="thenNow"><i data-i="cathedral"></i><span>Тогда и сейчас<small>Два снимка острова Канта</small></span><i data-i="arrow"></i></button>
   <button data-trip="era"><i data-i="cathedral"></i><span>Вернуть город<small>Увидеть, как на месте парка появляются дома</small></span><i data-i="arrow"></i></button>
   <button data-trip="dawn"><i data-i="dawn"></i><span>Первый трамвай года<small>Встретить рассвет первого января</small></span><i data-i="arrow"></i></button>
@@ -357,6 +417,8 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
   <button class="close" aria-label="Закрыть"><i data-i="x"></i></button>
  </div>
  <div id="seatGrid"></div>
+ <button type="button" id="followStory" hidden aria-pressed="false">Следить за рассказом <span>Включено</span></button>
+ <button type="button" id="steadySeat" aria-pressed="false">Спокойная камера <span>Выключена</span></button>
  <div class="seatFoot">
   <button id="clearView"><i data-i="frame"></i>Скрыть панели <kbd>H</kbd></button>
   <span>Коснитесь экрана, чтобы вернуть управление</span>
@@ -430,8 +492,6 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  setTimeout(function(){offerVideo(false)},15000)
 })();
 </script>
-<script defer src="window/measure/measure.js?window1"></script>
-<script defer src="window/loading/loading.js?window1"></script>
 <script type="module" src="window/gift-early.js?window1"></script>
-<script type="module" id="cityApp" src="app.js?window3"></script>
+<script type="module" id="cityApp" src="app.js?impact1"></script>
 </body></html>

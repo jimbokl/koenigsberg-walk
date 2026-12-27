@@ -40,8 +40,7 @@ function silhouette(){
   g.lineTo(9,65);g.quadraticCurveTo(11,43,25,40);g.lineTo(27,30);g.fill()
  })
 }
-// Clip UVs at each jamb so the passing figure keeps a constant shoulder width.
-// One dynamic mesh for the whole street, with no shader patches on either GPU.
+// One dynamic mesh. Clip UVs at the jambs to keep figures in proportion.
 function residents(scene){
  const geometry=new T.BufferGeometry(),indices=[];
  for(let n=0;n<40*4;n+=4)indices.push(n,n+1,n+2,n,n+2,n+3);
@@ -110,8 +109,7 @@ function nearest(rows,x,z,radius,max){
  result.sort((a,b)=>a.d-b.d);result.length=Math.min(result.length,max);return result
 }
 export function streetLife(scene,train,data){
- // Optional close-ups. The city (including the original windows) can finish
- // its first frame without waiting on the atlas, on either rendering backend.
+ const cover=document.getElementById('welcome');
  const opts=new URLSearchParams(location.search);
  let enabled=opts.get('extras')!=='0'&&opts.get('shops')!=='0',started=false,windows;
  function fallback(err){
@@ -144,18 +142,19 @@ export function streetLife(scene,train,data){
    shops=nearest(data.shops,x,z,92,profile.shops);
   }
   if(enabled){
-   if(!started&&shops.length&&camera.position.y<40){
+   if(!started&&shops.length&&camera.position.y<40&&(!cover||document.body.dataset.ready&&cover.hidden)){
     started=true;
+    const plays=opts.get('shopStories')!=='0'?import('./premiere/shopStories.js').catch(()=>null):null;
     import('./premiere/shopWindows.js')
-     .then(m=>m.makeWindows(scene,opts.get('residents')!=='0',train))
+     .then(m=>m.makeWindows(scene,opts.get('residents')!=='0',train,plays))
      .then(update=>{windows=update}).catch(fallback)
    }
-   if(windows)try{windows(camera,state,t,weather,hour,profile,shops)}catch(err){fallback(err)}
+   if(windows)try{windows(camera,state,t,weather,hour,profile,shops,rooms)}catch(err){fallback(err)}
   }
   for(const layer of layers)layer.count=0;
   if(winter){
    smoke.material.color.setHex(hour===3?0x8c97b9:hour===2?0xc1bad0:0xa7a6a6);
-   // Each plume advects with the same crosswind, retaining its own phase as it is culled.
+   // Shared crosswind, stable phase across culls.
    for(const a of chimneys)for(let j=0;j<9;j++){
     const u=(j/9+t*.108+a.seed*.211)%1,k=t*.66+a.seed-u*4;
     const r=(.97+u*5.2)*Math.min(1,(1-u)*5,u*32);
@@ -178,6 +177,7 @@ export function streetLife(scene,train,data){
    const count=Math.min(rooms.length,profile.rooms*2+5);
    for(let j=0;j<count;j++){
     const a=rooms[j],key=a.seed;
+    if(windows?.owns?.(a))continue;
     const cycle=45+key%42,phase=(t+key*.731)%cycle;
     o.rotation.set(0,-a.theta,0);
     if(evening&&phase<8){

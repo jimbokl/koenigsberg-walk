@@ -1,0 +1,180 @@
+/* A paper inset in the existing atlas, without a second modal or backdrop. */
+#puzzle.kb-sheet{
+ --kb-pad:clamp(18px,2.4vw,27px);
+ --kb-ink:#174b43;--kb-red:#923a1f;--kb-muted:#4f5c53;--kb-line:#755d352f;
+ width:min(848px,calc(100vw - 32px));max-width:none;max-height:94dvh;
+ padding:20px var(--kb-pad);scrollbar-width:thin;scrollbar-color:#93684070 transparent;
+ font:400 15px/1.38 Golos,sans-serif;scroll-padding-block:10px
+}
+#puzzle.kb-sheet :is(button,summary,a):focus-visible{outline:2.5px solid #163b56;outline-offset:2px}
+#puzzle.kb-sheet :is(button,summary,a){touch-action:manipulation}
+#puzzle.kb-sheet h2{font:400 34px/1.1 Koenigsberg,Georgia,serif;letter-spacing:0}
+#puzzle.kb-sheet .heading{gap:10px;margin-bottom:12px}
+#puzzle .kb-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;background:#eae1cf;padding:4px;gap:3px}
+#puzzle .kb-tabs button{min-height:39px;border-radius:9px;white-space:normal;padding:5px 9px;font-size:15px;line-height:1.2;font-weight:600;gap:8px;color:#434f46}
+#puzzle .kb-tabs button[aria-selected=true]{background:var(--kb-ink);color:#fff7e2;box-shadow:0 2px 3px #15333124}
+#puzzle .kb-tabs b{font:600 13px/1.2 Golos,sans-serif;white-space:nowrap;letter-spacing:.015em;font-variant-numeric:tabular-nums;color:#814322}
+#puzzle .kb-tabs button[aria-selected=true] b{color:#ffdc99}
+#puzzle .kb-lede{font-size:15px;line-height:1.4;margin:13px 0;color:#384b44;text-wrap:pretty}
+#puzzle .kb-spread{display:grid;grid-template-columns:minmax(0,1.49fr) minmax(0,1fr);gap:22px}
+#puzzle .kb-plate,#puzzle .kb-places,#puzzle .kb-panel{min-width:0}
+#puzzle .kb-map{
+ position:relative;isolation:isolate;width:100%;aspect-ratio:48/39;overflow:hidden;
+ border:1px solid #7d613d6b;border-radius:14px;background:#a2cacf;
+ box-shadow:0 1px 3px #79552f24;container-type:inline-size
+}
+#puzzle .kb-map svg{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#puzzle .kb-map :is(.kb-area,.kb-gate){position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+#puzzle .kb-area{
+ display:flex;align-items:center;justify-content:center;gap:5px;
+ font:600 clamp(12px,3.55cqw,16px)/1.2 Golos,sans-serif;
+ height:clamp(35px,10.5cqw,44px);padding:3px clamp(6px,2cqw,11px);border-radius:11px;
+ color:#283f36;background:#fffae8ee;border:1.5px solid #927e51;box-shadow:0 1px 3px #46351e36
+}
+#puzzle #bridgePlan .kb-area{font:400 clamp(15px,4.7cqw,22px)/1 Koenigsberg,Georgia,serif}
+#puzzle #eulerMap .kb-area[aria-disabled=true]{cursor:default}
+#puzzle .kb-area[aria-pressed=true]{color:#fff5da;background:var(--kb-ink);border-color:#fff8df;box-shadow:0 0 0 2px #144136,0 2px 6px #4e391e6e}
+#puzzle .kb-area[aria-pressed=true]:before{content:'';border-radius:50%;width:7px;height:7px;background:#ffcd62;box-shadow:0 0 0 2px #8b6527}
+#puzzle .kb-gate{
+ width:clamp(42px,12cqw,52px);height:clamp(42px,12cqw,52px);border-radius:50%;
+ color:var(--kb-ink);font:700 clamp(14px,4.3cqw,20px)/1 Golos,sans-serif;
+}
+#puzzle .kb-gate span{
+ position:relative;display:grid;place-items:center;aspect-ratio:1;width:clamp(29px,8.7cqw,39px);
+ background:#fff6dd;color:#354b4a;border-radius:50%;border:1.8px solid #566a66;
+ box-shadow:0 2px 3px #1c322f30;pointer-events:none
+}
+#puzzle .kb-gate[data-state=open] span{
+ color:white;background:var(--kb-ink);border:2px solid #fff9e6;box-shadow:0 0 0 1.5px #134b42,0 2px 5px #17393575
+}
+#puzzle .kb-gate[data-state=used] span{background:var(--kb-red);color:#fff4d8;border-color:#fff7de;box-shadow:0 0 0 1.5px var(--kb-red)}
+#puzzle .kb-gate[data-state=used] span:after{
+ content:'✓';position:absolute;top:-6px;right:-8px;display:grid;place-items:center;font:700 11px/1 Golos,sans-serif;
+ width:15px;height:15px;color:#103526;background:#ffdd93;border:1px solid #865930;border-radius:50%
+}
+#puzzle #bridgePlan .kb-gate[data-state=open] span{background:#fffae6;color:#783c1f;border-color:#8f4426;box-shadow:0 1px 4px #6937203b}
+#puzzle #bridgePlan .kb-gate[data-state=used] span{background:var(--kb-ink);box-shadow:0 0 0 1.5px var(--kb-ink)}
+#puzzle .kb-caption,#puzzle .kb-hotkeys{color:var(--kb-muted);font-size:12px;line-height:1.45;margin:10px 0 0;text-wrap:pretty}
+#puzzle #bridgeList{display:grid}
+#puzzle #bridgeList button,#puzzle #eulerChoices button{
+ display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;
+ width:100%;min-height:43px;white-space:normal;padding:6px;border:0;border-bottom:1px solid var(--kb-line);
+ text-align:left;font-size:14px;font-weight:500;line-height:1.2;border-radius:0;color:var(--kb-ink)
+}
+#puzzle #bridgeList button{grid-template-rows:auto auto;gap:1px 12px;min-height:56px;font-size:15px}
+#puzzle #bridgeList button:before,#puzzle #eulerChoices button:before{
+ content:attr(data-index);display:grid;place-items:center;width:26px;height:26px;
+ background:#fff8e6;border:1px solid #b37a54;border-radius:50%;font-weight:600;color:#7a3d20
+}
+#puzzle #bridgeList button:before{grid-row:1/3;grid-column:1}
+#puzzle #bridgeList button:after{grid-column:2;grid-row:2;content:attr(data-german);font-weight:400;font-size:12px;color:var(--kb-muted)}
+#puzzle #bridgeList button span{grid-row:1/3;grid-column:3;text-align:center;background:none;color:#935229}
+#puzzle #bridgeList button[data-found=true] span{font-weight:700;color:var(--kb-ink)}
+#puzzle #bridgeList button[data-found=true]:before{color:var(--paper);background:var(--kb-ink);border-color:var(--kb-ink)}
+#puzzle #bridgeCollection #answer{
+ margin:12px 0 14px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;
+ align-items:center;gap:3px 15px;color:#ffefcf;background:#1a493e;border:4px double #f5ce86;border-radius:13px
+}
+#puzzle #answer .kb-award{
+ display:grid;place-items:center;grid-row:1/4;border:3px double #f6d38e;color:#f6d38e;border-radius:50%;
+ width:65px;height:65px;transform:rotate(-9deg);font:400 24px Koenigsberg,Georgia,serif
+}
+#puzzle #answer h3{margin:0;font:400 23px/1.2 Koenigsberg,Georgia,serif}
+#puzzle #answer p,#puzzle #answer a{grid-column:2;margin:0;font-size:13px;line-height:1.4}
+#puzzle #answer a{color:#ffdd9e;text-underline-offset:3px}
+#puzzle #answer button{grid-column:3;grid-row:1/4;white-space:normal;min-height:42px;padding:5px 10px;font-size:13px;font-weight:600;background:#ffdc98;border-radius:9px;color:#163a32}
+#puzzle .kb-route{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px auto 0;max-width:455px}
+#puzzle .kb-route strong{color:var(--kb-red);font:600 15px/1 Golos,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+#puzzle #eulerSteps{display:flex;flex:1;justify-content:space-between;align-items:center;gap:3px;list-style:none;padding:0;margin:0}
+#puzzle #eulerSteps li{display:grid;place-items:center;border:1px solid var(--kb-red);border-radius:50%;width:clamp(23px,3.8vw,33px);aspect-ratio:1;color:white;background:var(--kb-red);font-size:14px;font-weight:600}
+#puzzle #eulerSteps li:empty{border:1.5px dashed #937c58;background:#eae0ca7a}
+#puzzle .kb-position{padding:10px 12px;border-radius:11px;min-height:78px;background:#e1e9d8;color:#183d32;font-size:15px;line-height:1.25}
+#puzzle .kb-position p{font-size:13px;line-height:1.35;margin:4px 0 0}
+#puzzle [data-stuck=true] .kb-position{position:relative;background:#f4dfbf;color:#773317}
+#puzzle [data-stuck=true] .kb-position strong{display:block;padding-right:75px}
+#puzzle #eulerExplain{position:absolute;top:1px;right:4px;min-height:37px;padding:3px 8px;color:#773317;text-decoration:underline;text-underline-offset:3px;font-size:13px;font-weight:600}
+#puzzle .kb-toggle{display:none}
+#puzzle #eulerChoices{margin:4px 0 0}
+#puzzle #eulerChoices button{min-height:39px;padding:4px;gap:8px}
+#puzzle #eulerChoices button:before{content:attr(data-bridge);color:#fbf4df;background:var(--kb-ink);border-color:var(--kb-ink)}
+#puzzle #eulerChoices button:after{content:attr(data-caption);font-size:18px;font-weight:600}
+#puzzle #eulerChoices [data-state=far]{color:var(--kb-muted)}
+#puzzle #eulerChoices [data-state=far]:before{color:#44554f;border-color:#71817c;background:transparent}
+#puzzle #eulerChoices [data-state=used]{color:var(--kb-red)}
+#puzzle #eulerChoices [data-state=used]:before{background:var(--kb-red);border-color:var(--kb-red)}
+#puzzle #eulerChoices [data-state=used]:after{font-size:12px}
+#puzzle .kb-actions{display:grid;grid-template-columns:1.24fr 1fr;gap:6px;margin-top:12px}
+#puzzle .kb-actions button{white-space:normal;min-height:42px;border-radius:10px;border:1px solid #567267;font-size:14px;line-height:1.1;padding:5px;color:var(--kb-ink);gap:6px}
+#puzzle .kb-actions button[aria-disabled=true]{background:#e8e2d4;border-color:#d6cdb9;color:#5d645e;cursor:default}
+#puzzle .kb-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#puzzle :is(#eulerWhy,#bridgeStories){padding-top:2px;margin-top:11px;border-top:1px solid var(--kb-line)}
+#puzzle :is(#eulerWhy,#bridgeStories) summary,#puzzle .kb-toggle{align-items:center;justify-content:space-between;gap:12px;width:100%;font-size:14px;min-height:40px;padding:5px 2px;color:var(--kb-red);font-weight:600;cursor:pointer;list-style:none}
+#puzzle :is(#eulerWhy,#bridgeStories) summary{display:flex}
+#puzzle :is(#eulerWhy,#bridgeStories) summary::-webkit-details-marker{display:none}
+#puzzle :is(#eulerWhy,#bridgeStories) summary:after,#puzzle .kb-toggle:after{content:'＋';font-size:19px}
+#puzzle :is(#eulerWhy,#bridgeStories)[open] summary:after,#puzzle .kb-toggle[aria-expanded=true]:after{content:'−'}
+#puzzle #bridgeStories ul{display:grid;grid-template-columns:1fr 1fr;gap:8px;list-style:none;padding:0;margin:0}
+#puzzle #bridgeStories li{background:#eee5d3;border-radius:12px;padding:12px 15px;line-height:1.45}
+#puzzle #bridgeStories strong{display:block;color:var(--kb-ink);font-size:15px;margin-bottom:3px}
+#puzzle .kb-proof{background:#ede4cf;border-radius:12px;padding:15px;text-wrap:pretty}
+#puzzle .kb-proof h3{font:400 24px/1.15 Koenigsberg,Georgia,serif;margin:0}
+#puzzle .kb-proof p{font-size:var(--reading,15px);line-height:1.4;margin:10px 0}
+#puzzle .kb-foot{display:flex;align-items:center;gap:12px}
+#puzzle #eulerReturn{padding:7px 12px;color:#fff4d8;background:var(--kb-ink);font-size:14px;min-height:39px;border-radius:10px}
+#puzzle .kb-proof a{color:#78391c;font-size:13px}
+#puzzle .kb-degrees{display:grid;grid-template-columns:1fr 1fr;gap:7px;list-style:none;margin:0;padding:0}
+#puzzle .kb-degrees li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff9e9;border-radius:9px;padding:7px 12px;font-size:14px}
+#puzzle .kb-degrees strong{display:grid;place-items:center;width:28px;aspect-ratio:1;background:var(--kb-red);color:#fff8e8;border-radius:50%}
+@media(hover:hover){
+ #puzzle :is(#bridgeList,#eulerChoices) button:hover,#puzzle .kb-tabs [aria-selected=false]:hover,#puzzle .kb-actions button[aria-disabled=false]:hover{background:#e7dec9}
+ #puzzle .kb-gate:hover span{outline:2.5px solid #743d1a;outline-offset:2px}
+ #puzzle .kb-area[aria-disabled=false]:hover{outline:2px solid #144333;outline-offset:1px}
+}
+@media(max-width:767px){
+ #puzzle.kb-sheet{width:min(510px,calc(100vw - 16px));padding:13px 15px;border-radius:18px;max-height:96dvh}
+ #puzzle.kb-sheet .heading{margin-bottom:7px}
+ #puzzle.kb-sheet h2{font-size:28px}
+ #puzzle .kb-tabs button{font-size:14px;padding:5px;min-height:38px;gap:6px}
+ #puzzle .kb-lede{margin:9px 0;font-size:14px;line-height:1.3}
+ #puzzle .kb-spread{display:block}
+ #puzzle .kb-caption{margin-top:6px}
+ #puzzle #bridgeList button{min-height:49px}
+ #puzzle .kb-route{max-width:none;margin:8px 0}
+ #puzzle .kb-panel{display:flex;flex-direction:column}
+ #puzzle .kb-position{min-height:0;padding:8px 10px;font-size:14px}
+ #puzzle .kb-position p{font-size:13px;line-height:1.25;margin-top:3px}
+ #puzzle .kb-actions{margin-top:8px}
+ #puzzle .kb-toggle{display:flex;margin-top:4px}
+ #puzzle #eulerChoices{margin:0}
+ #puzzle #eulerChoices button{min-height:43px}
+ #puzzle .kb-toggle[aria-expanded=false]+#eulerChoices,#puzzle .kb-hotkeys{display:none}
+ #puzzle :is(#eulerWhy,#bridgeStories){margin-top:0}
+ #puzzle #eulerExplain{top:0;right:2px;min-height:32px}
+ #puzzle .kb-foot{gap:10px}
+ #puzzle #bridgeStories ul{grid-template-columns:1fr}
+ #puzzle .kb-proof{padding:12px}
+ #puzzle .kb-degrees li{font-size:13px;padding:6px;gap:4px}
+ #puzzle .kb-degrees strong{width:23px}
+ #puzzle #bridgeCollection #answer{grid-template-columns:auto 1fr;gap:4px 10px;padding:12px}
+ #puzzle #answer button{grid-column:1/-1;grid-row:auto;margin-top:7px}
+ #puzzle #answer .kb-award{width:48px;height:48px;font-size:18px}
+}
+@media(max-width:379px){
+ #puzzle.kb-sheet{padding:8px 12px}
+ #puzzle.kb-sheet .heading{margin-bottom:4px}
+ #puzzle .kb-tabs{padding:3px}
+ #puzzle .kb-tabs button{font-size:13px;gap:4px;padding:4px}
+ #puzzle .kb-tabs b{font-size:12px}
+ #puzzle .kb-lede{font-size:13px;margin:6px 0}
+ #puzzle .kb-route{margin:6px 0}
+ #puzzle .kb-route strong{font-size:13px}
+ #puzzle #eulerSteps li{font-size:13px}
+ #puzzle .kb-actions button{min-height:39px;font-size:13px}
+ #puzzle .kb-position{padding:6px 9px}
+ #puzzle #eulerExplain{top:-1px;font-size:12px}
+ #puzzle .kb-foot a{font-size:12px}
+ #puzzle .kb-toggle,#puzzle :is(#eulerWhy,#bridgeStories) summary{font-size:13px;min-height:37px}
+ #puzzle .kb-degrees li{min-height:44px;line-height:1.16}
+ #puzzle .kb-degrees strong{flex-shrink:0}
+ #puzzle .kb-proof p{line-height:1.32;margin:8px 0}
+}

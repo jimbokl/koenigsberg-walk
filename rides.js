@@ -3,6 +3,7 @@ import {ringIndex} from './history/castle-ring.js';
 import {M,X,Z} from './blocks.js';
 import {routeMap} from './premiere/route-map.js';
 import {citySound} from './citysound.js';
+import {coach} from './window/carriage-sound.js?impact1';
 import {bindShots} from './premiere/shots-ride.js';
 const ambience=citySound();
 const $=id=>document.getElementById(id);
@@ -22,7 +23,7 @@ const lines=[
  ]}
 ];
 const suffix=k=>['','-exchange','-ring'][k];
-let ctx,street,cityGain=.53;
+let ctx,street,cabin,cityGain=.53;
 export function cityVolume(value){
  cityGain=value;
  if(street)street.gain.setTargetAtTime(cityGain,ctx.currentTime,.12)
@@ -33,7 +34,10 @@ async function loadWheel(name){
  const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
  const src=ctx.createBufferSource(),gain=ctx.createGain();
  src.loop=true;src.buffer=buffer;gain.gain.value=0;
- src.connect(gain);gain.connect(street);src.start();
+ if(name==='rail'&&new URLSearchParams(location.search).get('cabinSound')!=='0'){
+  try{cabin=coach(ctx,street)}catch{/* The unfiltered loop is still usable. */}
+ }
+ src.connect(gain);gain.connect(name==='rail'&&cabin?cabin.rail:street);src.start();
  loops.set(name,{src,gain})
 }
 export function mixWheels(state,active,dt=0){
@@ -43,6 +47,8 @@ export function mixWheels(state,active,dt=0){
   requested.add(wanted);
   loadWheel(wanted).catch(e=>console.warn('Запись недоступна',e))
  }
+ const car=wanted==='rail'?state.vehicle:null;
+ cabin?.update(car,!!audible&&ctx.state==='running');
  ambience.update(state,dt,ctx,street,!!audible);
  for(const [name,{src,gain}] of loops){
   const horse=name==='horse',on=active&&!$('air').paused&&state.mode===(horse?'carriage':'tram');
@@ -54,7 +60,7 @@ export function mixWheels(state,active,dt=0){
 export function enableBell(){
  if(!window.AudioContext)return;
  if(!ctx){
-  ctx=new AudioContext();
+  ctx=window.klDeparture?.take('music')??new AudioContext();
   street=ctx.createGain();street.gain.value=cityGain;street.connect(ctx.destination);
 
  }
@@ -81,14 +87,6 @@ export function transportTours(w,s,actions){
  let route,path,stop,next,dir,along,wait,speed,pause,inside,turn,lastTitle,mode,dist=0;
  let rail,elapsed,filteredTurn,snap,terminal,returning,left,rightSide,view=0,line=0;
  const {nav}=w;
- let guided=false;
- function followCastle(on){
-  guided=on&&route.loop&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(guided)shot(2)
- }
- // Cut only while the shutter is closed. Stops can be held indefinitely.
- // Touching the camera or picking a seat keeps the rest of the ride manual.
- const cuts=[[67,0],[129,5],[273,1],[351,2],[402,0],[468,2],[637,1],[704,2]];
  const progress=$('rideProgress');
  const showMap=routeMap(w,lines);
  // Timetables and sight lines only depend on the fixed track geometry.
@@ -138,7 +136,7 @@ export function transportTours(w,s,actions){
   $('cab').textContent=c?'Снаружи':mode==='tram'?'Из кабины':'Кучер'
  }
  function board(k,station=0,kind='tram',fromCab=false){
-  guided=false;line=k;mode=kind;
+  line=k;mode=kind;
   ({route,rail}=schedule(k,mode==='carriage'));path=w.tracks[route.track];
   if(!lanes.has(k))lanes.set(k,[clearance(-1),clearance(1)]);
   [left,rightSide]=lanes.get(k);
@@ -155,23 +153,24 @@ export function transportTours(w,s,actions){
   update(0)
  }
  function course(dt){
+  const steady=document.documentElement.dataset.motion==='calm';
   const horse=mode==='carriage',dirAngle=dir<0?PI:0;
   const pos=path.at(along),a=path.at(along-dir*1.63),b=path.at(along+dir*1.63);
   const ax=atan2(b.x-a.x,a.z-b.z);
   // A rigid wheelbase follows the chord between the front and rear axles.
   const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
   const angle=s.vehicle&&!snap?s.vehicle.a+delta(ax,s.vehicle.a):ax;
-  s.vehicle={x,z,a:angle,dist,horse,speed:pause?0:speed,controller:speed/7.1,board:route.loop||dir<0?2:route.track===11?1:0,cab:inside};
+  s.vehicle={x,z,a:angle,dist,horse,speed:pause?0:speed,controller:speed/7.1,board:route.loop||dir<0?2:route.track===11?1:0,cab:inside,paused:pause};
   const old=filteredTurn;
-  filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*12));
+  filteredTurn=snap?turn:old+(turn-old)*(1-Math.exp(-dt*(steady?7:12)));
   if(inside){
    const f=horse?.12:view===4?-2.76:view>=2?-.118:2.79;
    const side=view===2?.742:view===3?-.742:0;
    s.x=x+sin(angle)*f+cos(angle)*side;s.z=z-cos(angle)*f+sin(angle)*side;
-   const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*.18;
+   const lead=delta(path.at(along+dir*5.7).a+dirAngle,angle)*(steady?.10:.18);
    const target=angle+filteredTurn+lead+(view===4?PI:side*(route.loop?1.99:1.76));
    s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*12));
-   s.h=horse?2.45+.017*sin(dist*3.9):2.071;
+   s.h=horse?2.45+(steady?0:.017*sin(dist*3.9)):2.071;
   }else if(view===5){
    if(route.loop){
     // A broad orbit, keeping the castle and the moving car in one frame.
@@ -206,7 +205,7 @@ export function transportTours(w,s,actions){
    // Compose the castle on the right, with the tram on the left third.
    const framing=route.loop&&!horse?Math.min(.32,.204*(w.camera?.aspect||1)):0;
    const target=atan2(x-s.x,s.z-z)+framing;
-   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*6.4));
+   s.yaw=snap?target:s.yaw+delta(target,s.yaw)*(1-Math.exp(-dt*(steady?4.6:6.4)));
    s.h=horse?3.65:route.loop?5.35:4.52
   }
   snap=false
@@ -285,16 +284,8 @@ export function transportTours(w,s,actions){
     if(elapsed>=leg.duration)arrive()
    }
   }
-  if(guided){
-   if(!actions.speaking?.())guided=false;
-   else{
-    const cut=cuts.find(([m])=>Math.abs(along-m)<3.15);
-    if(cut&&along>=cut[0]&&view!==cut[1])shot(cut[1]);
-    $('curtain').style.opacity=cut?String(Math.min(1,(3.15-Math.abs(along-cut[0]))/2.39)):'0'
-   }
-  }
   const fade=!route.loop&&!pause&&wait>0&&(stop===0||stop===route.stops.length-1)&&returning;
-  if(!guided)$('curtain').style.opacity=fade?String(Math.min(1,Math.max(0,1.08-Math.abs(wait-2.5)*2.65))):'0';
+  $('curtain').style.opacity=fade?String(Math.min(1,Math.max(0,1.08-Math.abs(wait-2.5)*2.65))):'0';
   if(!wait)returning=true;
   course(dt);
   const which=wait?stop:next;
@@ -338,11 +329,11 @@ export function transportTours(w,s,actions){
  }
  progress.onclick=$('routes').onclick=choose;
  $('cab').onclick=()=>{
-  guided=false;camera(!inside);
+  actions.manual?.();camera(!inside);
   actions.slug((mode==='tram'?'tram':'horse')+suffix(line)+(inside?'-cab':''))
  };
  $('hold').onclick=()=>pauseRide(!pause);
- $('skip').onclick=()=>{if(guided)shot(2);if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
+ $('skip').onclick=()=>{if(terminal)reverse();arrive();snap=true;returning=true;pauseRide(false);update(0)};
  $('leave').onclick=()=>{
   const {x,z,a}=s.vehicle;
   if(!actions.move(x+3.1*cos(a),z+3.1*sin(a))&&!actions.move(x,z))return;
@@ -358,13 +349,13 @@ export function transportTours(w,s,actions){
  }
  function selectView(n){
   if(mode!=='tram'||!Number.isInteger(n)||n<0||n>5)return;
-  guided=false;shot(n);
+  actions.manual?.();shot(n);
   actions.slug('tram'+suffix(line)+['','-cab','-right','-left','-rear','-sky'][n])
  }
  function snapshot(){
   return {line,stop,dir,along,wait,elapsed,mode,inside,view,turn:filteredTurn,paused:pause,speed,next}
  }
- function restore(v){
+ function restore(v,{precise=false}={}){
   if(!v||!Number.isInteger(v.line)||!lines[v.line]||(lines[v.line].loop&&v.dir!==1)||!Number.isInteger(v.stop)||!lines[v.line].stops[v.stop]||
      !['tram','carriage'].includes(v.mode)||![1,-1].includes(v.dir))return false;
   board(v.line,v.stop,v.mode,!!v.inside);
@@ -375,10 +366,22 @@ export function transportTours(w,s,actions){
     elapsed=Math.max(0,Math.min(leg.duration,v.elapsed));wait=0;returning=true
    }
   }
+  if(precise&&v.wait>0&&Number.isFinite(v.wait)){
+   wait=Math.min(5,v.wait);dir=v.dir;
+   terminal=!route.loop&&!route.stops[stop+dir];
+   next=stop+(terminal?-dir:dir);
+   returning=terminal||stop!==0||dir===-1;
+   elapsed=speed=0
+  }
   snap=true;update(0);
   if(v.mode==='tram'&&Number.isInteger(v.view)&&v.view>=0&&v.view<=5)shot(v.view);
   if(Number.isFinite(v.turn)){turn=Math.max(-PI,Math.min(PI,v.turn));snap=true;update(0)}
+  if(precise){
+   if(v.paused)pauseRide(true);
+   const name=mode==='tram'?'tram':'horse';
+   actions.slug(name+suffix(line)+(['','-cab','-right','-left','-rear','-sky'][view]||''))
+  }
   return true
  }
- return bindShots({board,update,followCastle,choose,snapshot,restore,shot,selectView,look(dx){guided=false;turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
+ return bindShots({board,update,choose,snapshot,restore,shot,selectView,look(dx){actions.manual?.();turn+=dx;if(inside)turn=Math.max(-1.28,Math.min(1.28,turn))}},w,bell)
 }

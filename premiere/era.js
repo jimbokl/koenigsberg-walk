@@ -145,3 +145,125 @@ export function createEra({world,state,msg,jump,enter,setMode,getSky,setSky,slug
  }
  return {start,update,stop,active:()=>!!live}
 }
+
+// A small two-part intertitle, driven by the same leg clock as the houses.
+// No timers, input capture, speech, focus changes or global stylesheet.
+function turnTitle(){
+ const title=document.createElement('div');
+ title.id='klEraTurn';
+ title.setAttribute('role','status');
+ title.setAttribute('aria-atomic','true');
+ title.innerHTML=`<style>
+ #klEraTurn{
+  position:fixed;left:var(--pad,28px);top:calc(94px + env(safe-area-inset-top));
+  width:max-content;max-width:95vw;pointer-events:none;user-select:none;
+  text-shadow:0 1px 5px #071521,0 1px 16px #081529;color:#fffbef;
+  text-align:center;isolation:isolate;padding:7px 12px;
+ }
+ #klEraTurn::before{
+  content:"";position:absolute;inset:-28% -20%;z-index:-1;
+  background:radial-gradient(ellipse,#0b1922ee 8%,#0b1922a8 42%,transparent 73%)
+ }
+ #klEraTurn b{
+  display:flex;align-items:center;gap:12px;white-space:nowrap;
+  font:400 clamp(26px,2.4vw,48px)/1.2 Koenigsberg,Georgia,serif
+ }
+ #klEraTurn b::before,#klEraTurn b::after{
+  content:"";height:1px;flex:1;min-width:20px;
+  background:linear-gradient(90deg,transparent,#f3d09a)
+ }
+ #klEraTurn b::after{transform:rotate(180deg)}
+ #klEraTurn span{color:#ffe0a6;font:550 clamp(13px,1vw,21px)/1.6 Golos,sans-serif}
+ body:has(dialog[open],#concert:not([hidden]),#hud.clean,#hud.sleep,#message.show) #klEraTurn{visibility:hidden}
+ @media(max-width:1090px){#klEraTurn{top:calc(145px + env(safe-area-inset-top))}}
+ @media(max-width:650px){#klEraTurn{top:calc(164px + env(safe-area-inset-top));left:50%;transform:translateX(-50%)}}
+ @media(max-height:600px){
+  #klEraTurn{top:calc(68px + env(safe-area-inset-top));left:10px;transform:none;padding:2px 6px}
+  #klEraTurn b{font-size:23px}
+  #klEraTurn span{font-size:12px}
+ }
+ @media(max-height:600px) and (max-width:469px){
+  #klEraTurn{top:calc(156px + env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+ }
+ @media(max-height:385px) and (min-width:470px) and (max-width:720px){
+  #klEraTurn{top:calc(54px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+  #klEraTurn b{font-size:18px}
+  #klEraTurn b::before,#klEraTurn b::after{display:none}
+  #klEraTurn span{font-size:11px}
+ }
+ @media(max-height:350px) and (max-width:720px),(max-height:490px) and (max-width:469px){
+  body:has(#tramCaptions:not([hidden])) #klEraTurn{visibility:hidden}
+ }
+ </style><b></b><span></span>`;
+ const place=title.querySelector('b'),date=title.querySelector('span');
+ let current;
+ document.body.append(title);
+ return {remove:()=>title.remove(),show(t){
+  const park=t<5.2;
+  if(current!==park){
+   current=park;
+   place.textContent=park?'Остров Канта':'Кнайпхоф';
+   date.textContent=park?'Сегодня · условный вид парка':'Начало XX века · реконструкция'
+  }
+  const value=park?Math.min((t-.35)/.8,(5.2-t)/.55):Math.min((t-5.2)/.55,(8-t)/.58);
+  title.style.opacity=ease(clamp(value)).toFixed(3)
+ }}
+}
+
+// The guide's 'park' cue begins at the cathedral. Its second line carries
+// over the departure bell, before 'close' at 632 m. Only use the existing
+// outbound leg's elapsed time. The driver owns motion, view and all stops.
+export function createEraTurn({world,state}){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const album=document.getElementById('album');
+ let layer=null,title=null,observer=null,failed=false,warmed=false;
+ function stop(){
+  observer?.disconnect();observer=null;
+  title?.remove();title=null;
+  const old=layer;layer=null;warmed=false;
+  old?.dispose()
+ }
+ function update(ride,storyActive,resume=false){
+  if(failed)return;
+  if(!storyActive||state.mode!=='tram'||ride?.mode!=='tram'||ride.line!==0||
+   ride.dir!==1||ride.stop!==3||ride.next!==4||reduced.matches||(title&&ride.wait)||
+   !Number.isFinite(ride.elapsed)||ride.elapsed>=8){
+   if(layer)stop();
+   return
+  }
+  const t=ride.elapsed;
+  try{
+   if(!layer){
+    // Prepare once during the normal stop, off screen. Do not cut into
+    // the middle of the scene if the optional import arrived too late.
+    // The host can explicitly restore a saved story, even on pause.
+    if((!resume&&(t>.35||ride.paused))||ride.wait>4.7)return;
+    const rail=world.tracks[16].path.filter(p=>p.t>=485&&p.t<=828);
+    if(!rail.length)throw Error('Нет пути у собора');
+    const lite=world.getQuality?.()==='low'||navigator.deviceMemory<=4;
+    layer=prepareIsland(world.island,world.scene,lite,rail)
+   }
+   if(!warmed&&ride.wait>1&&ride.wait<4.5){
+    warmed=true;
+    layer.warm(world.gl,world.camera)
+   }
+   if(ride.wait||t<=0||album?.open)return;
+   if(!title){
+    title=turnTitle();
+    // The album can photograph the same 3D world from a different angle
+    // while motion() is suspended. Unstage the park before its next RAF.
+    if(album){
+     observer=new MutationObserver(()=>{if(album.open)layer?.show(1)});
+     observer.observe(album,{attributes:true,attributeFilter:['open']})
+    }
+   }
+   if(t<7.8)layer.show(1-sweep(clamp(t/2.5))+sweep(clamp((t-4.9)/2.9)));
+   else layer.show(1);
+   title.show(t)
+  }catch(error){
+   failed=true;stop();
+   console.warn('Остров из окна трамвая',error)
+  }
+ }
+ return {update,stop,active:()=>!!title}
+}

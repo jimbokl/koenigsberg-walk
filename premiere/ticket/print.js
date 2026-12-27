@@ -191,9 +191,23 @@ export function draw(canvas,ticket,url,width=800,white=false){
  g.textAlign='center';stamp(g,start);
  type('№ '+serial(number),400,1067,33,sans,red,267,1);
  rule(277,1082,246,1.5,red);
- g.save();g.translate(401,1145);g.rotate(-.08);
- type('Кондуктор',0,0,42,script,ink,230);g.strokeStyle=ink;g.lineWidth=2;
- g.stroke(new Path2D('M-108 19Q126 10 101 17Q89 22 47 20M-36 19Q126 16 117 21Q114 25 86 24'));g.restore();
+ g.save();
+ if(ticket.drawing){
+  // The actual strokes are also visible in print, without scanning the code.
+  g.translate(320,1092);g.strokeStyle=ink;g.lineWidth=6;
+  g.lineCap='round';g.lineJoin='round';
+  for(const s of ticket.drawing.strokes){
+   g.beginPath();g.moveTo(160*s[0][0],100*s[0][1]);
+   for(const [x,y] of s)g.lineTo(160*x,100*y);
+   g.stroke()
+  }
+  star(-22,49,9,red);star(182,49,9,red)
+ }else{
+  g.translate(401,1145);g.rotate(-.08);
+  type('Кондуктор',0,0,42,script,ink,230);g.strokeStyle=ink;g.lineWidth=2;
+  g.stroke(new Path2D('M-108 19Q126 10 101 17Q89 22 47 20M-36 19Q126 16 117 21Q114 25 86 24'))
+ }
+ g.restore();
  type('KENIGSBERG.LIVE',400,1219,20,sans,ink,252,2);
  // Wear and real cut-outs. JPEG uses white paper under the perforations.
  paper(g);

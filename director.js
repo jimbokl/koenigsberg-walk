@@ -1,3 +1,4 @@
+import {calm} from './window/comfort.js?impact1';
 const $=id=>document.getElementById(id);
 // Prepare alongside the city. Offline or disabled, the original director
 // still runs; loading the film is not a prerequisite for boarding or guiding.
@@ -7,7 +8,7 @@ const program=options.get('extras')==='0'||options.get('cinematicDirector')==='0
 export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  let skyPaused=null,active=false,auto=true,timer,lock,requesting=false,elapsed=0,shot=0,transition=0,switched=false,full=false;
  const shots=[0,1,0,5,0,1,4,0,1,5,0],beats=[38,54,49,32,63,42,30,53,56,36,47];
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+
  const hud=$('hud'),curtain=$('curtain');
  let film,pressed=false,cameraX,cameraZ,lastMask='0';
  program?.then(module=>{
@@ -64,7 +65,7 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   stopGuide();music.open(false);music.start();
   if(state.mode!=='tram')tours.board(0);
   if(tours.snapshot().paused)$('hold').click();
-  active=true;elapsed=shot=transition=0;changeAuto(!reduced.matches);
+  active=true;elapsed=shot=transition=0;changeAuto(!calm());
   nightSky(2);hud.classList.remove('clean');document.body.classList.add('cinema');
   $('night').setAttribute('aria-pressed','true');$('night').lastChild.textContent='Завершить рейс';
   screen();
@@ -140,7 +141,7 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
  $('skip').addEventListener('click',()=>{if(active)film?.clear()});
  // A followed link owns its camera. Internal route slugs use replaceState.
  addEventListener('hashchange',()=>{if(active)end()});
- reduced.addEventListener('change',()=>{if(active&&reduced.matches)changeAuto(false)});
+ addEventListener('kl:comfort',()=>{if(active&&auto&&calm())select()});
  document.addEventListener('fullscreenchange',()=>{if(active&&full&&!document.fullscreenElement)end(false)});
  document.addEventListener('visibilitychange',awake);
  $('autoViews').onclick=()=>changeAuto(!auto);

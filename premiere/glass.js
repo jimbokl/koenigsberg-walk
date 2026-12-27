@@ -34,21 +34,22 @@ function currentSky(){
  const air=['Ясно','Туман','Дождь','Снег'].indexOf($('weather')?.title.split(' · ')[0]);
  return {time:hour<0?2:hour,weather:air<0?3:air,festive:$('festive')?.getAttribute('aria-pressed')!=='false'}
 }
+let style;
 function loadStyle(){
  return new Promise((ok,fail)=>{
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href=new URL('./glass/glass.css',import.meta.url);
+  link.rel='stylesheet';link.href=new URL('./glass/glass.css?impact27',import.meta.url);
   link.onload=ok;link.onerror=()=>{link.remove();fail()};
   document.head.append(link)
  })
 }
 export function createGlass({world,state,msg,tours,enter,slug,music,director,stopGuide,setSky,getSky=currentSky}){
- let style,visit;
+ let visit;
  const off=new URLSearchParams(location.search).get('glass')==='0';
 
  function close(){
   if(!visit)return;
-  const {hash,back,ui,focus}=visit;
+  const {hash,back,ui,focus,attached}=visit;
   visit=null;ui?.dispose();
   if(state.mode==='tram'){
    const {line,view}=tours.snapshot();
@@ -56,20 +57,20 @@ export function createGlass({world,state,msg,tours,enter,slug,music,director,sto
     tours.shot(back?.view??1);
     if(back){tours.look(back.turn-tours.snapshot().turn);state.pitch=back.pitch}
    }
-   if(location.hash===hash)slug('tram'+(line===2?'-ring':line?'-exchange':'')+(tours.snapshot().inside?'-cab':''))
+   if(!attached&&location.hash===hash)slug('tram'+(line===2?'-ring':line?'-exchange':'')+(tours.snapshot().inside?'-cab':''))
   }
   if(focus?.isConnected)focus.focus({preventScroll:true})
  }
  function failed(){
   close();msg('Не удалось открыть окно трамвая. Попробуйте ещё раз.')
  }
- function start(hash,letter){
+ function start(hash,letter,attached=false){
   close();
   const focus=document.activeElement;
   const welcome=$('welcome')&&!$('welcome').hidden;
-  enter();music?.open(false);director?.end();stopGuide?.();
+  if(!attached){enter();music?.open(false);director?.end();stopGuide?.()}
   let back;
-  if(letter){
+  if(letter&&!attached){
    setSky(letter.sky);
    if(!tours.restore(letter.ride))return false
   }else if(state.mode==='tram'){
@@ -82,11 +83,13 @@ export function createGlass({world,state,msg,tours,enter,slug,music,director,sto
   }else tours.board(0,0,'tram',true);
 
   state.pitch=0; // level with the pane, including on bends
-  slug(hash.slice(1));
-  const item=visit={hash,back,focus};
+  // A ticket already boarded the correct car. Only borrow the forward pane.
+  // Never run the #glass router or restore a second copy of this journey.
+  if(!attached)slug(hash.slice(1));
+  const item=visit={hash,back,focus,attached};
   style??=loadStyle().catch(e=>{style=null;throw e});
   Promise.all([import('./glass/window.js'),style]).then(([module])=>{
-   if(visit===item)item.ui=module.mount({world,state,tours,close,getSky,drawing:letter?.drawing,
+   if(visit===item)item.ui=module.mount({world,state,tours,close,getSky,drawing:letter?.drawing,attached,
     openFile:token=>{
      const data=read(token);
      return !!data&&start(token,data)
@@ -110,5 +113,8 @@ export function createGlass({world,state,msg,tours,enter,slug,music,director,sto
   if(state.mode!=='tram'||!state.vehicle.cab){close();return}
   try{visit.ui?.frame(dt)}catch{failed()}
  }
- return {open:()=>!off&&(!visit?start('#glass'):true),restore,close,update}
+ return {open:()=>!off&&(!visit?start('#glass'):true),restore,close,update,
+  active:()=>!!visit,
+  fromTicket:drawing=>!off&&state.mode==='tram'&&start(location.hash,{drawing},true)
+ }
 }

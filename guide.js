@@ -1,3 +1,6 @@
+import {createFocus} from './guide/focus.js?impact1';
+import {scenes} from './guide/scenes.js?impact1';
+
 // Distances along the smoothed paths of the three routes, in metres. Each cue has
 // a short boarding window so a late arrival never starts a story out of place.
 const cathedral = [
@@ -47,19 +50,27 @@ const ring=[
  [3, 601, 640, 'ring-11', 'А вон у той башни, на углу, можно насчитать восемь граней.'],
  [3, 694, 721, 'ring-12', 'Снова наши ворота.', 1.94, 'Останемся ещё на один круг?']
 ].map(([stop,from,to,id,text,split,second])=>({stop,from,to,id,text,split,second}));
+// The silent ride uses measured decoded lengths (ms), including the same
+// split between voices as the recordings. No MP3 is needed to read the trip.
+const duration={"welcome":5487,"tower":7631,"choral":4977,"towns":6950,"island":5705,"bridge":6289,"riddle":6726,"challenge":5713,"park":6550,"close":6801,"organ":9809,"honey":4975,"wharf":5775,"home":4529,"wish":5830,"boarding":5649,"mittens":5574,"aunt":3814,"shops":3750,"long":6918,"gloves":4913,"choice":3245,"green":4070,"lions":4870,"hall":3708,"depart":4870,"ring-01":4753,"ring-02":3793,"ring-03":3644,"ring-04":5958,"ring-05":4060,"ring-06":4785,"ring-07":2716,"ring-08":5126,"ring-09":3366,"ring-10":4870,"ring-11":4495,"ring-12":3985};
 const asset = path => new URL('./guide/'+path+(path.startsWith('ring-')?'?tram33':path.endsWith('.mp3')?'?duet29':''), import.meta.url).href;
 function addStyle(){
  if(document.getElementById('tramGuideStyles'))return;
  const el=document.createElement('link');
- el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css?tram29');
+ el.id='tramGuideStyles';el.rel='stylesheet';el.href=asset('style.css?impact1');
  document.head.append(el)
 }
 
 export function createGuide({msg,duck}){
+ const focus=createFocus();
  let selected=0,cues=cathedral;
  let enabled=false, captions=true, paused=false, muted=false, audioOff=false;
  let ctx, activation, playing, pointer=0, lastStation, tripPaused=false;
  const clips=new Map();
+ // Keep the street low after the question and when the park is revealed.
+ // Use the narration clock: holding the ride must also hold the pause.
+ const breath={welcome:.38,riddle:1.55,park:1.65,aunt:.95,'ring-03':.85};
+ let restUntil=0,restStation;
  // Keep compressed audio only. Route selection and playback share even an
  // in-flight response; decoding uses a copy because Web Audio detaches it.
  function load(cue){
@@ -77,7 +88,7 @@ export function createGuide({msg,duck}){
   load(cathedral[0]);load(exchange[0]);load(ring[0])
  }
  function warmNext(){
-  if(!paused&&ctx&&cues[pointer])load(cues[pointer])
+  if(!audioOff&&!paused&&ctx&&cues[pointer])load(cues[pointer])
  }
  const caption=document.createElement('div');
  caption.id='tramCaptions';
@@ -89,7 +100,16 @@ export function createGuide({msg,duck}){
 
  function show(){
   caption.hidden=!(playing?.ready && (captions||playing.silent));
-  caption.textContent=caption.hidden?'':playing.subtitle
+  caption.replaceChildren();
+  delete caption.dataset.cue;
+  if(caption.hidden)return;
+  const id=playing.cue.id,name=scenes[id]?.label;
+  caption.dataset.cue=id;
+  if(name){
+   const label=document.createElement('strong');
+   label.textContent=name;caption.append(label)
+  }
+  caption.append(playing.subtitle)
  }
  function setDuck(on){
   if(audioOff)on=false;
@@ -97,7 +117,7 @@ export function createGuide({msg,duck}){
   muted=on;
   duck(on)
  }
- function release(){
+ function release(natural=false){
   const item=playing;
   if(!item)return;
   playing=null;
@@ -111,7 +131,9 @@ export function createGuide({msg,duck}){
    item.voice.onend=item.voice.onerror=null;
    if(item.started)speechSynthesis.cancel()
   }
-  setDuck(false);
+  const rest=natural&&item.source&&!audioOff&&breath[item.cue.id];
+  restUntil=rest?ctx.currentTime+rest:0;restStation=lastStation;
+  if(!rest)setDuck(false);
   show()
  }
  function readSilently(item){
@@ -157,6 +179,11 @@ export function createGuide({msg,duck}){
  async function narrate(cue){
 
   const item=playing={cue,subtitle:[cue.text,cue.second].filter(Boolean).join(' ')};
+  if(audioOff&&duration[cue.id]){
+   item.virtual=true;item.ready=true;item.time=performance.now();
+   item.remaining=duration[cue.id]+120;item.subtitle=cue.text;
+   show();return
+  }
   if(!ctx)return fallback(item);
   const request=load(cue);
   function unavailable(){
@@ -181,7 +208,7 @@ export function createGuide({msg,duck}){
    const node=ctx.createBufferSource();
    node.buffer=buffer;
    if(!audioOff)node.connect(ctx.destination);
-   node.onended=()=>{if(playing===item)release()};
+   node.onended=()=>{if(playing===item)release(true)};
    item.start=ctx.currentTime+.12;
    node.start(item.start);
    item.source=node;
@@ -201,7 +228,7 @@ export function createGuide({msg,duck}){
   if(hold===paused)return;
   paused=hold;
   if(playing)playing.time=undefined;
-  if(ctx){
+  if(ctx&&(!audioOff||playing?.source)){
    if(hold)ctx.suspend().catch(()=>{});
    else activation=ctx.resume().catch(()=>{})
   }
@@ -209,7 +236,7 @@ export function createGuide({msg,duck}){
    if(!hold)playVoice(playing);
    else if(playing.started)speechSynthesis.pause()
   }
-  setDuck(!!playing?.ready && !hold && !playing.silent)
+  setDuck(!hold&&(restUntil>0||!!playing?.ready&&!playing.silent&&!playing.virtual))
   if(!hold&&playing?.ready)warmNext()
  }
  document.addEventListener('visibilitychange',()=>{syncPause();warmRoutes()});
@@ -220,26 +247,33 @@ export function createGuide({msg,duck}){
  },true);
  document.addEventListener('close',syncPause,true);
 
- function start(line=0){
+ function enableSpeech(){
+  try{
+   ctx??=window.klDeparture?.take('speech')??new AudioContext();
+   if(!paused)activation=ctx.resume().catch(()=>{});
+  }catch{ctx=null}
+ }
+ function start(line=0,quiet=false,follow=true){
   if(enabled)return;
-  audioOff=false;
+  audioOff=quiet;
+  if(quiet){
+   captions=true;
+   document.getElementById('captions')?.setAttribute('aria-pressed','true')
+  }
   selected=line;
   cues=[cathedral,exchange,ring][selected];
   if(!cues.length)return;
-  enabled=true;
+  enabled=true;focus.start(follow);
   pointer=0;
   paused=tripPaused=false;
   lastStation=null;
-  try{
-   ctx??=new AudioContext();
-   activation=ctx.resume().catch(()=>{});
-  }catch{ctx=null}
+  if(!quiet)enableSpeech();
   syncPause();
-  if(ctx&&!paused)load(cues[0])
+  if(!quiet&&ctx&&!paused)load(cues[0])
  }
  function stop(){
-  enabled=false;
-  release();
+  enabled=false;focus.stop();
+  release();restUntil=0;setDuck(false);
   ctx?.suspend().catch(()=>{})
  }
  // Keep the playhead (and split captions) running when a rider turns off sound.
@@ -247,6 +281,11 @@ export function createGuide({msg,duck}){
  function setMuted(off){
   if(!enabled||off===audioOff)return;
   audioOff=off;
+  if(off)restUntil=0;
+  else{
+   // Switch on at a phrase boundary. Never join a sentence mid-syllable.
+   enableSpeech();warmNext()
+  }
   if(off){
    captions=true;
    document.getElementById('captions')?.setAttribute('aria-pressed','true');
@@ -260,7 +299,7 @@ export function createGuide({msg,duck}){
    if(off)playing.source.disconnect();
    else playing.source.connect(ctx.destination)
   }
-  setDuck(!!playing?.ready&&!paused&&!playing.silent);
+  setDuck(!!playing?.ready&&!paused&&!playing.silent&&!playing.virtual);
   show()
  }
  function update({line,dir,stop:station,along,paused:hold}){
@@ -281,16 +320,24 @@ export function createGuide({msg,duck}){
    if(playing && (station!==(selected?4:5)||(!selected&&playing.cue!==cues.at(-1))))release();
    lastStation=station
   }
+  if(restUntil){
+   if(station===restStation&&ctx.currentTime<restUntil)return;
+   restUntil=0;setDuck(false)
+  }
   if(playing){
    const item=playing;
    if(item.source && item.cue.second && item.subtitle!==item.cue.second && ctx.currentTime-item.start>=item.cue.split){
     item.subtitle=item.cue.second;
     show()
    }
-   if(item.silent||item.voice){
+   if(item.virtual||item.silent||item.voice){
     const now=performance.now();
     item.remaining-=Math.min(250,now-(item.time??now));
     item.time=now;
+    if(item.virtual&&item.cue.second&&item.subtitle!==item.cue.second&&
+       duration[item.cue.id]-item.remaining>=item.cue.split*1000){
+     item.subtitle=item.cue.second;show()
+    }
     if(item.remaining<=0)release()
    }
    return
@@ -306,7 +353,17 @@ export function createGuide({msg,duck}){
   }
  }
  return {
-  start,stop,update,active:()=>enabled,setMuted,busy:()=>!!playing,
+  start,stop,update,active:()=>enabled,setMuted,busy:()=>!!playing,focus,
+  view(state,ride,dt){
+   const cue=cues[pointer];
+   // Begin a dissolve just before the spoken name when approaching a landmark.
+   const anticipate=cue&&cue.stop===ride.stop&&ride.along<=cue.from&&
+    cue.from-ride.along<Math.max(.15,ride.speed*.54);
+   const nearby=cue&&cue.stop===ride.stop&&ride.along<=cue.from&&ride.speed>0&&
+    cue.from-ride.along<ride.speed*4.8;
+   const turning=ride.line===0&&ride.stop===3&&ride.elapsed<8;
+   return focus.frame(state,playing?.cue,anticipate?cue:null,dt,nearby||turning)
+  },
   toggleCaptions(){captions=!captions;show();return captions},
   openHistory
  }

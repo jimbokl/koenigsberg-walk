@@ -7,29 +7,74 @@ const pick=a=>a[Math.floor(rand()*a.length)],pi=Math.PI;
 export function mesh(scene,g,m,shadow=true){
  let obj=new T.Mesh(g,m);obj.receiveShadow=true;obj.castShadow=shadow;scene.add(obj);return obj
 }
+// The generated town uses packed, indexed triangles with separate vertices
+// for adjoining faces. Accumulate normals in the same precision as Three.
+function finishGeometry(g){
+ const p=g.attributes.position.array,indices=g.index.array;
+ const normals=new Float32Array(p.length);
+ for(let i=0;i<indices.length;i+=3){
+  const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+  const x=p[c]-p[b],y=p[c+1]-p[b+1],z=p[c+2]-p[b+2];
+  const u=p[a]-p[b],v=p[a+1]-p[b+1],w=p[a+2]-p[b+2];
+  const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+  for(let k=i;k<i+3;k++){
+   const j=indices[k]*3;
+   normals[j]+=nx;normals[j+1]+=ny;normals[j+2]+=nz
+  }
+ }
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ for(let i=0;i<p.length;i+=3){
+  const x=normals[i],y=normals[i+1],z=normals[i+2],inv=1/(Math.sqrt(x*x+y*y+z*z)||1);
+  normals[i]=x*inv;normals[i+1]=y*inv;normals[i+2]=z*inv;
+  minX=Math.min(minX,p[i]);maxX=Math.max(maxX,p[i]);
+  minY=Math.min(minY,p[i+1]);maxY=Math.max(maxY,p[i+1]);
+  minZ=Math.min(minZ,p[i+2]);maxZ=Math.max(maxZ,p[i+2])
+ }
+ g.setAttribute('normal',new T.BufferAttribute(normals,3));
+ const cx=(minX+maxX)*.5,cy=(minY+maxY)*.5,cz=(minZ+maxZ)*.5;
+ let r2=0;
+ for(let i=0;i<p.length;i+=3){
+  const x=p[i]-cx,y=p[i+1]-cy,z=p[i+2]-cz;
+  r2=Math.max(r2,x*x+y*y+z*z)
+ }
+ g.boundingSphere=new T.Sphere(new T.Vector3(cx,cy,cz),Math.sqrt(r2))
+}
 export function batch(){
  const p=[],t=[],c=[],i=[],col=new T.Color();
+ let previous;
  function face(points,color,uv,ao){
-  const n=p.length/3;col.set(color);
+  const n=p.length/3;
+  if(color!==previous||typeof color!=='number'){col.set(color);previous=color}
   for(let k=0;k<points.length;k++){
-   let f=ao?.[k]??1;p.push(...points[k]);t.push(...(uv?.[k]??[0,0]));c.push(col.r*f,col.g*f,col.b*f);
+   const f=ao?.[k]??1,vertex=points[k],coord=uv?.[k];
+   p.push(vertex[0],vertex[1],vertex[2]);
+   if(coord)t.push(coord[0],coord[1]);else t.push(0,0);
+   c.push(col.r*f,col.g*f,col.b*f);
    if(k>1)i.push(n,n+k-1,n+k)
   }
  }
  function box(x,y,z,w,h,d,color,angle=0){
-  let a=Math.cos(angle),b=Math.sin(angle),v=[];
-  for(let H of [y,y+h])for(let [u,r] of [[-1,-1],[1,-1],[1,1],[-1,1]])v.push([x+(u*w*a-r*d*b)/2,H,z+(u*w*b+r*d*a)/2]);
-  for(let k=0;k<4;k++){let j=(k+1)%4;face([v[k],v[k+4],v[j+4],v[j]],color,null,[.67,1,1,.67])}
-  face([v[7],v[6],v[5],v[4]],color)
+  const a=Math.cos(angle),b=Math.sin(angle);
+  const x1=w*a/2,z1=w*b/2,x2=d*b/2,z2=d*a/2;
+  const v=(u,r,H)=>[x+(u*x1-r*x2),H,z+(u*z1+r*z2)];
+  const low=[v(-1,-1,y),v(1,-1,y),v(1,1,y),v(-1,1,y)];
+  const high=low.map(([u,_,r])=>[u,y+h,r]);
+  for(let k=0;k<4;k++){
+   const j=(k+1)%4;face([low[k],high[k],high[j],low[j]],color,null,[.67,1,1,.67])
+  }
+  face([high[3],high[2],high[1],high[0]],color)
  }
  function done(scene,m,shadow=true){
   if(!i.length)return;
-  let g=new T.BufferGeometry();
-  for(let [key,ar,num] of [['position',p,3],['uv',t,2],['color',c,3]])g.setAttribute(key,new T.Float32BufferAttribute(ar,num));
-  g.setIndex(i);g.computeVertexNormals();g.computeBoundingSphere();return mesh(scene,g,m,shadow)
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(t,2));
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  g.setIndex(i);finishGeometry(g);return mesh(scene,g,m,shadow)
  }
  return {face,box,done}
 }
+
 export const material=(o={})=>new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,...o});
 export const pavement=(p)=>[X(p[0]),Z(p[1])];
 export function corners(a){const b=[];for(let j=0;j<a.length;j+=2)b.push(new T.Vector2(X(a[j]),Z(a[j+1])));return b}

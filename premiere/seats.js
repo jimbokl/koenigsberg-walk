@@ -7,7 +7,7 @@ export function createSeats(tours,director,music){
  const buttons=[];
  let fade;
  function soften(){
-  if(reduce.matches||!$('city').animate)return;
+  if(reduce.matches||document.documentElement.dataset.motion==='calm'||!$('city').animate)return;
   fade?.cancel();
   fade=$('city').animate([{opacity:.34},{opacity:1}],{duration:285,easing:'ease-out'})
  }
@@ -33,7 +33,8 @@ export function createSeats(tours,director,music){
   if(panel.open)return;
   music.open(false);
   if(!buttons.length)build();
-  const current=director.automatic()?-1:tours.snapshot().view;
+  const following=$('followStory');
+  const current=director.automatic()||(!following.hidden&&following.getAttribute('aria-pressed')==='true')?-1:tours.snapshot().view;
   buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
   panel.showModal();
   (buttons[current]||buttons[0]).focus({preventScroll:true});

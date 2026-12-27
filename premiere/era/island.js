@@ -50,16 +50,24 @@ function readIsland(island){
  return {coast,lots,batches}
 }
 
-export function prepareIsland(island,scene,lite){
+export function prepareIsland(island,scene,lite,rail=null){
  const {coast,lots,batches}=readIsland(island);
  const root=new T.Group();
- root.name='Вернуть город';
+ root.name=rail?'Кнайпхоф · из трамвая':'Вернуть город';
  // The wave follows actual parcels from the cathedral out to the quay.
  const tower=island.getObjectByName('Собор@clock');
  if(!tower)throw Error('Нет ориентира собора');
  const clock=tower.geometry.attributes.position;
  const p=new T.Vector2(clock.getX(0),clock.getZ(0));
  for(const lot of lots){
+  if(rail){
+   // From the carriage the façades are close. Let each roof travel for
+   // about a second, sweeping across the street instead of into the lens.
+   const across=(lot.center.x+42)*.006+(lot.center.y-395)*.002;
+   lot.span=.55+.05*Math.cos(lot.id*4.29);
+   lot.at=(1-lot.span)*clamp(.53+across+.08*Math.sin(lot.id*3.71));
+   continue
+  }
   // Compress the far west bank, outside the camera, into the final beat.
   const dx=lot.center.x-p.x,dz=lot.center.y-p.y;
   const d=.32*Math.hypot(dx,dz)-.46*dx+.39*dz;
@@ -81,7 +89,22 @@ export function prepareIsland(island,scene,lite){
   b.fixed=o.geometry.index.array.findIndex(v=>v>=b.base);
   root.add(b.copy)
  }
- const park=winterPark(root,coast,lots,lite);
+ const grove=rail?new T.Group():root;
+ if(rail)root.add(grove);
+ const park=winterPark(grove,coast,lots,lite,rail);
+ // These are the only shaders new to the ride. Let the browser compile
+ // them during the regular stop without drawing any additional frames.
+ let compiling=null;
+ function warm(gl,camera){
+  if(!rail||!gl?.compileAsync)return;
+  // WebGPU uses the first scene for fog and the third for lighting.
+  const stage=new T.Scene();
+  stage.fog=scene.fog;
+  stage.add(grove);
+  try{
+   compiling=gl.compileAsync(stage,camera,scene).catch(()=>{}).then(()=>{compiling=null})
+  }finally{root.add(grove)}
+ }
  const shadow=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)?.shadow;
  let last=1;
  function show(f){
@@ -142,11 +165,15 @@ export function prepareIsland(island,scene,lite){
  }
  function dispose(){
   show(1);
-  park.dispose();
+  // The driver can skip the stop before the GPU has linked its programs.
+  // Restore immediately, leaving only the park's disposable resources
+  // alive until the renderer has finished polling those materials.
+  if(compiling)compiling.then(park.dispose);
+  else park.dispose();
   for(const b of batches){
    b.copy.geometry.dispose();
    b.copy.material.dispose()
   }
  }
- return {show,dispose}
+ return {show,dispose,warm}
 }

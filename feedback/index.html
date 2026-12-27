@@ -22,13 +22,37 @@ footer a,header span{color:#f3d9aa}
 footer span{max-width:40ch}
 main p{font-size:15px;margin-top:27px;color:#f5f2e7}
 @media(max-width:500px){main{width:100%;padding:0 12px}iframe{margin:15px 0 15px -12px;width:100vw;max-width:none;padding:14px 0 0;border-radius:0;height:435px}header span{font-size:12px}footer{gap:4px}}
+#subject{line-height:1.55;border-left:2px solid #e6bf78;padding-left:14px;color:#ffe9c3;margin-top:18px}
+#subject a{display:inline-block;margin-left:6px;color:#fffbef}
 </style>
 </head>
 <body>
 <main>
 <header><a href="../"><img alt="" src="../icon.svg">Кёнигсберг</a><span>Написать разработчику</span></header>
 <p>Предложите новую остановку, поделитесь воспоминанием или расскажите, где прервалась поездка. Не оставляйте личных данных.</p>
-<iframe title="Сообщение разработчику" referrerpolicy="no-referrer" name="ya-form-6b30e40890290297326b31fd" src="https://forms.yandex.ru/u/6b30e40890290297326b31fd?iframe=1"></iframe>
+<p id="subject" hidden></p>
+<iframe title="Сообщение разработчику" referrerpolicy="no-referrer" name="ya-form-6b30e40890290297326b31fd" data-src="https://forms.yandex.ru/u/6b30e40890290297326b31fd?iframe=1"></iframe>
 <footer><span>Отзывы хранятся в Яндекс Формах и не публикуются на сайте.</span><a rel="noreferrer" href="https://forms.yandex.ru/u/6b30e40890290297326b31fd">Открыть форму отдельно ↗</a></footer>
 </main>
+<script src="topics.js?impact1"></script>
+<script>
+(()=>{
+ const frame=document.querySelector('iframe');
+ const target=new URL(frame.dataset.src),standalone=document.querySelector('footer a');
+ const key=location.hash.slice(1),choices=window.klTopics;
+ if(choices&&Object.prototype.hasOwnProperty.call(choices,key)){
+  const name=choices[key];
+  const subject=document.getElementById('subject');
+  const clear=document.createElement('a');
+  clear.href='./';clear.textContent='Открыть пустую форму';
+  subject.append('В сообщение добавлена ссылка на «'+name+'». ',clear);
+  subject.hidden=false;
+  const text=name+'\nhttps://kenigsberg.live/#'+key+'\n\n';
+  const field='answer_short_text_9008997621033952';
+  target.searchParams.set(field,text);
+  const external=new URL(standalone.href);external.searchParams.set(field,text);standalone.href=external.href;
+ }
+ frame.src=target.href;
+})();
+</script>
 </body></html>

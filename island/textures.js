@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {paint} from './masonry.js?impact1';
 let s=375;
 const rand=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
 function texture(w,h,draw,grain=0){
@@ -12,21 +13,10 @@ function texture(w,h,draw,grain=0){
  for(let i=0;i<d.length;i+=4){let g=grain*(rand()+rand()-1);d[i]+=g;d[i+1]+=g;d[i+2]+=g}
  c.putImageData(a,0,0)
  }
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
+ return surface(cv)
 }
-function bricks(kind){
- const tile=kind=='roof',pave=kind=='paving',stone=kind=='quay';
- const rows=tile?24:stone?12:32,cols=pave?26:tile?28:stone?6:14, w=1024/cols,h=1024/rows;
- return texture(1024,1024,(c,R)=>{
- R(0,0,1024,1024,tile?'#6a5442':pave?'#968d84':stone?'#766957':'#cebaa3');
- for(let i=0;i<rows;i++)for(let j=-1;j<cols;j++){
- const x=w*(j+((i%2&&!tile)?.5:0)),y=i*h;let b=Math.round((stone?144:pave?176:tile?194:176)+rand()*59);
- const fill='rgb('+b+','+(b-rand()*(pave?9:18))+','+(b-rand()*(pave?18:32))+')'
- R(x+1,y+1,w-2,h-2,fill);
- if(tile){R(x+1,y+2,w*.25,h-4,'#35211544');R(x+w*.28,y+1,w*.15,h-2,'#fff8df55');R(x,y+h-5,w,5,'#35201555')}
- else{R(x+2,y+2,w-5,h*.07,'#ffffee75');R(x,y+h-3,w,2,'#462c1f60')}
- }
- },tile?32:42)
+function surface(cv){
+ let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
 }
 const shops=[
  ['Bücher','Kunstdruck','Papier','Buchbinderei'],
@@ -329,8 +319,15 @@ function arch(blind=false){
  R(12,484,232,8,'#ddb590')
  },25)
 }
-export function generate(){
- const tex={};for(let id of ['roof','brick','quay','paving'])tex[id]=bricks(id);
+export function generate(prepared){
+ const {maps,state}=prepared||paint(),tex={};
+ s=state;
+ for(const [id,pixels] of Object.entries(maps)){
+  const cv=document.createElement('canvas');
+  cv.width=cv.height=1024;
+  cv.getContext('2d').putImageData(pixels,0,0);
+  tex[id]=surface(cv)
+ }
  for(let i=0;i<8;i++)tex['fac'+i]=facade(i)
  tex.goth=arch();tex.niche=arch(true);
  tex.clock=texture(512,512,(c,R)=>{

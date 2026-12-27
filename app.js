@@ -1,6 +1,7 @@
-import {initHistory} from './window/history/history.js?window2';
-import {createReturn,dialogHistory} from './window/return.js?window1';
-import {createStory} from './window/story.js?window1';
+import {comfort,calm} from './window/comfort.js?impact1';
+import {initHistory} from './window/history/history.js?impact1';
+import {createReturn,dialogHistory} from './window/return.js?impact1';
+import {createStory} from './window/story.js?impact1';
 import {createAlbum} from './history/album.js';
 import {createSeats} from './premiere/seats.js';
 import {bridgeHunt} from './bridges.js';
@@ -29,7 +30,7 @@ const state={mode:'fly',x:0,z:0,h:78,yaw:0,pitch:0};
 let festive=new URLSearchParams(location.search).get('season')!=='classic';
 let classic=[0,0],holiday=[2,3];
 const landing=['','#story','#night'].includes(location.hash)&&festive&&!new URLSearchParams(location.search).has('card');
-let music,guide,director,memories,narrative,returnTrip;
+let music,guide,director,memories,narrative,returnTrip,leavingCover=false;
 let world,nav,photos,tours,hunt,selected=0,overview='',seconds=0,time=festive?2:0,weather=festive?3:0,iceX=0,iceZ=0;
 const riding=()=>state.mode==='tram'||state.mode==='carriage';
 let mx=0,mz=0,lift=0,toast,refresh=true,ready=false;
@@ -49,13 +50,14 @@ function playPause(hold){
 }
 function follow(){
  const current=(skyFlying?nightFlight:flight)(state,elapsed);
+ if(calm())state.roll=0;
  if(current!==selected||overview)label(current);
  $('seek').value=elapsed;
  $('clock').textContent=Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
 }
 function startTour(sky=false,gesture=false){
  setMode('fly');reset();elapsed=0;touring=true;skyFlying=sky;
- playPause(sky&&!gesture&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ playPause(sky&&!gesture&&calm());
  $('seek').max=sky?nightDuration:duration;
  $('flySound').hidden=!sky||gesture;
  $('player').hidden=false;$('hud').classList.add('touring');
@@ -74,7 +76,7 @@ function endTour(){
 }
 function setMode(mode){
  boardingView=null;
- if(riding()&&mode!==state.mode&&!['tram','carriage'].includes(mode))returnTrip?.remember();
+ if(!leavingCover&&riding()&&mode!==state.mode&&!['tram','carriage'].includes(mode))returnTrip?.depart();
  if(mode!=='tram'){director?.end();stopGuide()}
  endTour();
  $('message').classList.remove('show');
@@ -83,7 +85,7 @@ function setMode(mode){
  $('ride').hidden=!riding();
  for(let b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
  $('vertical').hidden=mode!=='fly';$('stick').hidden=riding();
- document.body.dataset.mode=mode
+ document.body.dataset.mode=mode;returnTrip?.display()
 }
 function slug(s){
  if(landing&&!ready)return;
@@ -94,10 +96,14 @@ function slug(s){
 }
 // Preserve a map selection or the start of a free flight when this URL is reopened.
 function positionLink(){
+ const value=position();
+ if(value)slug('view='+value)
+}
+function position(){
  const {mode,x,z,h,yaw,pitch}=state;
  if(!['walk','fly','boat'].includes(mode))return;
  const view=mode==='boat'&&weather===3?'ice':mode;
- slug('view='+[view,x.toFixed(2),z.toFixed(2),h.toFixed(2),atan2(sin(yaw),cos(yaw)).toFixed(4),pitch.toFixed(4)].join(','))
+ return [view,x.toFixed(2),z.toFixed(2),h.toFixed(2),atan2(sin(yaw),cos(yaw)).toFixed(4),pitch.toFixed(4)].join(',')
 }
 function restorePosition(value){
  const bits=value.split(',');
@@ -152,7 +158,14 @@ function jump(id){
  slug(slugs[id]||'p'+id)
 }
 // The standard tram, map and film stay usable even if an extra module fails.
-let era,glass,ticket,dawn;
+let era,glass,ticket,dawn,turn,turnLoad;
+function loadTurn(resume=false){
+ if(!feature('era')||!feature('turn')||calm())return;
+ turnLoad??=import('./premiere/era.js')
+  .then(m=>turn=m.createEraTurn({world,state}))
+  .catch(e=>{turnLoad=null;console.warn('Остров из окна',e)});
+ if(resume)turnLoad.then(()=>turn?.update(tours.snapshot(),narrative.active()&&!calm(),true))
+}
 const flags=new URLSearchParams(location.search);
 const feature=k=>flags.get('extras')!=='0'&&flags.get(k)!=='0';
 const available=['era','glass','ticket','dawn'];
@@ -201,7 +214,7 @@ async function special(key,hash=null){
   if(key!=='dawn')dawn?.stop();
   if(key!=='glass')glass?.close();
   if(key==='ticket'){
-   if(!hash||hash==='#ticket')ticket.open();
+   if(!hash||hash==='#ticket')await ticket.open();
    else if(!ticket.restore(hash))throw Error('ticket');
   }
   if(key==='glass'){
@@ -226,6 +239,10 @@ function deskControls(){
  const title=$('deskTitle').innerHTML;
  const open=()=>{music.open(false);reset();$('deskTitle').innerHTML=title;desk.showModal()};
  $('moreTrips').onclick=$('winterTrips').onclick=open;
+ $('deskToday').onclick=()=>{
+  $('atlas').dataset.now='yes';
+  $('deskMap').click()
+ };
  $('deskMap').onclick=()=>{
   desk.close();
   if(!$('welcome').hidden){enter();aerial('castle')}
@@ -296,9 +313,9 @@ function route(){
   return
  }
  if(key==='bridges'){aerial('island');hunt.show();return}
- if(key==='map'){
-  aerial('castle');slug('map');
-  requestAnimationFrame(()=>{if(location.hash==='#map')$('openMap').click()});
+ if(key==='map'||key==='book'||key==='kaliningrad'||/^address=[a-z0-9_-]+$/i.test(key)){
+  aerial('castle');slug(key);
+  requestAnimationFrame(()=>{if(location.hash==='#'+key)$('openMap').click()});
   return
  }
  if(key==='midnight'){
@@ -392,6 +409,7 @@ function motion(dt){
   if(voiceLine!==ride.line)voiceLabel();
   if(guide.active()){guide.update(ride);if(!guide.active())voiceLabel()}
   narrative?.update(dt);
+  turn?.update(ride,narrative.active()&&!calm());
   if(boardingView){
    const b=boardingView;
    if(ride.view||ride.stop||director.active()||!narrative.active()){boardingView=null;return}
@@ -465,10 +483,10 @@ function changeSeason(){
  history.replaceState(null,'',link);
  msg(festive?'Новогодний Кёнигсберг':'Обычная прогулка')
 }
-function environment(air){
+function environment(air,cycle=false){
  if(air===true)weather=(weather+1)%4;
  if(air===false)time=(time+1)%4;
- world.environment(time,weather,festive);
+ world.environment(time,weather,festive,cycle);
  $('festive').setAttribute('aria-pressed',String(festive));
  const boat=document.querySelector('#modes [data-mode=boat]');
  icon(boat.firstElementChild,weather===3?'skate':'boat');
@@ -494,21 +512,31 @@ function voiceLabel(){
  $('listen').setAttribute('aria-label',$('listen').title);
  $('tripVoice').lastElementChild.textContent=$('listen').title
 }
-function stopGuide(){narrative?.stop();if(guide?.active()){guide.stop();voiceLabel()}}
-function excursion(line=0){
- director.end();stopGuide();tours.board(line,0,'tram');music.start();guide.start(line);if(line===2)tours.followCastle(true);voiceLabel();
- if(line===0)narrative?.start()
+function stopGuide(){turn?.stop();narrative?.stop();if(guide?.active()){guide.stop();voiceLabel()}}
+function excursion(line=0,quiet=false){
+ director.end();stopGuide();tours.board(line,0,'tram');
+ if(!quiet)music.start();
+ guide.start(line,quiet);voiceLabel();
+ if(line===0){narrative?.start();loadTurn()}
+}
+function beginTrip(quiet=false){
+ const view={yaw:state.yaw,pitch:state.pitch,t:0};
+ enter();excursion(0,quiet);
+ if(!calm())boardingView=view
 }
 function enter(){
  if(!$('welcome').hidden){
+  // The cover borrows a stationary tram. It is not a ride to resume when
+  // someone chooses a photo, walk or map from the opening menu.
+  leavingCover=true;queueMicrotask(()=>{leavingCover=false});
   if(ready&&(!location.hash||location.hash==='#story'||location.hash==='#night')&&!history.state?.klPanel)history.pushState(null,'',location.href);
   tours.shot(0)
  }
  $('welcome').hidden=true;$('hud').hidden=false;reset()
 }
-function setSky(sky){
+function setSky(sky,cycle=false){
  time=sky.time??time;weather=sky.weather??weather;festive=sky.festive??festive;
- environment(null)
+ environment(null,cycle)
 }
 function controls(){
  const canvas=world.canvas;
@@ -587,9 +615,7 @@ function controls(){
  $('postcard').onclick=()=>memories.openCard();
  $('firstTrip').onclick=()=>{
   coverCalendar();if(january)return special('dawn');
-  const view={yaw:state.yaw,pitch:state.pitch,t:0};
-  enter();excursion();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)boardingView=view
+  beginTrip()
  };
  $('lastTrip').onclick=()=>{$('eveningChoice').close();enter();if(state.mode!=='tram')tours.board(0);slug('tram');director.start()};
  $('freeWalk').onclick=()=>{enter();jump(0)};
@@ -621,7 +647,7 @@ function controls(){
  document.addEventListener('close',e=>{
   if(e.target.open)return;
   if(e.target.id==='album'&&e.target.dataset.entry===location.hash&&/^#(photos$|(?:photo|compare|details)=)/.test(location.hash))slug('island');
-  if(location.hash==='#map'&&e.target.id==='atlas')slug('castle');
+  if(/^#(map$|book$|kaliningrad$|address=)/.test(location.hash)&&e.target.id==='atlas')slug('castle');
   if(location.hash==='#midnight'&&e.target.id==='klParty')slug('castle');
   if(location.hash==='#lines'&&e.target.id==='itinerary')slug('tram');
   if(location.hash==='#stories'&&e.target.id==='winterDesk')slug('castle');
@@ -635,10 +661,12 @@ function controls(){
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   $('hud').classList.remove('clean');
   enter();
+  if(returnTrip?.fromHistory())return;
   if(!location.hash&&festive)$('home').click();else route()
  });
  addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||!$('welcome').hidden)return;
+  if(e.isComposing||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||!$('welcome').hidden)return;
+  if(e.repeat&&['KeyH','KeyM','KeyF','KeyP','KeyN','KeyT','Slash','KeyC','KeyV'].includes(e.code))return;
   if(e.code==='Tab')$('hud').classList.remove('clean');
   if(state.mode==='tram'&&(!modal()||$('seats').open)&&!e.target.matches('input,select,textarea')&&seats.shortcut(e))return;
   if(modal()){if(e.code==='KeyM'&&$('atlas').open&&e.target!==$('search'))$('atlas').close();return}
@@ -737,7 +765,10 @@ function frame(now){
   seconds+=dt;coverCalendar();frameCover();world.renderFrame(state,seconds,dt);memories.update(dt)
  }else if(!modal()&&!document.hidden){
   seconds+=dt;motion(dt);ticket?.update(dt);dawn?.update(dt);
-  world.renderFrame(state,seconds,dt);
+  if(guide.active()&&state.mode==='tram'){
+   world.renderFrame(guide.view(state,tours.snapshot(),dt),seconds,dt);
+   guide.focus.finish(world.canvas)
+  }else world.renderFrame(state,seconds,dt);
   glass?.update(dt);
   memories.update(dt);
   if(refresh||now-lastMini>125){
@@ -765,6 +796,7 @@ function frame(now){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    document.body.dataset.ready='true';
    dispatchEvent(new Event('kl:interactive'));
+   window.klDeparture?.commit(quiet=>{if(landing&&!$('welcome').hidden)beginTrip(quiet)});
    $('load').style.opacity=0;$('load').style.pointerEvents='none';
    setTimeout(()=>$('load').hidden=true,480)
   }))
@@ -848,10 +880,12 @@ async function start(){
   positionLink()
  });
  hunt=bridgeHunt(nav,state,jump,msg);
- tours=transportTours(world,state,{setMode,slug,label,move,positionLink,excursion,speaking:()=>guide.active(),circuit:()=>director.circuit(),fixedView:()=>director.fixedView()});
+ tours=transportTours(world,state,{setMode,slug,label,move,positionLink,excursion,manual:()=>guide?.focus.manual(),circuit:()=>director.circuit(),fixedView:()=>director.fixedView()});
+ comfort();
+ addEventListener('kl:comfort',()=>{if(calm())boardingView=null});
  music=concert(msg,()=>festive);
  guide=createGuide({msg,duck:on=>music.duck('guide',on)});
- director=createDirector({tours,state,music,nightSky:t=>setSky({time:t,weather:3,festive:true}),stopGuide,msg});
+ director=createDirector({tours,state,music,nightSky:t=>setSky({time:t,weather:3,festive:true},!dawn?.active()),stopGuide,msg});
  narrative=createStory({tours,state,guide,music,msg,openGift:()=>special('ticket'),openEra:()=>special('era')});
  memories=createMemories({
   world,state,msg,move,setMode,label,slug,enter,getSky:()=>({time,weather,festive}),setSky,
@@ -859,12 +893,29 @@ async function start(){
   getRide:()=>riding()?tours.snapshot():null,restoreRide:tours.restore
  });
  environment(null);
+ const reloadSeat=!landing&&history.state?.klRide;
  if(landing){coverCalendar();tours.board(0);$('hold').click();frameCover()}
  else route();
  controls();deskControls();memories.restore();
- returnTrip=createReturn({tours,state,enter,stopGuide,director,showMode:()=>riding()&&$('welcome').hidden,msg});
+ returnTrip=createReturn({tours,state,enter,stopGuide,director,showMode:()=>riding()&&$('welcome').hidden,msg,
+  context:()=>({guided:guide.active(),follow:guide.focus.chosen(),story:narrative.active(),at:narrative.seconds()}),
+  place:()=>!touring&&!overview&&position(),
+  goToPlace(value){
+   if(!restorePosition(value))return false;
+   positionLink();return true
+  },
+  near:(x,z)=>nav.entries[closest(x,z)][0],
+  continueStory(saved){
+   if(saved.guided&&saved.mode==='tram'&&saved.dir===1){
+    guide.start(saved.line,!music.active(),saved.follow??saved.view===0);
+    guide.update(tours.snapshot());voiceLabel();
+    if(saved.story){narrative.resumeStory(saved.at);loadTurn(true)}
+   }
+  }
+ });
+ if(reloadSeat)returnTrip.fromHistory(reloadSeat);
  initHistory({nav,state,photos,jump,getSelected:()=>selected});
- dialogHistory();
+ dialogHistory(returnTrip);
  if(landing&&location.hash==='#night')$('eveningChoice').showModal();
  progress(94);frame(performance.now())
 }

@@ -6,9 +6,10 @@ import {GLTFLoader} from './lib/GLTFLoader.js';
 import {X,Z,buildBlocks,rand,mesh,material,batch} from './blocks.js';
 import {build as buildIsland,footprints,vessels,frontages} from './island/model.js';
 import {plan} from './plan.js';
+import {expandPlan} from './window/plan.js?impact1';
 import {terrain} from './terrain.js';
 import {winterSurfaces,flurries} from './winter.js';
-import {quality} from './quality.js';
+import {quality,limitedDevice} from './quality.js';
 import {streetLife} from './street.js';
 import {residentialDetails} from './relief.js';
 import {festival} from './festival.js';
@@ -22,7 +23,18 @@ export const small=matchMedia('(max-width:760px), (pointer:coarse)').matches;
 async function renderer(canvas){
  let gpu=null,gl;
  const options={antialias:true,alpha:false,powerPreference:'high-performance'};
- if(opt.get('engine')!=='webgl'&&navigator.gpu){
+ const requested=opt.get('engine');
+ const limited=limitedDevice();
+ // The small-device preset benefits from lower shader construction overhead.
+ // Explicit renderer links always win. A phone without WebGL2 can still try
+ // WebGPU, on a fresh canvas if the first renderer partially initialised.
+ if(limited&&!requested&&navigator.gpu){
+  try{gl=new T.WebGLRenderer({...options,canvas})}
+  catch{
+   const other=canvas.cloneNode();canvas.replaceWith(other);canvas=other
+  }
+ }
+ if(!gl&&requested!=='webgl'&&navigator.gpu){
   try{
    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
    if(!adapter)throw Error('Нет адаптера');
@@ -53,6 +65,7 @@ export async function makeWorld(canvas0,progress){
   error.asset=file;
   throw error
  };
+ const files=window.klFiles??{plan:'map.json',city:'city.glb',sky:'sky.jpg'};
  const load=async file=>{
   const get=async retry=>{
    const r=await fetch('media/'+file,retry?{cache:'reload'}:undefined);
@@ -70,14 +83,39 @@ export async function makeWorld(canvas0,progress){
    await new Promise(resolve=>setTimeout(resolve,650));
    data=await get(true)
   }
-  return file.endsWith('.json')?JSON.parse(new TextDecoder().decode(data)):model.parseAsync(data,'media/')
+  try{
+   if(file==='plan-27.bin')return await expandPlan(data);
+   return file.endsWith('.json')?JSON.parse(new TextDecoder().decode(data)):await model.parseAsync(data,'media/')
+  }catch(cause){
+   // A bad compressed stream can throw TypeError, just like fetch. Distinguish
+   // decoding from transport so a broken file still gets its older equivalent.
+   throw new Error('Не удалось прочитать '+file,{cause})
+  }
  };
- const asset=file=>load(file).catch(cause=>assetError(file,cause));
- const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),asset('map.json'),asset('city.glb'),asset('tram.glb?winter'),asset('foundry.glb'),
- cityFace.then(()=>buildIsland()),
+ const asset=(file,alt)=>load(file).catch(cause=>{
+  // The legacy files can rescue a stale CDN entry or unsupported decoder.
+  // Never start the larger transfer on a server outage or a broken connection.
+  if(alt&&file!==alt&&!(cause instanceof TypeError)&&!cause?.retryable)return load(alt).catch(e=>assetError(alt,e));
+  return assetError(file,cause)
+ });
+ const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),asset(files.plan,'map.json'),asset(files.city,'city.glb'),asset('tram.glb?winter'),asset('foundry.glb'),
+ cityFace.then(async()=>{
+  // The worker had the entire download of the module tree. Never wait for
+  // its network timeout if the worker URL is missing or still queued.
+  const stop=window.klPavingStop;
+  const timer=stop&&setTimeout(stop,180);
+  const maps=await window.klPaving;
+  clearTimeout(timer);
+  delete window.klPaving;
+  return buildIsland(maps)
+ }),
  ...['sky','paving','tile'].map(async n=>{
-   const file=n+'.jpg';
-   let t=tex[n]=await loader.loadAsync('media/'+file).catch(cause=>assetError(file,cause));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
+   const file=n==='sky'?files.sky:n+'.jpg';
+   const texture=loader.loadAsync('media/'+file).catch(cause=>{
+    if(file==='winter-sky.webp')return loader.loadAsync('media/sky.jpg');
+    throw cause
+   });
+   let t=tex[n]=await texture.catch(cause=>assetError(file,cause));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
    if(n==='tile')t.colorSpace=T.NoColorSpace
  })]);
  progress(29);const {gl,canvas,gpu}=render;
@@ -165,7 +203,7 @@ export async function makeWorld(canvas0,progress){
  boat.face([[-.8,.525,-1.84],[0,.65,-3.04],[.8,.525,-1.84]],0x915c35);
  for(let k of [-1,1])boat.face([[k*.8,.54,-1.84],[k*.69,.54,-1.84],[0,.656,-2.91],[0,.656,-3.04]],0xd29b5f);
  boat.box(0,.09,1.79,1.54,.38,.1,0x674228);boat.done(skiff,material(),false);scene.add(skiff);
- function environment(hour=0,air=0,festive=false){
+ function environment(hour=0,air=0,festive=false,cycle=false){
   weather=air;time=hour;land.freeze(air===3);landmarks.userData.setFrozen?.(air===3);
   const [fog,sky,ground,amb,dir,brightness,col,sphere,riv]=[
    [0xc5c5c1,0xe2edff,0xd3c1b0,1.53,[-.48,.57,.97],3.08,0xffedcf,0xfff8ef,0x2d6872],
@@ -178,7 +216,12 @@ export async function makeWorld(canvas0,progress){
   if(over)haze.lerp(new T.Color(night?0x27344c:air===3?0xe2e4e6:0xb8c3cc),.8);
   const blue=air===3&&hour===2;
   if(blue)haze.setHex(0x8c8fac);
-  scene.fog=new T.FogExp2(haze, [ .00112,.0052,.00275,.00232][air]);
+  // The WebGPU node graph tracks fog by identity. Reuse it across night
+  // circuits. Other weather changes still detach a running dawn scene.
+  const density=[.00112,.0052,.00275,.00232][air];
+  if(cycle&&scene.fog?.isFogExp2){
+   scene.fog.color.copy(haze);scene.fog.density=density
+  }else scene.fog=new T.FogExp2(haze,density);
   scene.background=haze;dome.visible=air===0;dome.material.color.setHex(sphere);
   skyDir.set(...dir).normalize();sun.color.setHex(col);sun.intensity=over?brightness*.24:brightness;
   sun.shadow.needsUpdate=true;shadowPoint.x=9e5;

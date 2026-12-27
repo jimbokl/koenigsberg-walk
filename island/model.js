@@ -1153,8 +1153,8 @@ function docks(){
  }
  boat([142,381],[179,387],6.4,true);boat([541,452],[496,448],7,true);boat([51,234],[57,202],6.1,true)
 }
-export function build(){
- const textures=generate();
+export function build(prepared){
+ const textures=generate(prepared);
  let model=new T.Group();town();cathedral();institutions();gardens();docks();
  for(let [name,B] of Object.entries(batches)){
  let [g,m]=name.split('@');

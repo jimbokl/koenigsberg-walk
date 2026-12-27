@@ -24,7 +24,10 @@
   const retry = button('Попробовать снова');
   const isFlight = () => location.hash === '#fpv-film';
   actions.hidden = true;
-  status.after(copy, actions);
+  const paper=document.createElement('a');
+  paper.id='wl-paper';paper.href='book/';paper.textContent='Шесть снимков · без 3D';
+  paper.hidden=true;
+  status.after(copy,actions,paper);
   screen.dataset.wl = 'start';
 
   let failed = false, loss = '', version = 0, stage = 0;
@@ -42,6 +45,7 @@
     const broken = !!loss || failed;
     screen.dataset.wl = broken ? 'error' : stage >= 2 ? 'slow' : 'start';
     actions.hidden = !broken && stage < 2;
+    paper.hidden=actions.hidden||isFlight()||location.hash.startsWith('#ticket');
     retry.hidden = !broken && stage < 3;
     play.textContent = isFlight() ? 'Полёт над замком' : 'Смотреть видеопрогулку';
     retry.textContent = loss ? 'Восстановить прогулку' : 'Попробовать снова';
@@ -64,7 +68,7 @@
     if (ready()){
       clearTimers();
       progress.disconnect();
-      actions.hidden = !loss;
+      actions.hidden = !loss;paper.hidden=actions.hidden;
       if (!loss) copy.removeAttribute('role');
     } else if (/не удалось|ошибка|не загруз/i.test(status.textContent)) fail();
     // The original 15 s timeout also unhides #fallback. It is not a failure.

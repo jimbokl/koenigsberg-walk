@@ -2,20 +2,53 @@
 // encoder until a person asks for a ticket or follows a valid invitation.
 const clean=(s,limit)=>s.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u2028-\u202e\u2066-\u2069\ufeff]/g,' ')
  .replace(/\s+/g,' ').trim().slice(0,limit).replace(/[\ud800-\udfff]/gu,'').trimEnd();
-const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)))
+const encodeBytes=bytes=>btoa(String.fromCharCode(...bytes))
  .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const encode=s=>encodeBytes(new TextEncoder().encode(s));
+const bytesOf=payload=>Uint8Array.from(atob(payload.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 
-function url({number,line,start,name,wish}){
+// A plain v1 ticket remains byte-for-byte identical. The optional second
+// segment represents a 16:10 pane, independent of the sender's screen.
+// Version, stroke count, [point count, x, y ...] per stroke, check byte.
+// Keep the total under 170 bytes so that a Lite JPEG still has room for QR.
+const check=bytes=>bytes.reduce((a,b)=>(a*31+b)&255,0);
+function sketchCode({strokes}){
+ const bytes=[1,strokes.length];
+ for(const stroke of strokes){
+  bytes.push(stroke.length);
+  for(const [x,y] of stroke)bytes.push(Math.round(x*255),Math.round(y*255))
+ }
+ return encodeBytes([...bytes,check(bytes)])
+}
+function readSketch(token){
+ if(token.length>223)return;
+ const bytes=bytesOf(token),end=bytes.length-1,count=bytes[1];
+ if(bytes[0]!==1||!count||count>12||check(bytes.subarray(0,end))!==bytes[end]||encodeBytes(bytes)!==token)return;
+ let pos=2,total=0;
+ const strokes=[];
+ for(let i=0;i<count;i++){
+  const n=bytes[pos++];
+  if(!n||pos+2*n>end||(total+=n)>76)return;
+  const stroke=[];
+  for(let j=0;j<n;j++)stroke.push([bytes[pos++]/255,bytes[pos++]/255]);
+  strokes.push(stroke)
+ }
+ if(pos===end)return {aspect:1.6,strokes}
+}
+
+function url({number,line,start,name,wish,drawing}){
  // Never inherit ?card=, debug flags or a fragment from another trip.
  const payload=encode(JSON.stringify([1,number,line,start,clean(name),clean(wish)]));
- return new URL(location.pathname,location.origin).href+'#ticket='+payload
+ return new URL(location.pathname,location.origin).href+'#ticket='+payload+(drawing?'.'+sketchCode(drawing):'')
 }
 
 function decode(hash){
- if(typeof hash!=='string'||hash.length>820||!/^#?ticket=[A-Za-z0-9_-]+$/.test(hash))return;
+ if(typeof hash!=='string'||hash.length>820||!/^#?ticket=[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/.test(hash))return;
  try{
-  const payload=hash.slice(hash.indexOf('=')+1);
-  const bytes=Uint8Array.from(atob(payload.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const [payload,token]=hash.slice(hash.indexOf('=')+1).split('.');
+  const drawing=token&&readSketch(token);
+  if(token&&!drawing)return;
+  const bytes=bytesOf(payload);
   const fields=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   if(!Array.isArray(fields)||fields.length!==6)return;
   const [v,number,line,start,name,wish]=fields;
@@ -25,7 +58,7 @@ function decode(hash){
      typeof name!=='string'||name.length>28||typeof wish!=='string'||wish.length>84||
      name!==clean(name)||wish!==clean(wish)||
      encode(JSON.stringify(fields))!==payload)return;
-  return {number,line,start,name,wish}
+  return {number,line,start,name,wish,drawing}
  }catch{return}
 }
 

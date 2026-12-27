@@ -99,10 +99,11 @@ function details(a){
  // Local X goes right as seen from outside, +Z is out of the building.
  const dx=-cos(a.theta)*side,dz=-sin(a.theta)*side;
  const x=a.x+.94*dz,z=a.z-.94*dx;
- return {x,z,dx,dz,type,seed:a.seed,width:a.width,h,actor:known&&row[6],row:repertoire[type]}
+ return {x,z,dx,dz,type,seed:a.seed,width:a.width,h,known,actor:known&&row[6],row:repertoire[type]}
 }
 
-function stage(scene,map){
+function stage(scene,map,stories){
+ const atlas=stories?.rects||tiles,rows=1600*map.image.height/1200;
  const count=660,geo=new T.BufferGeometry(),indices=[];
  for(let i=0;i<4*count;i+=4)indices.push(i,i+1,i+2,i,i+2,i+3);
  geo.setIndex(indices);
@@ -132,14 +133,33 @@ function stage(scene,map){
  }
  // x,y are the lower left. The two optional offsets hinge the top edge
  // for the pendulum, or fold a plane onto the pavement for spilled light.
- function panel(id,x,y,z,w,h,color=white,a=1,shear=0,depth=0,pan=0,crop=0){
+ function panel(id,x,y,z,w,h,color=white,a=1,shear=0,depth=0,pan=0,crop=0,spin=0,wing=0){
   if(n>=4*count||a<=0)return;
-  const tile=tiles[id];
+  const tile=atlas[id];
   const u=(tile[0]+1.6+(crop+pan)*tile[2])/2048;
-  const v=1-(tile[1]+tile[3]-1.6)/1600;
-  const u2=u+(tile[2]*(1-2*crop)-3.2)/2048,v2=1-(tile[1]+1.6)/1600;
+  const v=1-(tile[1]+tile[3]-1.6)/rows;
+  const u2=u+(tile[2]*(1-2*crop)-3.2)/2048,v2=1-(tile[1]+1.6)/rows;
   tint.setHex(color).multiplyScalar(light);
   a*=alpha;
+  if(wing&&spin){
+   // Clock hands turn in the plane of the projecting double-sided sign.
+   const c=cos(spin),s=sin(spin),dx=c*w*.5*wing,dy=s*w*.5,tx=-s*h*.5*wing,ty=c*h*.5;
+   y+=h*.5;
+   vertex(x,y-dy-ty,z-dx-tx,u,v,a);vertex(x,y+dy-ty,z+dx-tx,u2,v,a);
+   vertex(x,y+dy+ty,z+dx+tx,u2,v2,a);vertex(x,y-dy+ty,z-dx+tx,u,v2,a);return
+  }
+  if(wing){
+   // Perpendicular iron signs viewed along the rails.
+   const l=z-wing*w*.5,r=z+wing*w*.5;
+   vertex(x,y,l,u,v,a);vertex(x,y,r,u2,v,a);
+   vertex(x,y+h,r,u2,v2,a);vertex(x,y+h,l,u,v2,a);return
+  }
+  if(spin){
+   const c=cos(spin),s=sin(spin),dx=c*w*.5,dy=s*w*.5,tx=-s*h*.5,ty=c*h*.5;
+   x+=w*.5;y+=h*.5;
+   vertex(x-dx-tx,y-dy-ty,z,u,v,a);vertex(x+dx-tx,y+dy-ty,z,u2,v,a);
+   vertex(x+dx+tx,y+dy+ty,z,u2,v2,a);vertex(x-dx+tx,y-dy+ty,z,u,v2,a);return
+  }
   vertex(x,y,z,u,v,a);vertex(x+w,y,z,u2,v,a);
   vertex(x+w+shear,y+h,z+depth,u2,v2,a);vertex(x+shear,y+h,z+depth,u,v2,a)
  }
@@ -156,7 +176,7 @@ function stage(scene,map){
 
 // The upper transoms, carved sides and the door belong to the base elevation.
 // Only replace the glazing between atlas rows 426 and 485 (facades.js).
-function windowPlay(p,s,k,t,night,winter,near,moving,tram){
+function windowPlay(p,s,k,t,night,winter,near,moving,tram,stories){
  const W=s.width/504,H=(s.h+.08)/506;
  const width=W*176,high=H*59.7,y=H*24.45-.08;
  const x=k*145*W,L=x-width/2,offset=s.u-x;
@@ -166,14 +186,15 @@ function windowPlay(p,s,k,t,night,winter,near,moving,tram){
  const slide=toy?.026:.086;
  const tint=night?white:0xbfcbd0;
  // Parallax is bounded at grazing angles. All scenery stays inside the reveal.
- p(room,L,y,.014,width,high,tint,1,0,0,-turn*slide,slide);
- if(toy){
+ const scene=stories&&s.feature&&stories.play(p,s,k,x,y,width,high,t,moving,turn,tint);
+ if(!scene)p(room,L,y,.014,width,high,tint,1,0,0,-turn*slide,slide);
+ if(!scene&&toy){
   const f=moving?.5+.327*sin(t*.71+.55):.5;
   const carW=width*.229,carH=high*.394;
   p('car',x+(f-.5+.013*turn)*width-carW*.5,y+high*.173,.019,carW,carH);
   p('tramFront',L,y,.024,width,high*.35);
   p('glow',x+width*(f-.6),y+high*.234,.025,carW,high*.37,0xffcb74,.09);
- }else{
+ }else if(!scene){
   const hearth=room==='fire';
   if(hearth)p('glow',x-.26*width,y+.05*high,.016,width*.52,high*.82,0xff9931,.26+.085*sin(sec*5.2));
   if(near&&moving&&((seed%4===0)||(s.actor&&k===1))&&room!=='clockwork'&&!goods.includes('guest')){
@@ -205,7 +226,7 @@ function windowPlay(p,s,k,t,night,winter,near,moving,tram){
   if(abs(r)<.43)p('glow',x+width*(r-.085),y+high*.15,.029,width*.17,high*.75,0xffdc98,.18*ease((.43-abs(r))*8))
  }
  const bar=W*(toy?2:3.35);
- for(const d of (toy?[-.353,.353]:[-.169,.169])){
+ for(const d of (toy||scene?[-.353,.353]:[-.169,.169])){
   const xx=x+d*width;
   p('white',xx-bar/2,y,.034,bar,high,frame);
   p('white',xx-bar/2,y,.035,bar*.17,high,gilt,.65)
@@ -227,10 +248,10 @@ function sign(p,s,night){
  p('signBase',-242*W,111*H-.08,.018,484*W,36.5*H,night?0xc2b1ad:0xf8dfb8);
  p('sign'+(s.type-16),-151*W,115*H-.08,.025,302*W,29*H,night?0xe1b789:0xf7cd97)
 }
-function front(p,s,t,night,winter,near,moving,tram){
+function front(p,s,t,night,winter,near,moving,tram,stories){
  const W=s.width/504,H=(s.h+.08)/506;
  for(const k of [-1,1]){
-  windowPlay(p,s,k,t,night,winter,near,moving,tram);
+  windowPlay(p,s,k,t,night,winter,near,moving,tram,stories);
   if(near){
    const u=6*k*W;
    p('white',u-.022,44*H-.08,.061,.044,12*H,0xc38951);
@@ -241,27 +262,40 @@ function front(p,s,t,night,winter,near,moving,tram){
   const r=min(.96,W*46,H*33);
   p('wreath',-r/2,75*H-.08-r/2,.082,r,r)
  }
+ if(stories&&s.feature)stories.frame(p,s,H,near,t,night)
 }
 
-export async function makeWindows(scene,people=true,train){
- const image=new Image();image.src=url;await image.decode();
- const map=new T.Texture(image);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true;
- const display=stage(scene,map),cast=people?pavement(scene):null,cache=new WeakMap();
+export async function makeWindows(scene,people=true,train,plays){
+ const opts=new URLSearchParams(location.search);
+ const image=new Image();image.src=url;
+ await image.decode();
+ let stories;
+ try{
+  const module=await plays;
+  stories=await module?.theatre(image,tiles,opts)
+ }catch(err){console.warn('Обычные витрины',err)}
+ const map=new T.Texture(stories?.canvas||image);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true;
+ const display=stage(scene,map,stories),cast=people?pavement(scene):null,cache=new WeakMap();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const forward=new T.Vector3(),list=[];
  let visit,disposed=false;
- if(new URLSearchParams(location.search).get('miniature')==='1'){
+ if(opts.get('miniature')==='1'){
   import('./shopFlight.js').then(m=>{if(!disposed)visit=m.miniature()})
    .catch(err=>console.warn('Прогулка без полёта из витрины',err))
  }
  let previous,nearby=[];
- function update(camera,state,t,weather,hour,profile,shops){
+ function update(camera,state,t,weather,hour,profile,shops,rooms){
   const winter=weather===3,night=hour>=2,low=profile.shops<=16;
-  const moving=!reduce.matches;
+  const story=winter&&stories;
+  const moving=!reduce.matches&&document.documentElement.dataset.motion!=='calm';
   if(shops!==previous){
    previous=shops;nearby=[];
    for(const a of shops){
-    if(!cache.has(a))cache.set(a,details(a));
+    if(!cache.has(a)){
+     const shop=details(a);
+     if(shop?.known&&stories)shop.feature=stories.feature(shop);
+     cache.set(a,shop)
+    }
     const s=cache.get(a);if(s)nearby.push(s)
    }
   }
@@ -288,25 +322,37 @@ export async function makeWindows(scene,people=true,train){
    list.push(s)
   }
   list.sort((a,b)=>a.distance-b.distance);
+  // At the right window the closest two shops can both be behind the
+  // passenger. Keep the clock visible without adding a crowd or mesh.
+  const clock=low&&story&&state.mode==='tram'&&v?.cab&&v.board===0
+    &&list.find(s=>s.feature?.[0]==='astral'&&s.distance<21&&forward.x*s.dz-forward.z*s.dx>.8);
+  const extra=clock&&list.indexOf(clock)>=cap;
   let model;
-  for(let i=min(list.length,cap)-1;i>=0;i--){
-   const s=list[i],d=s.distance;
+  for(let i=extra?cap:min(list.length,cap)-1;i>=0;i--){
+   const s=i===cap?clock:list[i],d=s.distance;
    if(s.type===16)model=s;
    const fade=ease((reach-d)/9)*ease((s.front-.08)/.38);
-   const tram=moving&&v&&(v.x-s.x)**2+(v.z-s.z)**2<24**2;
+   // Keep the train clock continuous when the distant sign comes into range.
+   const regulator=story&&s.feature?.[0]==='astral'&&state.mode==='tram'&&v?.board===0;
+   const tram=moving&&v&&(regulator||(v.x-s.x)**2+(v.z-s.z)**2<24**2);
    if(tram){
     s.tramU=(v.x-s.x)*s.dx+(v.z-s.z)*s.dz;
     s.tramDepth=(v.z-s.z)*s.dx-(v.x-s.x)*s.dz
    }
    const near=d<(low?13:24);
+   s.ride=tram&&state.mode==='tram'&&s.tramDepth>0;
    const level=night?(hour===3?.84:.93)+(s.seed%7)*.019:.78;
-   display.begin(s,fade,level);
-   front(display.panel,s,moving?t:0,night,winter,near,moving,tram);
-   if(cast&&winter&&s.actor&&d<(low?22:31))cast.play(s,t,moving,tram&&s.tramDepth>0,night,display.panel)
+   const seconds=moving?t:0;
+   const local=story&&s.feature&&story.wind?story.wind(s,v,seconds):seconds;
+   display.begin(s,fade,story&&night?level*story.light(s,local):level);
+   front(display.panel,s,local,night,winter,near,moving,tram,story);
+   if(i<cap&&cast&&winter&&s.actor&&d<(low?22:31))cast.play(s,t,moving,tram&&s.tramDepth>0,night,display.panel)
   }
+  stories?.finish(display,cast,story&&rooms,camera,state,moving?t:0,moving,night,low,!!winter);
   display.end();cast?.end();
   visit?.frame(camera,state,t,model,!moving)
  }
+ update.owns=stories?.owns;
  update.dispose=()=>{
   disposed=true;visit?.dispose();
   const mesh=display.mesh;

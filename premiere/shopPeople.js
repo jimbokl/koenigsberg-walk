@@ -308,6 +308,114 @@ export function pavement(scene){
    ground(u,.54,1.43,.94);ground(u+1.09,.449,baker?1.77:.73,.86)
   }
  }
+ // A recurring character on the three platforms. The red scarf, knitted
+ // bonnet and paper star also occur in miniature at the toy maker's.
+ const meetings=[
+  [131.14,-129.57,-2.72,-2.81,0.94],
+  [-30.80,343.86,-3.12,-2.84,0.75],
+  [222.02,505.17,2.59,4.55,1.55]
+ ].map(([x,z,a,side,along],i)=>{
+  const b=sin(a),c=cos(a);
+  const across=side<0?.29:-.67,back=Math.sqrt(1-across*across);
+  const nx=across*c-back*b,nz=across*b+back*c;
+  return {x:x+side*c+along*b,z:z+side*b-along*c,dx:nz,dz:-nx,i}
+ });
+ function encounter(display,camera,state,t,moving,night,low){
+  const eye=camera.position,reach=low?24:33;
+  if(n>maxVertices-3100||j>ix.array.length-12500)return;
+  for(const anchor of meetings){
+   const u=eye.x-anchor.x,v=eye.z-anchor.z;
+   if(u*u+v*v+(eye.y-1)**2>reach*reach)continue;
+   s=anchor;foot=.012;light=night?1.42:1.13;
+   const train=state.mode==='tram'&&state.vehicle;
+   const a=train?train.x-s.x:u,b=train?train.z-s.z:v;
+   const approach=moving&&train?ease((18-Math.hypot(a,b))/9):0;
+   const glance=.62*approach*max(-1,min(1,Math.atan2(a*s.dx+b*s.dz,b*s.dx-a*s.dz)));
+   const wave=moving?approach:.86;
+   const coat=0x205070,knit=0xffeed0,hair=0x623320,skin=0xffbc85,scarlet=0xff1525;
+   const phase=3.67*t+1.86*anchor.i,breath=.012*sin(phase*.5);
+   const shoulder=.964+breath,y=1.169+breath;
+   at(0,0);
+   for(const k of [-1,1]){
+    const x=k*.107,z=k*.042;
+    beam(x,.51,0,x,.151,z,.075,0x684338,.057);
+    round(x,.114,z,.081,.11,.08,boot);
+    round(x,.068,z+.05,.088,.062,.141,boot);
+    box(x,.016,z+.051,.138,.022,.236,iron);
+    round(x,.19,z,.078,.029,.084,knit)
+   }
+   shape(0,.35,0,.286,.226,0,.762,0,.177,.142,coat,12);
+   shape(0,.352,0,.29,.232,0,.394,0,.279,.219,knit,12);
+   shape(0,.645,0,.193,.158,0,shoulder,0,.206,.15,coat,12);
+   round(0,shoulder-.027,0,.202,.078,.142,coat);
+   for(let q=0;q<4;q++)round(0,.552+q*.111,.177-q*.008,.021,.022,.012,brass,5);
+   // One mitten holds the star, the other answers an approaching carriage.
+   const elbow=.329+.057*wave,high=.751+wave*.212;
+   const palm=elbow+.061+.131*wave*sin(phase),lift=.596+wave*(.653+.043*cos(phase*2));
+   beam(.155,shoulder,0,elbow,high,.069,.101,coat,.077);
+   round(elbow,high,.069,.083,.086,.084,coat);
+   beam(elbow,high,.069,palm,lift,.194,.079,coat,.064);
+   round(palm,lift,.194,.072,.089,.073,scarlet);
+   round(palm-.052,lift+.018,.228,.039,.037,.042,scarlet);
+   const pole=-.368,tip=1.51+breath+.055*wave;
+   beam(-.162,shoulder,0,-.303,.762,.049,.097,coat,.083);
+   beam(-.303,.762,.049,pole,.861,.19,.084,coat,.064);
+   beam(pole,.492,.19,pole,tip,.19,.017,brass);
+   round(pole,.87,.19,.065,.076,.064,scarlet);
+   // A folded paper star. Its ridges catch light on alternating facets.
+   for(let k=0;k<10;k++){
+    const idx=n,angle=PI*.5+k*PI/5;
+    tint.setHex(k%2?0xffbe38:0xfff29e);
+    point(pole,tip,.27,2);
+    for(let i=0;i<2;i++){
+     const r=(k+i)%2?.096:.221,f=angle+i*PI/5;
+     point(pole+cos(f)*r,tip+sin(f)*r,.19,1.3)
+    }
+    point(pole,tip,.11,.83);
+    tri(idx,idx+1,idx+2);tri(idx+3,idx+2,idx+1)
+   }
+   at(0,0,glance);
+   round(0,y,-.022,.162,.169,.145,hair,10);
+   round(0,y,.033,.146,.151,.149,skin,11);
+   round(.001,y-.011,.182,.023,.023,.022,0xf5a064,6);
+   for(const k of [-1,1]){
+    round(k*.055,y+.011,.172,.013,.019,.012,iron);
+    round(k*.092,y-.031,.151,.026,.018,.012,0xf17054);
+    for(let q=0;q<4;q++)round(k*(.135+.018*sin(q)),y-.045-q*.044,.045+q*.018,.045,.045,.047,hair);
+    round(k*.137,y-.169,.106,.049,.023,.045,scarlet);
+    beam(0,y-.059,.17,k*.03,y-.053,.165,.006,0x933731)
+   }
+   round(0,y+.105,-.006,.188,.139,.174,knit,12);
+   round(0,y+.075,0,.191,.043,.188,0xfffcf4,12);
+   round(-.041,y+.249,-.037,.069,.068,.07,knit);
+   at(0,0);
+   round(0,shoulder+.069,.024,.193,.067,.175,scarlet,11);
+   beam(-.09,shoulder+.074,.163,-.143,.79,.194,.061,scarlet,.05);
+   // A strip follows a travelling wave and stays anchored at the collar.
+   const root=n;
+   for(let q=0;q<=10;q++){
+    const f=q*.1,x=.098+f*.711,alt=shoulder+.07+f*(-.097+.092*sin(phase*.63-f*5));
+    const dep=-.093-.151*f+.061*sin(phase*.54-f*4)*f;
+    tint.setHex(q===9?knit:scarlet);
+    point(x,alt-.079,dep+.018,.96);point(x,alt+.073,dep,1.41);
+    if(q){const a=root+2*q;join(a-2,a-1,a+1,a)}
+   }
+   // Nothing at the fair. One parcel by the cathedral, two at the river.
+   if(s.i>0){
+    at(-.61,-.165);boxGift(0,.143,0,.406,burgundy,knit);
+    if(s.i===2)boxGift(.04,.376,0,.266,moss)
+   }
+   display.begin(s,1,1);
+   const p=display.panel;
+   p('glow',-.74,foot+.003,-.51,1.48,0,0x221526,.91,0,1.04);
+   p('glow',-.42,foot+.006,-.272,.84,0,0x230f18,.91,0,.6);
+   p('trail',-2.95,foot+.004,-.574,2.85,0,0xffffff,.84,0,.75);
+   if(night){
+    p('glow',pole-.72,tip-.72,.295,1.44,1.44,0xffb52b,.52+.075*sin(t*2.7));
+    p('glow',-1.42,foot+.002,-.82,2.28,0,0xffbc51,.37,0,2.39)
+   }
+  }
+ }
  function end(){
   mesh.visible=j>0;
   geo.setDrawRange(0,j);
@@ -317,5 +425,5 @@ export function pavement(scene){
   n=j=0
  }
  function dispose(){mesh.removeFromParent();geo.dispose();mat.dispose()}
- return {play,end,dispose}
+ return {play,encounter,end,dispose}
 }

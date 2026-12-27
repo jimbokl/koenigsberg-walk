@@ -11,6 +11,8 @@ const print=glyph('M6 8V3h12v5M6 17H2v-7q0-2 2-2h16q2 0 2 2v7h-4M6 14h12v7H6zM17
 const tram=glyph('M5 15V7q0-3 3-3h8q3 0 3 3v8q0 3-3 3H8q-3 0-3-3zM6 11h12M12 4v7M9 2h6M8 15h1m6 0h1m-8 3-3 4m11-4 3 4M7 21h10');
 const share=glyph('M4 13v6q0 2 2 2h12q2 0 2-2v-6M12 15V3m-5 5 5-5 5 5');
 const look=glyph('M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0');
+const heart=glyph('M12 20C8 16 2 13 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 5-6 8-10 12Z');
+const undo=glyph('M9 5l-6 6 6 6M3 11h11q7 0 7 8');
 const giftEvent=action=>window.dispatchEvent(new Event('kl:gift_'+action));
 const shareTitle='Для вас оставили место у окна';
 const shareText='Рождественский трамвай № 27 · Старый Кёнигсберг';
@@ -32,6 +34,7 @@ const template=`
    <small>Вагон № 27</small>
    <h2 id="kt-title">Подарить место у окна</h2>
    <p class="kt-note" dir="auto"></p>
+   <p class="kt-enclosed" hidden>${heart}На стекле вас ждёт рисунок</p>
    <p class="kt-warning" role="alert" hidden>Ссылка на билет неполная или повреждена. Попросите прислать её ещё раз или сохранить билет картинкой.</p>
    <button type="button" class="kt-back" hidden>← Вернуться к оформлению</button>
   </div>
@@ -44,6 +47,19 @@ const template=`
      <button type="button">Я рядом</button>
      <button type="button">Скучаю по тебе</button>
     </div>
+    <details class="kt-sketch">
+     <summary>${heart}<span>Рисунок на стекле</span><em>Добавить</em></summary>
+     <div class="kt-pad">
+      <canvas width="640" height="400" aria-label="Нарисуйте послание пальцем или мышью"></canvas>
+      <div>
+       <button type="button" data-draw="heart" title="Добавить сердце" aria-label="Добавить сердце">${heart}</button>
+       <button type="button" data-draw="undo" title="Отменить штрих" aria-label="Отменить штрих">${undo}</button>
+       <button type="button" data-draw="clear">Стереть</button>
+       <button type="button" data-draw="done">Готово</button>
+      </div>
+      <p role="status">Готовим стекло…</p>
+     </div>
+    </details>
     <details class="kt-options">
      <summary>Отправление при открытии</summary>
      <div class="kt-pair">
@@ -57,12 +73,12 @@ const template=`
       </select></label>
      </div>
      <label class="kt-custom" hidden>По Калининграду<input class="kt-date" type="datetime-local" min="2024-01-01T00:00" max="2099-12-30T23:59"></label>
-     <button type="button" class="kt-glass">Подарить рисунок на стекле отдельно ↗</button>
+     <button type="button" class="kt-glass">Открыть стекло отдельно ↗</button>
     </details>
    </div>
    <p class="kt-route"></p>
    <div class="kt-timing" hidden>
-    <strong class="kt-clock"></strong>
+    <strong class="kt-clock"><span class="kt-city"></span><span class="kt-local" hidden></span><span class="kt-count"></span></strong>
     <p class="kt-info">Если опоздаете, вагон можно догнать. Пауза или пропуск остановки отключат синхронизацию. Вы не видите друг друга.</p>
    </div>
    <div class="kt-actions">
@@ -70,7 +86,7 @@ const template=`
     <button type="button" class="kt-go">${tram}<span>Занять своё место</span></button>
     <button type="button" class="kt-look">${look}Глазами получателя</button>
    </div>
-   <p class="kt-info kt-privacy">Имя и пожелание увидит каждый, кому передадут ссылку или QR-код.</p>
+   <p class="kt-info kt-privacy">Имя, пожелание и рисунок увидит каждый, у кого есть ссылка или QR-код.</p>
    <p class="kt-status" role="status"></p>
    <textarea class="kt-address" rows="3" hidden aria-label="Скопируйте текст билета" readonly></textarea>
    <div class="kt-links">
@@ -84,7 +100,7 @@ const template=`
 function style(){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href=new URL('./ticket.css?window1',import.meta.url);
+  link.rel='stylesheet';link.href=new URL('./ticket.css?impact27',import.meta.url);
   link.onload=resolve;link.onerror=()=>{link.remove();reject(Error('Ticket styles unavailable'))};
   document.head.append(link)
  })
@@ -112,7 +128,11 @@ function punchSound(music){
 const two=n=>String(n).padStart(2,'0');
 function departure(start){
  const date=new Date(start*1000);
- return date.toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+ const format={day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'};
+ if(date.getUTCSeconds())format.second='2-digit';
+ const city=date.toLocaleString('ru-RU',{...format,timeZone:'Europe/Kaliningrad'});
+ const local=date.toLocaleString('ru-RU',format);
+ return {city,local:local===city?'':local}
 }
 function countdown(t){
  const s=Math.max(0,Math.ceil(t)),minutes=two(Math.floor(s/60)%60);
@@ -121,7 +141,8 @@ function countdown(t){
 }
 
 export async function createDesk(api,{url,clean}){
- let ride;
+ let ride,glass,glassModule,openId=0;
+ const allowPane=new URLSearchParams(location.search).get('glass')!=='0';
  function attach(){
   if(ride||!api.tours)return;
   ride=createRide(api);
@@ -131,6 +152,8 @@ export async function createDesk(api,{url,clean}){
  d.id='kl-ticket';d.lang='ru';d.setAttribute('aria-labelledby','kt-title');d.innerHTML=template;
  const el=sel=>d.querySelector('.kt-'+sel);
  const paper=el('paper'),preview=paper.firstElementChild,button=el('go'),status=el('status');
+ const panel=el('sketch');
+ let pad,editorLoad;
  const name=el('name'),wish=el('wish'),line=el('line'),time=el('time'),date=el('date'),output=el('address');
  const fonts=loadFaces();
  await style();
@@ -142,12 +165,14 @@ export async function createDesk(api,{url,clean}){
   const field=document.activeElement;
   const keyboard=d.open&&viewport&&viewport.scale===1&&viewport.height<innerHeight-100;
   d.classList.toggle('kt-typing',!!keyboard);
+  d.classList.toggle('kt-narrow-keyboard',!!keyboard&&viewport.height<190);
   if(!keyboard)return;
   d.style.setProperty('--kt-room',viewport.height+'px');
   d.style.setProperty('--kt-top',viewport.offsetTop+'px');
   if(d.contains(field)&&field.matches('input,textarea')){
    const r=field.getBoundingClientRect(),box=d.getBoundingClientRect();
-   if((field===name||field===wish)&&box.height>260)d.scrollTop+=name.getBoundingClientRect().top-box.top-32;
+   if(viewport.height<190)d.scrollTop+=r.top-box.top-10;
+   else if((field===name||field===wish)&&box.height>260)d.scrollTop+=name.getBoundingClientRect().top-box.top-32;
    else if(r.top<box.top+26||r.bottom>box.bottom-70)d.scrollTop+=r.top-box.top-32
   }
  }
@@ -155,7 +180,7 @@ export async function createDesk(api,{url,clean}){
  viewport?.addEventListener('scroll',fit);
  d.addEventListener('focusin',()=>requestAnimationFrame(fit));
  let activeHash,ticket,previewing=false,guest=false,armed=false,deadline=0,invalid=false;
- let session=0,timer,frame,paintDelay,dateLabel;
+ let session=0,timer,frame,paintDelay;
  let prepared;
  function ready(){
   if(guest||invalid||prepared===ticket)return;
@@ -214,17 +239,32 @@ export async function createDesk(api,{url,clean}){
   armed=false;
   try{
    ride.board(ticket,guest);giftEvent('board');
-   d.close()
+   d.close();
+   if(guest&&ticket.drawing&&allowPane)showDrawing(ticket.drawing)
   }catch{
    cancel();status.textContent='Не удалось сесть в вагон. Попробуйте ещё раз.'
+  }
+ }
+ // Borrow the existing pane on the actual ride. No second route dispatch,
+ // rescheduling, auto-play or personal information in a global event.
+ async function showDrawing(drawing){
+  const id=++openId,hash=location.hash;
+  try{
+   const module=await (glassModule??=import('../glass.js'));
+   if(id!==openId||d.open||location.hash!==hash||api.state.mode!=='tram')return;
+   glass??=module.createGlass(api);
+   glass.fromTicket(drawing)
+  }catch{
+   glassModule=null;
+   if(id===openId)api.msg?.('Стекло недоступно. Поездка продолжается.')
   }
  }
  function tick(){
   if(!d.open)return;
   const now=Date.now()/1000,left=ticket.start-now;
   if(ticket.start&&!invalid){
-   const text='Калининград · '+dateLabel+'\n'+(left>0?countdown(left):'Вагон уже в пути. Можно сесть сейчас.');
-   if(el('clock').textContent!==text)el('clock').textContent=text
+   const text=left>0?countdown(left):'Вагон уже в пути. Можно сесть сейчас.';
+   if(el('count').textContent!==text)el('count').textContent=text
   }
   if(armed&&now>=deadline&&!document.hidden)finish()
  }
@@ -238,9 +278,16 @@ export async function createDesk(api,{url,clean}){
  }
  document.addEventListener('visibilitychange',schedule);
  function syncControls(){
-  dateLabel=ticket.start?departure(ticket.start):'';
+  const dateLabel=ticket.start?departure(ticket.start):{};
+  el('city').textContent=ticket.start?'Калининград · '+dateLabel.city:'';
+  el('local').hidden=!dateLabel.local;
+  el('local').textContent=dateLabel.local?'У вас · '+dateLabel.local:'';
   el('custom').hidden=time.value!=='date';
-  el('options').querySelector('summary').textContent=ticket.start?'Отправление · '+dateLabel:'Отправление при открытии';
+  el('options').querySelector('summary').textContent=ticket.start?
+   (ticket.line?'К Бирже':'К собору')+' · Изменить время':'Отправление при открытии';
+  panel.querySelector('em').textContent=ticket.drawing?'В билете':'Добавить';
+  panel.classList.toggle('kt-attached',!!ticket.drawing);
+  el('enclosed').hidden=!guest||!ticket.drawing||!allowPane;
   el('wishes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===ticket.wish)));
   el('timing').hidden=!ticket.start||invalid;
   el('route').textContent=(ticket.start?'Совместная поездка':'Трамвай № 27')+' · '+lines[ticket.line];
@@ -259,15 +306,29 @@ export async function createDesk(api,{url,clean}){
    start:invalid?0:start,punched:false});
   syncControls();refresh()
  }
- name.oninput=wish.oninput=date.oninput=line.onchange=edit;
+ name.oninput=wish.oninput=date.oninput=edit;
  name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();wish.focus()}};
  el('wishes').onclick=e=>{
   const option=e.target.closest('button');
   if(!option)return;
   wish.value=option.getAttribute('aria-pressed')==='true'?'':option.textContent;edit()
  };
- el('glass').hidden=new URLSearchParams(location.search).get('glass')==='0';
+ panel.hidden=el('glass').hidden=!allowPane;
  el('glass').onclick=()=>{d.close();location.hash='glass'};
+ panel.ontoggle=async()=>{
+  if(!panel.open){pad?.close();return}
+  try{
+   const module=await (editorLoad??=import('./sketch.js'));
+   if(!panel.open||!d.open||guest)return;
+   pad??=module.editor(panel,drawing=>{ticket.drawing=drawing;edit()});
+   pad.show(ticket.drawing,ticket.line);
+   panel.scrollIntoView({block:'nearest'})
+  }catch{
+   editorLoad=null;panel.open=false;
+   status.textContent='Не удалось открыть стекло. Билет можно отправить и без рисунка.'
+  }
+ };
+ line.onchange=()=>{edit();if(panel.open)pad?.show(ticket.drawing,ticket.line)};
  time.onchange=()=>{
   const now=Math.floor(Date.now()/1000),v=time.value;
   ticket.start=v==='hour'?(Math.floor(now/3600)+1)*3600:v==='any'?0:now+Number(v);
@@ -277,6 +338,7 @@ export async function createDesk(api,{url,clean}){
   edit()
  };
  function present(){
+  ++openId;glass?.close();panel.open=false;pad?.close();
   activeHash=location.hash;resetOutput();invalid=false;
   name.value=ticket.name;wish.value=ticket.wish;line.value=String(ticket.line);
   time.value=ticket.when||'any';date.value=ticket.date||'';
@@ -337,13 +399,17 @@ export async function createDesk(api,{url,clean}){
  };
  d.onclose=()=>{
   if(d.open)return;
+  panel.open=false;pad?.dispose();pad=null;
   if(!api.world&&activeHash===location.hash&&/^#ticket(?:=|$)/.test(activeHash))history.replaceState(null,'','#island');
   if(previewing){guest=previewing=false}
   if(!guest){ticket.when=invalid?'any':time.value;ticket.date=invalid?'':date.value}
   resetOutput();armed=false;clearTimeout(timer);clearTimeout(paintDelay);cancelAnimationFrame(frame);
   preview.width=preview.height=1
  };
- addEventListener('hashchange',()=>{if(d.open&&activeHash!==location.hash)d.close()});
+ addEventListener('hashchange',()=>{
+  ++openId;glass?.close();
+  if(d.open&&activeHash!==location.hash)d.close()
+ },true);
  function invitation(){
   const target=new URL('./premiere/ticket/',location.href);
   target.hash=new URL(url(ticket)).hash;
@@ -399,5 +465,11 @@ export async function createDesk(api,{url,clean}){
  };
  addEventListener('beforeprint',()=>{if(d.open)paint(lite()?1200:1600,true)});
  addEventListener('afterprint',()=>{if(d.open)paint()});
- return {show,attach,visible:hash=>d.open&&activeHash===hash,update:dt=>ride?.update(dt)}
+ function update(dt){
+  ride?.update(dt);
+  // The host calls ticket.update just before rendering. Read the canvas at
+  // the end of that same animation callback, before the browser presents it.
+  if(glass?.active())queueMicrotask(()=>glass.update(dt))
+ }
+ return {show,attach,visible:hash=>d.open&&activeHash===hash,update}
 }

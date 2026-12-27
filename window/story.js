@@ -59,19 +59,57 @@ export function createStory({tours,state,guide,music,openGift,openEra}){
   </div>
   <button type="button" class="klResume" aria-label="Закрыть и продолжить поездку">×</button>
   <div class="klArrivalText">
-   <small>Ломзе &nbsp;·&nbsp; Конечная остановка</small>
+   <small>№ 27 &nbsp;·&nbsp; Ломзе &nbsp;·&nbsp; Конечная остановка</small>
    <h2 id="klThanks">Спасибо, что приехали.</h2>
-   <p id="klInvitation">В вагоне осталось ещё одно место у окна.<br>Для кого его оставить?</p>
+   <p id="klInvitation">На скамье напротив&nbsp;— второй билет.<br>Для кого его оставить?</p>
    <button type="button" id="klGiftSeat" autofocus>${star}Подарить место у окна</button>
-   <button type="button" id="klBringBack">Вернуть город <span>на остров Канта</span></button>
-   <button type="button" id="klKeepRiding">Продолжить поездку</button>
+   <div class="klMore">
+    <button type="button" id="klSketchSeat" aria-label="Добавить рисунок на стекле к билету"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 21C9 18 2 12 2 8C2 3 8 1 11 8C14 2 18 2 21 5C25 10 16 17 10 22"/></svg>Рисунок на стекле</button>
+    <button type="button" id="klBringBack">Вернуть город <span>на остров Канта</span></button>
+   </div>
+   <div class="klFarewell"><button type="button" id="klKeepRiding">Продолжить поездку</button>
+    <a id="klWrite" href="feedback/#story" target="_blank" rel="noopener noreferrer">Оставить отзыв ↗</a></div>
   </div>`;
  document.body.append(ticket,end);
  const resume=()=>end.close();
  end.querySelector('.klResume').onclick=resume;
  end.querySelector('#klKeepRiding').onclick=resume;
- end.querySelector('#klGiftSeat').onclick=()=>{resume();openGift()};
- end.querySelector('#klBringBack').onclick=()=>{resume();openEra()};
+ const art=end.querySelector('.klArrivalArt'),gift=end.querySelector('#klGiftSeat');
+ const sketch=end.querySelector('#klSketchSeat'),era=end.querySelector('#klBringBack');
+ const flags=new URLSearchParams(location.search);
+ gift.hidden=flags.get('extras')==='0'||flags.get('ticket')==='0';
+ sketch.hidden=gift.hidden||flags.get('glass')==='0';
+ era.hidden=flags.get('extras')==='0'||flags.get('era')==='0';
+ gift.onclick=()=>{resume();openGift()};
+ era.onclick=()=>{resume();openEra()};
+ sketch.onclick=async()=>{
+  resume();
+  // The desk owns the drawing, privacy settings and preview. Wait until it
+  // has opened. Never change a guest ticket or insert a drawing for them.
+  await openGift();
+  const panel=document.querySelector('#kl-ticket[open][data-guest="false"] .kt-sketch:not([hidden])');
+  if(panel){
+   panel.open=true;
+   panel.querySelector('summary')?.focus({preventScroll:true})
+  }
+ };
+ let painting;
+ function revealSeat(){
+  // Leave the original engraved tram in place if canvas or this optional
+  // module is unavailable. Render once, only when we reach the terminus.
+  painting??=import('./seat.js?seat1').then(({drawSeat})=>{
+   const image=document.createElement('canvas');
+   drawSeat(image);
+   if(!gift.hidden){
+    // Mouse/touch shortcuts mirror the two labelled keyboard actions.
+    const action=e=>!sketch.hidden&&e.clientY<image.getBoundingClientRect().top+image.clientHeight*.42?sketch:gift;
+    image.className='klSeatLink';
+    image.onpointermove=e=>{image.title=action(e).textContent.trim()};
+    image.onclick=e=>action(e).click()
+   }
+   art.replaceChildren(image)
+  }).catch(()=>{painting=null})
+ }
  let live=false,elapsed=0,passed=false,punched=false,station=0;
  const send=name=>window.dispatchEvent(new Event('kl:story_'+name));
  function stop(){
@@ -98,6 +136,9 @@ export function createStory({tours,state,guide,music,openGift,openEra}){
   const reversing=station===5&&ride.stop===5&&ride.dir===-1&&ride.wait>0;
   if(state.mode!=='tram'||ride.line!==0||ride.stop<station)return stop();
   if(!reversing&&(ride.dir!==1||!guide.active()))return stop();
+  // A passenger who pauses immediately needs the archive and menu now.
+  // Keep the ticket's punch on the simulation clock, and show it on resume.
+  ticket.classList.toggle('klOnHold',!!ride.paused);
   if(ride.paused||document.hidden)return;
   station=ride.stop;
   elapsed+=dt;
@@ -111,8 +152,15 @@ export function createStory({tours,state,guide,music,openGift,openEra}){
   }
   if(station!==5||guide.busy()||Math.abs(ride.wait-2.5)<.44||document.querySelector('dialog[open]'))return;
   live=false;music.open(false);
-  end.showModal();
+  revealSeat();
+  end.showModal();end.scrollTop=0;
   send('complete')
  }
- return {start,stop,update,active:()=>live}
+ function resumeStory(at){
+  const r=tours.snapshot();
+  if(state.mode!=='tram'||r.line!==0||r.dir!==1||!guide.active())return;
+  live=true;station=r.stop;elapsed=Number.isFinite(at)?Math.min(300,Math.max(0,at)):0;
+  passed=elapsed>=30;punched=true;ticket.hidden=true
+ }
+ return {start,stop,update,active:()=>live,resumeStory,seconds:()=>elapsed}
 }

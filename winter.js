@@ -43,7 +43,7 @@ function snowMap(pave){
  },true)
 }
 function winterSky(){
- return canvasMap(2048,1024,g=>{
+ const sky=canvasMap(2048,1024,g=>{
   const c=g.createLinearGradient(0,0,0,530);
   for(const [i,t] of [[0,'#0c1936'],[.47,'#162f58'],[.78,'#324977'],[.91,'#5e688e'],[.972,'#f9b196'],[1,'#ffce99']])c.addColorStop(i,t);
   g.fillStyle=c;g.fillRect(0,0,2048,1024);
@@ -53,12 +53,21 @@ function winterSky(){
   }
   for(let i=0;i<120;i++){
    let x=noise()*2048,y=322+noise()*154;
-   g.save();g.translate(x,y);g.scale(6,.5);
-   const p=g.createRadialGradient(0,0,0,0,0,12+noise()*36);
-   p.addColorStop(0,i%3?'#29396430':'#fcb1a034');p.addColorStop(1,'#ffffff00');
-   g.fillStyle=p;g.fillRect(-52,-52,104,104);g.restore()
+   const radius=12+noise()*36;
+   // Wrap cloud edges across the sky sphere's meridian. Keep the RNG sequence
+   // identical so the locations of lights in the rest of the city stay put.
+   function cloud(cx){
+    g.save();g.translate(cx,y);g.scale(6,.5);
+    const p=g.createRadialGradient(0,0,0,0,0,radius);
+    p.addColorStop(0,i%3?'#29396430':'#fcb1a034');p.addColorStop(1,'#ffffff00');
+    g.fillStyle=p;g.fillRect(-52,-52,104,104);g.restore()
+   }
+   cloud(x);
+   if(x<6*radius)cloud(x+2048);
+   if(x>2048-6*radius)cloud(x-2048)
   }
- })
+ });
+ sky.wrapS=T.RepeatWrapping;return sky
 }
 // Match the island's sash geometry, keeping unlit houses between lit ones.
 function windows(n){

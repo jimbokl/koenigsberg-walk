@@ -10,11 +10,15 @@ function read(key,fallback){
  return fallback
 }
 function remember(key,value){try{localStorage.setItem(key,value)}catch{}}
+export function limitedDevice(){
+ return typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches&&(
+  navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
+}
 export function quality(gl,onChange){
  const backend=document.documentElement.dataset.engine;
  const override=new URLSearchParams(location.search).get('quality');
  let mode=levels.includes(override)||override==='auto'?override:read(preference,'auto');
- let saved=read(learned,'medium'),active=mode==='auto'?saved:mode;
+ let saved=read(learned,limitedDevice()?'low':'medium'),active=mode==='auto'?saved:mode;
  const debug=new URLSearchParams(location.search).get('perf')==='1';
  let panel;
  if(debug){

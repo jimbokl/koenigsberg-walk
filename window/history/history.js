@@ -1,6 +1,6 @@
 // Optional extension of the existing atlas, archive, and island comparison.
 // No renderer, route, or independent animation loop.
-import {lookup,keyboard} from '../find.js?window2';
+import {lookup,keyboard} from '../find.js?impact1';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
  const n=document.createElement(tag);
@@ -73,7 +73,7 @@ function atlas(nav,photos,on){
   copies.get(r.title).push(r)
  }
  // Keep the original result elements, including the atlas hover/draw handlers.
- let all;
+ let all,book,loading,disposed=false;
  function capture(){
   if(list.childElementCount!==rows.length)return;
   all=Array.from(list.children);
@@ -121,9 +121,27 @@ function atlas(nav,photos,on){
   list.replaceChildren(...search.commands,...matches.map(r=>all[r.i]));
   if(search.unknown)list.prepend(node('p',matches.length?'Номер дома не подтверждён. Показаны совпадения по названию.':'Такого адреса в архиве пока нет.'));
   else if(!matches.length&&!search.commands.length)list.append(node('p','Попробуйте «Остров Канта», «Собор» или «Schloss».'));
-  list.scrollTop=0
+  list.scrollTop=0;
+  book?.refresh(search)
  }
- const open=()=>{if(dialog.open)capture()};
+ const open=()=>{
+  if(!dialog.open)return;
+  capture();
+  if(book){book.open();return}
+  loading??=import('../directory.js?impact1').then(({addressBook})=>{
+   if(disposed)return;
+   book=addressBook({dialog,input,list,photos,filter});
+   if(dialog.open){
+    if(input.value)filter();
+    book.open()
+   }
+  }).catch(()=>{
+   // Keep the 266 built-in destinations available without the extra index.
+   loading=null;
+   const control=$('bookToggle');control.disabled=true;
+   control.textContent='Книга недоступна'
+  })
+ };
  // Closing the modal restores focus to its opener. Don't activate that
  // button a second time with the default action of this same Enter.
  const enter=e=>{if(e.key==='Enter'&&!e.isComposing)e.preventDefault()};
@@ -132,7 +150,7 @@ function atlas(nav,photos,on){
  watch.observe(dialog,{attributes:true,attributeFilter:['open']});
  open();
  input.oninput=filter;
- on(()=>{watch.disconnect();input.removeEventListener('keydown',enter,true);input.placeholder=hint;input.oninput=native;if(dialog.open)native?.call(input)})
+ on(()=>{disposed=true;book?.dispose();watch.disconnect();input.removeEventListener('keydown',enter,true);input.placeholder=hint;input.oninput=native;if(dialog.open)native?.call(input)})
 }
 
 const themes=[
@@ -228,7 +246,7 @@ function messageFor(name,id,index){
    text.focus();text.select();copy.textContent='Выделено'
   }
  });
- area.append(node('p','Скопируйте название и ссылку. Вставьте их в форму вместе с уточнением. Не указывайте личные данные.'),text,copy,link('Форма автора ↗','feedback/'));
+ area.append(node('p','Форма откроется со ссылкой на это место. Добавьте своё уточнение. Если ссылка не появилась, её можно скопировать ниже.'),text,copy,link('Написать автору ↗','feedback/'+url.hash));
  return area
 }
 

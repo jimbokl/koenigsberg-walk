@@ -22,7 +22,7 @@ function button(key,name,text=''){
 }
 
 // Two irregular sweeps, with the overlap and short tail of a real hand.
-function heart(){
+export function heart(){
  const points=[];
  let a=[.512,.85];
  function arc(b,c,d){
@@ -38,7 +38,7 @@ function heart(){
  arc([.875,.542],[.502,.785],[.455,.89]);
  return {strokes:[points.map(([x,y])=>[.5+(x-.48)*.926,.474+(y-.5)*.918])],aspect:1.13}
 }
-export function mount({world,state,tours,close,getSky,drawing,openFile}){
+export function mount({world,state,tours,close,getSky,drawing,openFile,attached=false}){
  const root=document.createElement('section'),native=typeof navigator.share==='function';
  root.id='kgWindow';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
  root.setAttribute('aria-label','Место у окна');root.tabIndex=-1;
@@ -49,6 +49,7 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
   <div class="kg-tools">${button('open','Открыть рисунок из файла JPEG')}${button('hold','Приостановить трамвай')}${button('close','Закрыть')}</div>
  </div>
  <div class="kg-bottom">
+  <button type="button" class="kg-reply" data-kg="reply" hidden>${icon('undo')}<span>Нарисовать ответ</span></button>
   <p role="status"></p><input hidden type="text" aria-label="Адрес послания" readonly>
   <div class="kg-bar">
    <div class="kg-tools">${button('heart','Нарисовать сердце')}${button('again','Показать ещё раз')}${button('undo','Отменить штрих')}${button('clear','Стереть рисунок')}</div>
@@ -65,7 +66,17 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
  document.fonts?.load('italic 400 74px Koenigsberg','Место у окна').catch(()=>{});
  let playing=true,active=null,lastTime=0,age=0,mode,dirty=true,save=false,flashTimer,closed=false;
  const art={revision:0,fade:1,progress:0};
- let erased,route;
+ let erased,route,replying=false,draft;
+ const title=root.querySelector('h2'),reply=find('reply');
+ reply.hidden=!drawing;
+ function replyMode(on){
+  if(active||!drawing)return;
+  if(!on)draft={strokes:art.strokes,aspect:art.aspect};
+  replying=on;erased=null;
+  setMode(on?'own':'gift',on?draft:drawing);
+  controls()
+ }
+ reply.onclick=()=>replyMode(!replying);
  function setMode(next,source){
   active=null;mode=next;
   art.strokes=source?.strokes||[];art.aspect=source?.aspect||1;
@@ -73,8 +84,9 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
   art.revision++;dirty=true;caption()
  }
  function hint(){
-  if(mode==='gift')return 'Кто-то оставил вам послание в последнем трамвае уходящего года.';
   if(art.strokes.length&&!art.fade)return 'Стекло запотело. Можно вернуть рисунок';
+  if(mode==='gift')return attached?'Этот рисунок приехал с вашим билетом':'Для вас оставили рисунок в трамвае';
+  if(replying)return art.strokes.length?'Передайте ссылку на ответ в своей переписке':'Нарисуйте ответ пальцем на стекле';
   if(mode==='demo'||!art.strokes.length)return 'Нарисуйте своё послание пальцем на стекле';
   return 'По ссылке увидят ваш рисунок в этом трамвае'
  }
@@ -85,6 +97,15 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
  }
  function controls(){
   const empty=!art.strokes.length;
+  if(drawing){
+   title.textContent=replying?'Ваш ответ':'Место у окна';
+   reply.lastElementChild.textContent=replying?'К рисунку':draft?.strokes.length?'К ответу':'Нарисовать ответ';
+   root.dataset.reply=String(replying);
+   const send=find(native?'share':'copy');
+   send.lastElementChild.textContent=replying?(native?'Поделиться ответом':'Ссылка на ответ'):(native?'Поделиться':'Скопировать ссылку');
+   send.title=replying?(native?'Поделиться ответом':'Скопировать ссылку на ответ'):(native?'Поделиться рисунком и поездкой':'Скопировать ссылку на рисунок и поездку');
+   send.setAttribute('aria-label',send.title)
+  }
   find('again').hidden=empty;find('heart').hidden=!empty;
   find('undo').disabled=empty?!erased:mode!=='own';
   find('clear').disabled=empty;
@@ -115,6 +136,7 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
   if(e.clientX<x||e.clientX>x+w||e.clientY<y||e.clientY>y+h){
    caption('Рисуйте на стекле между стойками');return
   }
+  if(drawing&&!replying)replyMode(true);
   if(mode!=='own'||!art.fade){
    erased={...art,mode};setMode('own')
   }
@@ -156,7 +178,7 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
  async function copy(link){
   try{
    await navigator.clipboard.writeText(link);
-   if(!closed)caption('Ссылка на поездку с рисунком скопирована')
+   if(!closed)caption(replying?'Ссылка на ответ скопирована. Вставьте её в переписку.':'Ссылка на поездку с рисунком скопирована')
   }catch{
    if(closed)return;
    clearTimeout(flashTimer);info.textContent='Скопируйте ссылку из поля';
@@ -166,7 +188,7 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
  async function share(){
   const link=url();
   try{
-   await navigator.share({title:'Место у окна · Кёнигсберг',text:'Для тебя — место у окна в последнем трамвае.',url:link})
+   await navigator.share({title:'Место у окна · Кёнигсберг',text:replying?'Мой ответ на стекле трамвая № 27':'Для тебя — место у окна в последнем трамвае.',url:link})
   }catch(e){if(!closed&&e.name!=='AbortError')copy(link)}
  }
  function keys(e){
@@ -230,8 +252,12 @@ export function mount({world,state,tours,close,getSky,drawing,openFile}){
   caption('Нужен исходный JPEG, сохранённый в «Месте у окна»')
  };
  find('hold').onclick=()=>document.getElementById('hold').click();
- find('again').onclick=replay;find('heart').onclick=()=>setMode('demo',heart());
- find('clear').onclick=()=>{erased={...art,mode};setMode('own')};find('undo').onclick=undo;
+ find('again').onclick=replay;find('heart').onclick=()=>setMode(replying?'own':'demo',heart());
+ find('clear').onclick=()=>{
+  if(drawing&&!replying){replyMode(true);return}
+  erased={...art,mode};setMode('own')
+ };
+ find('undo').onclick=undo;
  find('save').onclick=()=>{save=true};
  find('copy').onclick=()=>copy(url());
  if(native)find('share').onclick=share;
