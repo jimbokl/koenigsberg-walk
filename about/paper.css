@@ -1,0 +1,24 @@
+@font-face{font-family:Koenigsberg;src:url(../media/Koenigsberg-Regular.woff2?gables27);font-display:swap}
+@font-face{font-family:Golos;src:url(../media/golos-text-cyrillic-wght-normal.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#f9f2e3;color:#193837;font:clamp(16px,1.3vw,20px)/1.62 Golos,Arial,sans-serif}
+header{background:#102633 var(--photo) center 44%/cover;color:#fffbef}
+header div{padding:5vh 7vw;background:linear-gradient(180deg,#0b2132b0,transparent 32%,#0b2132eb)}
+header a{display:inline-flex;align-items:center;gap:12px;color:#ffe0a2;text-decoration:none}
+header img{width:37px}
+h1,h2{font:400 2em/1.1 Koenigsberg,Georgia,serif;text-wrap:balance}
+h1{font-size:clamp(37px,5vw,81px);margin:clamp(94px,21vh,300px) 0 0;max-width:16em}
+h2{font-size:clamp(25px,2.4vw,36px);margin:1.55em 0 .45em}
+main{width:min(87vw,43em);margin:2em auto 5em}
+a{color:#2c625d;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{color:#a86a1d}
+a:focus-visible{outline:2px solid #ca8731;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:.45em 1.15em;margin-top:1.5em}
+nav a{font-size:.92em;display:inline-flex;align-items:center;min-height:44px}
+nav a:first-child{padding:.76em 1.26em;border-radius:28px;background:#183c38;color:#ffdfa7;text-decoration:none}
+figure{margin:2em 0}
+figure img{width:100%;display:block}
+figcaption,small{display:block;color:#546961;font-size:.81em;margin:.45em 0}
+aside{padding:1.2em 1.5em;background:#efe5cc;border-left:3px solid #a87e35}
+ul{padding-left:1.2em}
+li+li{margin-top:.7em}

@@ -5,7 +5,7 @@
 <script>if(location.hash==='#feedback')location.replace('feedback/')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#182523">
-<title>Кёнигсберг · Прогулки по городу</title>
+<title>Последний трамвай уходящего года · Кёнигсберг</title>
 <meta name="description" content="Новогодний Кёнигсберг начала XX века. Прокатитесь на трамвае от замка до собора, загляните на ярмарку и посмотрите на заснеженный город с высоты.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
@@ -18,87 +18,102 @@
 <meta property="og:image:height" content="630">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?tram35">
-<link rel="stylesheet" href="premiere/desk.css?tram35">
-<link rel="stylesheet" href="history/album.css?tram35">
-<link rel="preload" href="media/intro.jpg?winter" as="image">
+<link rel="stylesheet" href="style.css?window1">
+<link rel="stylesheet" href="premiere/desk.css?window1">
+<link rel="stylesheet" href="history/album.css?window1">
+<link rel="stylesheet" href="window/history/history.css?window1">
+<link rel="stylesheet" href="window/cover.css?window1">
+<link rel="stylesheet" href="window/story.css?window1">
+<link rel="stylesheet" href="window/loading/loading.css?window1">
+<link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
+<script>
+// Fetch the first route in parallel with the renderer. The ticket and film
+// have their own lightweight first screen and get network priority.
+if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
+ for(const file of ['city.glb','map.json','tram.glb?winter']){
+  const asset=document.createElement('link');
+  asset.rel='preload';asset.as='fetch';asset.crossOrigin='anonymous';asset.href='media/'+file;
+  document.head.append(asset)
+ }
+}
+</script>
 <script type="importmap">
 {
   "imports": {
     "three": "./lib/three.module.min.js",
-    "./history/castle-ring.js": "./history/castle-ring.js?tram35",
-    "./history/streets.js": "./history/streets.js?tram35",
-    "./history/crossings.js": "./history/crossings.js?tram35",
-    "./history/altstadt.js": "./history/altstadt.js?tram35",
-    "./history/market.js": "./history/market.js?tram35",
-    "./history/langgasse.js": "./history/langgasse.js?tram35",
-    "./history/lens.js": "./history/lens.js?tram35",
-    "./history/album.js": "./history/album.js?tram35",
-    "./history/frames.js": "./history/frames.js?tram35",
-    "./landmark-details.js": "./landmark-details.js?tram35",
-    "./royal-details.js": "./royal-details.js?tram35",
-    "./atlas.js": "./atlas.js?tram35",
-    "./blocks.js": "./blocks.js?tram35",
-    "./bridges.js": "./bridges.js?tram35",
-    "./cab-instruments.js": "./cab-instruments.js?tram35",
-    "./premiere/seats.js": "./premiere/seats.js?tram35",
-    "./cab.js": "./cab.js?tram35",
-    "./citysound.js": "./citysound.js?tram35",
-    "./concert.js": "./concert.js?tram35",
-    "./director.js": "./director.js?tram35",
-    "./engine.js": "./engine.js?tram35",
-    "./facades.js": "./facades.js?tram35",
-    "./relief.js": "./relief.js?tram35",
-    "./townhouses.js": "./townhouses.js?tram35",
-    "./festival.js": "./festival.js?tram35",
-    "./flight.js": "./flight.js?tram35",
-    "./guide.js": "./guide.js?tram35",
-    "./icons.js": "./icons.js?tram35",
-    "./island/model.js": "./island/model.js?tram35",
-    "./island/textures.js": "./island/textures.js?tram35",
-    "./life.js": "./life.js?tram35",
-    "./memories/card.js": "./memories/card.js?tram35",
-    "./memories/clock.js": "./memories/clock.js?tram35",
-    "./memories/party.js": "./memories/party.js?tram35",
-    "./memories.js": "./memories.js?tram35",
-    "./motor.js": "./motor.js?tram35",
-    "./plan.js": "./plan.js?tram35",
-    "./quality.js": "./quality.js?tram35",
-    "./rails.js": "./rails.js?tram35",
-    "./rides.js": "./rides.js?tram35",
-    "./street.js": "./street.js?tram35",
-    "./terrain.js": "./terrain.js?tram35",
-    "./winter.js": "./winter.js?tram35",
-    "./premiere/dawn/light.js": "./premiere/dawn/light.js?tram35",
-    "./premiere/dawn/street.js": "./premiere/dawn/street.js?tram35",
-    "./premiere/dawn.js": "./premiere/dawn.js?tram35",
-    "./premiere/era/island.js": "./premiere/era/island.js?tram35",
-    "./premiere/era/overlay.js": "./premiere/era/overlay.js?tram35",
-    "./premiere/era/parcels.js": "./premiere/era/parcels.js?tram35",
-    "./premiere/era/park.js": "./premiere/era/park.js?tram35",
-    "./premiere/era.js": "./premiere/era.js?tram35",
-    "./premiere/glass/pane.js": "./premiere/glass/pane.js?tram35",
-    "./premiere/glass/post.js": "./premiere/glass/post.js?tram35",
-    "./premiere/glass/window.js": "./premiere/glass/window.js?tram35",
-    "./premiere/glass.js": "./premiere/glass.js?tram35",
-    "./premiere/route-map.js": "./premiere/route-map.js?tram35",
-    "./premiere/shopArt.js": "./premiere/shopArt.js?tram35",
-    "./premiere/shopFlight.js": "./premiere/shopFlight.js?tram35",
-    "./premiere/shopPeople.js": "./premiere/shopPeople.js?tram35",
-    "./premiere/shopWindows.js": "./premiere/shopWindows.js?tram35",
-    "./premiere/shots-ride.js": "./premiere/shots-ride.js?tram35",
-    "./premiere/shots-set.js": "./premiere/shots-set.js?tram35",
-    "./premiere/shots.js": "./premiere/shots.js?tram35",
-    "./premiere/snow.js": "./premiere/snow.js?tram35",
-    "./premiere/snowAir.js": "./premiere/snowAir.js?tram35",
-    "./premiere/snowIce.js": "./premiere/snowIce.js?tram35",
-    "./premiere/snowSurface.js": "./premiere/snowSurface.js?tram35",
-    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?tram35",
-    "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?tram35",
-    "./premiere/ticket/print.js": "./premiere/ticket/print.js?tram35",
-    "./premiere/ticket/qr.js": "./premiere/ticket/qr.js?tram35",
-    "./premiere/ticket/ride.js": "./premiere/ticket/ride.js?tram35",
-    "./premiere/ticket.js": "./premiere/ticket.js?tram35"
+    "./history/castle-ring.js": "./history/castle-ring.js?window1",
+    "./history/streets.js": "./history/streets.js?window1",
+    "./history/crossings.js": "./history/crossings.js?window1",
+    "./history/altstadt.js": "./history/altstadt.js?window1",
+    "./history/market.js": "./history/market.js?window1",
+    "./history/langgasse.js": "./history/langgasse.js?window1",
+    "./history/lens.js": "./history/lens.js?window1",
+    "./history/album.js": "./history/album.js?window1",
+    "./history/frames.js": "./history/frames.js?window1",
+    "./landmark-details.js": "./landmark-details.js?window1",
+    "./royal-details.js": "./royal-details.js?window1",
+    "./atlas.js": "./atlas.js?window1",
+    "./blocks.js": "./blocks.js?window1",
+    "./bridges.js": "./bridges.js?window1",
+    "./cab-instruments.js": "./cab-instruments.js?window1",
+    "./premiere/seats.js": "./premiere/seats.js?window1",
+    "./cab.js": "./cab.js?window1",
+    "./citysound.js": "./citysound.js?window1",
+    "./concert.js": "./concert.js?window1",
+    "./director.js": "./director.js?window1",
+    "./engine.js": "./engine.js?window1",
+    "./facades.js": "./facades.js?window1",
+    "./relief.js": "./relief.js?window1",
+    "./townhouses.js": "./townhouses.js?window1",
+    "./festival.js": "./festival.js?window1",
+    "./flight.js": "./flight.js?window1",
+    "./guide.js": "./guide.js?window1",
+    "./icons.js": "./icons.js?window1",
+    "./island/model.js": "./island/model.js?window1",
+    "./island/textures.js": "./island/textures.js?window1",
+    "./life.js": "./life.js?window1",
+    "./memories/card.js": "./memories/card.js?window1",
+    "./memories/clock.js": "./memories/clock.js?window1",
+    "./memories/party.js": "./memories/party.js?window1",
+    "./memories.js": "./memories.js?window1",
+    "./motor.js": "./motor.js?window1",
+    "./plan.js": "./plan.js?window1",
+    "./quality.js": "./quality.js?window1",
+    "./rails.js": "./rails.js?window1",
+    "./rides.js": "./rides.js?window1",
+    "./street.js": "./street.js?window1",
+    "./terrain.js": "./terrain.js?window1",
+    "./winter.js": "./winter.js?window1",
+    "./premiere/dawn/light.js": "./premiere/dawn/light.js?window1",
+    "./premiere/dawn/street.js": "./premiere/dawn/street.js?window1",
+    "./premiere/dawn.js": "./premiere/dawn.js?window1",
+    "./premiere/era/island.js": "./premiere/era/island.js?window1",
+    "./premiere/era/overlay.js": "./premiere/era/overlay.js?window1",
+    "./premiere/era/parcels.js": "./premiere/era/parcels.js?window1",
+    "./premiere/era/park.js": "./premiere/era/park.js?window1",
+    "./premiere/era.js": "./premiere/era.js?window1",
+    "./premiere/glass/pane.js": "./premiere/glass/pane.js?window1",
+    "./premiere/glass/post.js": "./premiere/glass/post.js?window1",
+    "./premiere/glass/window.js": "./premiere/glass/window.js?window1",
+    "./premiere/glass.js": "./premiere/glass.js?window1",
+    "./premiere/route-map.js": "./premiere/route-map.js?window1",
+    "./premiere/shopArt.js": "./premiere/shopArt.js?window1",
+    "./premiere/shopFlight.js": "./premiere/shopFlight.js?window1",
+    "./premiere/shopPeople.js": "./premiere/shopPeople.js?window1",
+    "./premiere/shopWindows.js": "./premiere/shopWindows.js?window1",
+    "./premiere/shots-ride.js": "./premiere/shots-ride.js?window1",
+    "./premiere/shots-set.js": "./premiere/shots-set.js?window1",
+    "./premiere/shots.js": "./premiere/shots.js?window1",
+    "./premiere/snow.js": "./premiere/snow.js?window1",
+    "./premiere/snowAir.js": "./premiere/snowAir.js?window1",
+    "./premiere/snowIce.js": "./premiere/snowIce.js?window1",
+    "./premiere/snowSurface.js": "./premiere/snowSurface.js?window1",
+    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?window1",
+    "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?window1",
+    "./premiere/ticket/print.js": "./premiere/ticket/print.js?window1",
+    "./premiere/ticket/qr.js": "./premiere/ticket/qr.js?window1",
+    "./premiere/ticket/ride.js": "./premiere/ticket/ride.js?window1",
+    "./premiere/ticket.js": "./premiere/ticket.js?window1"
   }
 }
 </script>
@@ -162,7 +177,7 @@
   <button data-mode="fly"><i data-i="fly"></i>Полёт</button>
   <button data-mode="tram"><i data-i="tram"></i>Трамвай</button>
   <button data-mode="carriage"><i data-i="coach"></i>Повозка</button>
-  <button data-mode="car"><i data-i="car"></i>Авто</button>
+  <button data-mode="car"><i data-i="car"></i>Машина</button>
   <button data-mode="boat"><i data-i="boat"></i>Лодка</button>
  </div>
  <button id="openMap" title="Открыть карту · M"><canvas id="mini" width="304" height="304"></canvas><em>С</em><span class="glass"><i data-i="map"></i>Карта <kbd>M</kbd></span></button>
@@ -320,13 +335,18 @@
   <button class="deskClose" aria-label="Закрыть"><i data-i="x"></i></button>
  </div>
  <div class="deskList">
+  <button data-trip="ticket"><i data-i="stub"></i><span>Подарить место у окна<small>Билет с пожеланием и поездка вдвоём</small></span><i data-i="arrow"></i></button>
+  <button id="returnSeat" hidden><i data-i="tram"></i><span>Продолжить поездку<small></small></span><i data-i="arrow"></i></button>
+  <button id="boarding" aria-haspopup="dialog"><i data-i="tram"></i><span>Линии и остановки<small>К собору, к Бирже или вокруг замка</small></span><i data-i="arrow"></i></button>
   <button id="deskFlight"><i data-i="fly"></i><span>Ночной полёт<small>Круг над городом с музыкой · 4:12 · Повтор</small></span><i data-i="arrow"></i></button>
-  <button id="deskFpv"><i data-i="play"></i><span>Фильм о замке<small>От шпиля до Янтарной комнаты · 1:40 · 80 МБ</small></span><i data-i="arrow"></i></button>
-  <button id="deskPhotos"><i data-i="archive"></i><span>Фотоархив<small>Найдите фотографию на фасаде и откройте её</small></span><i data-i="arrow"></i></button>
-  <button data-trip="era"><i data-i="cathedral"></i><span>Вернуть город<small>Парк на острове Канта и улицы Кнайпхофа</small></span><i data-i="arrow"></i></button>
-  <button data-trip="glass"><i data-i="glassHeart"></i><span>Место у окна<small>Нарисовать на стекле и отправить другу</small></span><i data-i="arrow"></i></button>
-  <button data-trip="ticket"><i data-i="stub"></i><span>Именной билет<small>Ехать вдвоём с разных устройств</small></span><i data-i="arrow"></i></button>
+  <button id="deskPhotos"><i data-i="archive"></i><span>Фотоархив<small>80 снимков и виды города с тех же точек</small></span><i data-i="arrow"></i></button>
+  <button id="thenNow"><i data-i="cathedral"></i><span>Тогда и сейчас<small>Два снимка острова Канта</small></span><i data-i="arrow"></i></button>
+  <button data-trip="era"><i data-i="cathedral"></i><span>Вернуть город<small>Увидеть, как на месте парка появляются дома</small></span><i data-i="arrow"></i></button>
   <button data-trip="dawn"><i data-i="dawn"></i><span>Первый трамвай года<small>Встретить рассвет первого января</small></span><i data-i="arrow"></i></button>
+  <button data-trip="glass"><i data-i="glassHeart"></i><span>Рисовать на стекле<small>Оставить рисунок на запотевшем окне</small></span><i data-i="arrow"></i></button>
+  <button id="preview"><i data-i="play"></i><span>Видеопрогулка<small>Зимний рейс без 3D · 50 секунд</small></span><i data-i="arrow"></i></button>
+  <button id="deskFpv"><i data-i="play"></i><span>Фильм о замке<small>От шпиля до Янтарной комнаты · 1:40 · 80 МБ</small></span><i data-i="arrow"></i></button>
+  <a href="about/"><i data-i="info"></i><span>Как создавался город<small>План, архив, люди и последние изменения</small></span><i data-i="arrow"></i></a>
   <a href="press/winter-set.pdf" target="_blank" rel="noopener"><i data-i="fir"></i><span>Зимний набор для печати<small>Билеты и открытки · 12 листов A4</small></span><i data-i="arrow"></i></a>
  </div>
  <div class="deskFoot"><a href="feedback/" target="_blank" rel="noopener noreferrer">Написать разработчику</a><a href="press/" target="_blank" rel="noopener">Для прессы</a></div>
@@ -348,7 +368,7 @@
   <button class="close" aria-label="Закрыть видео">×</button>
  </div>
  <video id="fpvFilm" aria-label="Полёт над Королевским замком" controls preload="none" playsinline hidden></video>
- <video id="tramFilm" aria-label="Зимний рейс" controls loop preload="none" playsinline poster="media/intro.jpg?winter" src="media/evening.mp4" hidden></video>
+ <video id="tramFilm" aria-label="Зимний рейс" controls loop preload="none" playsinline poster="window/loading/stop.jpg" src="media/evening.mp4" hidden></video>
  <div id="filmChapters" hidden>
   <button data-sec="0">Башня</button><button data-sec="25">Крепость</button><button data-sec="34">Площадь</button><button data-sec="48">Кирха</button><button data-sec="57">Зал московитов</button><button data-sec="64">Янтарная комната</button><button data-sec="75">Панорама</button>
   <a href="media/castle-fpv.txt" target="_blank" rel="noopener">О фильме</a>
@@ -356,24 +376,38 @@
  <p id="filmError" hidden>Не удалось запустить видео. <a>Открыть файл</a></p>
 </dialog>
 <section id="welcome" hidden aria-labelledby="welcomeTitle">
- <div>
+ <button id="boardCar" tabindex="-1" aria-label="Сесть в трамвай № 27" title="Сесть в трамвай № 27"></button>
+ <div class="invitation">
   <small><img src="icon.svg" alt="">Кёнигсберг · начало XX века</small>
   <h1 id="welcomeTitle">Последний трамвай<br><em>уходящего года</em></h1>
-  <p>От Королевского замка через заснеженный город<br> к огням Кафедрального собора.</p>
-  <button id="boarding" aria-haspopup="dialog" aria-label="Вагон номер 27. Выбрать линию и остановку">
-   <strong><i data-i="tram"></i>27</strong><span>Замок</span><i class="railDot"></i><span>Собор</span><i class="railDot"></i><span>Ломзе</span><i data-i="arrow"></i>
-  </button>
+  <p>У Королевского замка вас ждёт трамвай<br> в город, которого больше нет.</p>
   <div class="departures">
-   <button class="gold" id="firstTrip"><i data-i="phones"></i>Поехать с экскурсией</button>
-   <div class="nightChoices" role="group" aria-label="С музыкой на всю ночь">
-    <button class="glass" id="lastTrip" title="Ночной рейс с музыкой"><i data-i="moon"></i>Ночной рейс</button>
-    <button class="glass" id="skyTrip" title="Ночной полёт с музыкой"><i data-i="fly"></i>Ночной полёт</button>
-   </div>
-   <button id="freeWalk">Гулять самостоятельно<i data-i="arrow"></i></button>
+   <button class="gold" id="firstTrip" aria-describedby="tripInfo welcomeTerms"><i data-i="tram"></i>Сесть в трамвай № 27<i data-i="arrow"></i></button>
+   <div id="tripInfo">3 мин 25 с <span>·</span> Трамвай едет сам <span>·</span> Со звуком</div>
+   <button id="giveTrip"><i data-i="stub"></i>Подарить место у окна</button>
+   <div class="walkLinks"><button id="freeWalk">Гулять самому</button><b></b><button id="evening" aria-haspopup="dialog"><i data-i="moon"></i>На весь вечер</button></div>
+   <div id="welcomeTerms">Бесплатно · Без регистрации</div>
   </div>
  </div>
- <div id="welcomeLinks"><button id="winterTrips" aria-haspopup="dialog"><i data-i="stub"></i>Ещё</button><button id="thenNow">Тогда и сейчас</button><button id="coverPhotos" aria-haspopup="dialog"><i data-i="archive"></i>Фотоархив</button><button id="preview"><i data-i="play"></i>Видео<span>прогулка</span></button></div>
+ <div id="welcomeLinks">
+  <button id="resumeRide" class="glass" hidden><i data-i="play"></i>Продолжить</button>
+  <button id="winterTrips" class="glass" aria-haspopup="dialog"><i data-i="more"></i>Ещё</button>
+ </div>
 </section>
+<dialog id="eveningChoice" class="windowChoice" aria-labelledby="eveningTitle">
+ <button class="deskClose" aria-label="Закрыть">×</button>
+ <h2 id="eveningTitle">На весь вечер</h2>
+ <p>Музыка и зимний город по кругу. Коснитесь экрана, чтобы вернуть управление.</p>
+ <button id="lastTrip"><i data-i="tram"></i><span>Ночной рейс<small>Из вагона и с улицы</small></span><i data-i="arrow"></i></button>
+ <button id="skyTrip"><i data-i="fly"></i><span>Ночной полёт<small>Над замком, рекой и собором</small></span><i data-i="arrow"></i></button>
+</dialog>
+<dialog id="narrationChoice" class="windowChoice" aria-labelledby="narrationTitle">
+ <button class="deskClose" aria-label="Закрыть">×</button>
+ <h2 id="narrationTitle">Начать экскурсию?</h2>
+ <p>Вагон вернётся к первой остановке. Если хотите остаться здесь, продолжите поездку.</p>
+ <button id="restartVoice"><i data-i="phones"></i>Слушать с начала</button>
+ <button id="keepRide">Остаться в вагоне</button>
+</dialog>
 <div id="load"><div><img src="icon.svg" alt=""><h2>Кёнигсберг</h2><div class="line"><div></div></div><p id="status">Загружаем город</p><p id="fallback" hidden><a href="media/castle-fpv.mp4" id="fallbackFpv">Полёт над замком</a> · <a href="media/evening.mp4" id="watch">Смотреть видеопрогулку</a> · <a href="feedback/">Написать разработчику</a><br><br><a id="retryGL" href="?engine=webgl">Запустить через WebGL2</a> · <a href="media/1905.svg">План 1905 года</a></p><noscript>Для прогулки включите JavaScript. <a href="media/1905.svg">Открыть план города</a></noscript></div></div>
 <audio id="air" loop preload="none" src="media/air.m4a"></audio>
 <script>
@@ -383,6 +417,7 @@
  document.getElementById('retryGL').href=retry.href;
  var fallback=document.getElementById('fallback');
  function offerVideo(failed){
+  if(window.klLoading){if(failed)window.klLoading.fail();return}
   if(document.body.dataset.ready==='true'||!fallback.hidden)return;
   if(failed)document.getElementById('status').textContent='Не удалось загрузить город. Проверьте соединение и обновите страницу.';
   fallback.hidden=false
@@ -394,5 +429,8 @@
  setTimeout(function(){offerVideo(false)},15000)
 })();
 </script>
-<script type="module" id="cityApp" src="app.js?tram35"></script>
+<script defer src="window/measure/measure.js?window1"></script>
+<script defer src="window/loading/loading.js?window1"></script>
+<script type="module" src="window/gift-early.js?window1"></script>
+<script type="module" id="cityApp" src="app.js?window1"></script>
 </body></html>

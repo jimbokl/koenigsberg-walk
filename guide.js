@@ -57,7 +57,7 @@ function addStyle(){
 
 export function createGuide({msg,duck}){
  let selected=0,cues=cathedral;
- let enabled=false, captions=true, paused=false, muted=false;
+ let enabled=false, captions=true, paused=false, muted=false, audioOff=false;
  let ctx, activation, playing, pointer=0, lastStation, tripPaused=false;
  const clips=new Map();
  // Keep compressed audio only. Route selection and playback share even an
@@ -92,6 +92,7 @@ export function createGuide({msg,duck}){
   caption.textContent=caption.hidden?'':playing.subtitle
  }
  function setDuck(on){
+  if(audioOff)on=false;
   if(muted===on)return;
   muted=on;
   duck(on)
@@ -127,6 +128,7 @@ export function createGuide({msg,duck}){
  // Keep the reading and accessibility fallback on device. Never queue a
  // narration behind unrelated system speech.
  function fallback(item){
+  if(audioOff)return readSilently(item);
   const synth=window.speechSynthesis;
   const ru=synth?.getVoices?.().find(v=>v.localService && /^ru\b/i.test(v.lang));
   if(!ru || !window.SpeechSynthesisUtterance || synth.speaking || synth.pending || synth.paused)return readSilently(item);
@@ -178,7 +180,7 @@ export function createGuide({msg,duck}){
    if(!paused && ctx.state!=='running')throw Error('Audio unavailable');
    const node=ctx.createBufferSource();
    node.buffer=buffer;
-   node.connect(ctx.destination);
+   if(!audioOff)node.connect(ctx.destination);
    node.onended=()=>{if(playing===item)release()};
    item.start=ctx.currentTime+.12;
    node.start(item.start);
@@ -220,6 +222,7 @@ export function createGuide({msg,duck}){
 
  function start(line=0){
   if(enabled)return;
+  audioOff=false;
   selected=line;
   cues=[cathedral,exchange,ring][selected];
   if(!cues.length)return;
@@ -239,6 +242,27 @@ export function createGuide({msg,duck}){
   release();
   ctx?.suspend().catch(()=>{})
  }
+ // Keep the playhead (and split captions) running when a rider turns off sound.
+ // This never pauses unrelated system speech.
+ function setMuted(off){
+  if(!enabled||off===audioOff)return;
+  audioOff=off;
+  if(off){
+   captions=true;
+   document.getElementById('captions')?.setAttribute('aria-pressed','true');
+   if(playing?.voice){
+    playing.voice.onend=playing.voice.onerror=null;
+    if(playing.started)speechSynthesis.cancel();
+    readSilently(playing)
+   }
+  }
+  if(playing?.source){
+   if(off)playing.source.disconnect();
+   else playing.source.connect(ctx.destination)
+  }
+  setDuck(!!playing?.ready&&!paused&&!playing.silent);
+  show()
+ }
  function update({line,dir,stop:station,along,paused:hold}){
   if(!enabled)return;
   if(selected===2&&line===2&&station===0&&lastStation===3){
@@ -252,7 +276,9 @@ export function createGuide({msg,duck}){
   if(hold!==tripPaused){tripPaused=hold;syncPause()}
   if(paused)return;
   if(station!==lastStation){
-   if(playing && station!==(selected?4:5))release();
+   // Keep the final wish over the arrival bell. A skipped stop can instead
+   // leave a much earlier remark queued, which no longer belongs at Lomse.
+   if(playing && (station!==(selected?4:5)||(!selected&&playing.cue!==cues.at(-1))))release();
    lastStation=station
   }
   if(playing){
@@ -280,7 +306,7 @@ export function createGuide({msg,duck}){
   }
  }
  return {
-  start,stop,update,active:()=>enabled,
+  start,stop,update,active:()=>enabled,setMuted,busy:()=>!!playing,
   toggleCaptions(){captions=!captions;show();return captions},
   openHistory
  }

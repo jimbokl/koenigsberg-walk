@@ -19,10 +19,13 @@
   })).filter(item => enabled.comparison || !item.comparison);
 
   const clips = [
+    ['era.mp4', 'Здесь были улицы', '12 секунд · 9∶16 · Остров Канта'],
+    ['gift.mp4', 'Я оставил тебе место', '15 секунд · 9∶16 · Билет'],
+    ['night.mp4', 'Если праздник ещё не пришёл', '18 секунд · 9∶16 · Ночной рейс'],
     ['broll-clean.mp4', 'Для монтажа', '45 секунд · Без звука и интерфейса'],
-    ['horizontal-30s.mp4', 'Горизонтальный ролик', '30 секунд'],
-    ['vertical-15s.mp4', 'Вертикальный ролик', '15 секунд'],
-    ['vertical-30s.mp4', 'Вертикальный ролик', '30 секунд']
+    ['horizontal-30s.mp4', 'Последний трамвай года · 16∶9', '30 секунд'],
+    ['vertical-15s.mp4', 'Последний трамвай года · 9∶16', '15 секунд'],
+    ['vertical-30s.mp4', 'Последний трамвай года · 9∶16', '30 секунд']
   ].map(([file, title, note]) => ({url: 'video/' + file, title, note, video: true}));
 
   const $ = id => document.getElementById(id);
@@ -80,7 +83,7 @@
     body.replaceChildren();
     for (const [i, block] of text.split('\n\n').entries()) {
       let lines = block.split('\n');
-      if (activeTab.dataset.kind !== 'short' && (i === 0 || lines[0].length < 55) && !lines[0].includes('https://')) {
+      if (activeTab.dataset.kind !== 'short' && (i === 0 || (lines[0].length < 55 && !lines[0].includes('—') && !/[.!?]$/.test(lines[0]))) && !lines[0].includes('https://')) {
         body.append(el('h3', '', lines.shift()));
       }
       if (!lines.length) continue;
@@ -151,7 +154,7 @@
   // Standard uncompressed ZIP records. Only small, same-origin files from the
   // lists above are packed, sequentially and only on a reader's request.
   const notes = ['captions', 'credits', 'usage-rights'].map(name => 'text/' + name + '.txt');
-  const releases = ['short','medium','full','facts','letter'].map(name => 'text/' + name + '.txt');
+  const releases = ['short','medium','full','facts','midnight','dawn','letter'].map(name => 'text/' + name + '.txt');
   async function archive(files, name, button, status) {
     if (button.hasAttribute('aria-busy')) return;
     button.setAttribute('aria-busy','true');

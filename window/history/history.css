@@ -1,0 +1,99 @@
+/* Window 27 · Archive, atlas and place passport */
+#results .wh-level {font-size:11.5px;color:#32604f;line-height:1.28}
+.wh-button,#album .wh-pass {
+ color:#1e463d;border:1px solid #28514452;background:#ffffff28;border-radius:22px;
+ white-space:normal;line-height:1.2;font-family:Golos,Arial,sans-serif;font-size:14px;
+ font-weight:550;min-height:40px;padding:8px 15px;box-sizing:border-box
+}
+.wh-button.wh-primary {color:#fff3d4;background:#1a493e;border-color:transparent}
+#album .wh-pass {color:#f4d294;border-color:#f4d29470;margin-left:4px;min-height:36px}
+#album #albumBack[hidden]~.wh-pass {display:none}
+.wh-place {margin:14px 0 0;padding-top:14px;border-top:1px solid #173b2d26}
+.wh-meta,.wh-heading span {
+ font:600 11px/1.45 Golos,Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;
+ color:#895728
+}
+.wh-place-actions,.wh-island-actions,.wh-series {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wh-place-actions {margin-top:8px}
+.wh-other {color:#784919;font-size:14px;white-space:normal;text-align:left;justify-content:flex-start;line-height:1.45;min-height:38px}
+.wh-series {margin:4px var(--space) 12px}
+.wh-series select {
+ color:#1e463d;background:#fff9ed;border:1px solid #28514452;border-radius:8px;
+ font:500 14px/1.3 Golos,sans-serif;min-height:39px;padding:6px 9px;
+ min-width:0;max-width:100%;cursor:pointer;color-scheme:light
+}
+.wh-series button {color:#75451a;border-color:#8957286e;background:#efd39a42}
+.wh-series button[aria-pressed=true] {color:#fff5da;background:#805329}
+#tramHistory .wh-island {padding:8px clamp(18px,3vw,32px) 2px}
+#tramHistory .wh-island p {font:400 13px/1.5 Golos,Arial,sans-serif;color:#525c52;margin:9px 0}
+#guide .wh-guide {padding:12px 15px;background:#c4904318;border-left:2px solid #ad712f;font-size:14px}
+#klEra .era-note {text-wrap:balance}
+
+#whPassport {
+ width:min(500px,94vw);max-width:100%;max-height:91dvh;background:#fbf5e8;
+ overflow:auto;padding:0;overscroll-behavior:contain;color:#173b33;user-select:text;
+ font:400 15px/1.5 Golos,Arial,sans-serif;overflow-wrap:anywhere;scroll-padding-top:57px
+}
+#whPassport::backdrop {background:#061a19b5;backdrop-filter:blur(4px)}
+#whPassport .wh-heading {
+ position:sticky;z-index:1;top:0;display:flex;align-items:center;justify-content:space-between;
+ background:#153d35;padding:7px 12px 7px 24px
+}
+#whPassport .wh-heading span {color:#f2d594;letter-spacing:2px}
+#whPassport .wh-close {font:24px/1 Golos,Arial,sans-serif;width:40px;height:40px;border-radius:50%;background:#ffffff14;color:#fff4d6}
+#whPassport .wh-body {padding:22px 24px 25px}
+#whPassport h2 {margin-top:5px;font:400 clamp(24px,3vw,32px)/1.13 Koenigsberg,Literata,Georgia,serif;letter-spacing:normal}
+#whPassport .wh-de {font-size:14px;color:#735d3f;margin-top:3px}
+#whPassport h3 {font-size:15px;margin:17px 0 4px;font-weight:650}
+#whPassport p {margin:4px 0 7px;line-height:1.5}
+#whPassport .wh-muted {color:#515a51;font-size:14px}
+#whPassport .wh-scan {display:flex;align-items:center;gap:15px;margin:16px 0}
+#whPassport img {box-sizing:border-box;display:block;width:32%;max-height:126px;object-fit:contain;background:#e7dfce;border:4px solid #fffdf6;box-shadow:0 2px 6px #291b041c}
+#whPassport .wh-scan strong {font:600 14px/1.3 Golos,sans-serif;display:block}
+#whPassport .wh-scan span {display:block;margin-top:4px;color:#695a44;font:400 12px/1.45 Golos,sans-serif}
+#whPassport .wh-links {display:flex;flex-wrap:wrap;gap:2px 15px;align-items:center;margin-top:12px}
+#whPassport a {color:#784819;font-size:13px;line-height:1.7;text-underline-offset:3px}
+#whPassport .wh-correct {margin:14px 0 0;padding:0;border-block:1px solid #203e331f;font-size:14px}
+#whPassport .wh-correct summary {padding:12px 0;font-weight:600;cursor:pointer}
+#whPassport .wh-correct .wh-button {margin:8px 12px 14px 0}
+#whPassport textarea {resize:vertical;box-sizing:border-box;background:#fffdf6;color:#243f34;border:1px solid #173b3336;border-radius:6px;width:100%;font:400 14px/1.36 Golos,sans-serif;padding:9px 10px;user-select:text}
+#whPassport .wh-other {display:flex;padding:7px 0}
+.wh-dissolve {background:#141e1d;pointer-events:none;position:fixed;inset:0;z-index:60}
+.wh-dissolve img {display:block;width:100%;height:100%;object-fit:contain}
+@media(hover:hover){
+ .wh-button:hover,.wh-series select:hover {background:#e8d2a7;color:#153d35}
+ #album .wh-pass:hover {background:#f4d29424}
+ .wh-other:hover {text-decoration:underline}
+}
+@media(max-width:650px),(max-height:530px){
+ #album .wh-series {gap:6px;margin-block:5px 9px}
+ #album .wh-series button {font-size:12px;padding:6px 10px}
+ #album .wh-series select {font-size:13px;flex:1;min-width:140px;padding-inline:5px}
+ #album .wh-pass {font-size:12px;min-height:36px;padding:6px 9px;margin:0}
+ #album #albumFly {padding-inline:11px;font-size:12px}
+ .wh-place-actions .wh-button,.wh-island-actions .wh-button {padding:7px 10px;font-size:13px}
+ #whPassport .wh-body {padding:15px 16px 20px}
+ #whPassport .wh-heading {padding:4px 8px 4px 16px}
+ #whPassport p {font-size:14px}
+ #whPassport .wh-scan {gap:11px}
+}
+@media(max-width:425px){
+ #album>header {gap:6px;padding-inline:12px 8px}
+ #albumBack {font-size:13px}
+ #albumBack i {display:none}
+ #albumCount {font-size:11px;letter-spacing:0}
+ #album #albumActions {column-gap:5px;row-gap:2px}
+ #album[data-lens="compare"] #albumInfo {max-height:39%}
+ #album[data-lens="compare"] #albumActions .gold {min-height:34px}
+ #album #albumActions button {font-size:12px}
+ #album #albumInfo {padding-inline:11px}
+ #whPassport {max-height:95dvh}
+ .wh-place-actions {gap:5px}
+}
+@media(max-width:355px){
+ #story.paper {padding:19px}
+ #story .wh-button {font-size:12px;padding:7px 9px}
+ #album #albumFly {padding-inline:9px}
+ #album[data-lens="compare"] #albumWide {padding-inline:7px}
+ #album #albumCount {font-size:10px}
+}

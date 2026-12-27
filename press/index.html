@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#12272d">
-  <title>Для прессы · Последний трамвай уходящего года · Кёнигсберг</title>
+  <title>Для прессы · Место у окна · Кёнигсберг</title>
   <meta name="description" content="Материалы для редакций о зимней 3D-прогулке по Кёнигсбергу начала XX века. Тексты, кадры, видео, источники и связь с автором.">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Последний трамвай уходящего года · Для прессы">
+  <meta property="og:title" content="Место у окна · Для прессы">
   <meta property="og:description" content="Зимний Кёнигсберг на kenigsberg.live. Материалы для публикаций о проекте.">
   <meta property="og:image" content="https://kenigsberg.live/media/last-tram.jpg">
   <meta property="og:image:alt" content="Трамвай на заснеженной площади в праздничном Кёнигсберге">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="preload" href="../media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../media/intro.jpg?winter" as="image">
-  <link rel="stylesheet" href="press.css?v=20261227.2">
-  <script defer src="press.js?v=20261227.2"></script>
+  <link rel="stylesheet" href="press.css?v=20261227.4">
+  <script defer src="press.js?v=20261227.4"></script>
 </head>
 <body id="top">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -46,12 +46,12 @@
       </div>
       <div class="intro">
         <p class="kicker"><span class="ornament" aria-hidden="true"></span>Материалы для прессы</p>
-        <h1>Последний трамвай<br><em>уходящего года</em></h1>
-        <p class="lead">Бесплатная 3D-прогулка по Кёнигсбергу начала XX&nbsp;века. От Королевского замка до острова Канта на трамвае №&nbsp;27.</p>
+        <h1>Место <em>у окна</em></h1>
+        <p class="lead">Бесплатная 3D-прогулка по Кёнигсбергу начала XX&nbsp;века. Трамвай №&nbsp;27 идёт от Королевского замка через остров Канта на Ломзе. В пути 3&nbsp;минуты 25&nbsp;секунд.</p>
         <div class="actions">
           <a id="text-pack" class="button gold" href="#texts"><svg aria-hidden="true"><use href="#i-down"/></svg>Скачать тексты<span class="format" hidden>ZIP</span></a>
           <a class="link bright" href="klops.pdf" download>Презентация · PDF<svg aria-hidden="true"><use href="#i-down"/></svg></a>
-          <a class="link bright" href="../">Открыть прогулку<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link bright" href="../#story">Первая поездка<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
         <p class="status" id="pack-message" role="status"></p>
       </div>
@@ -67,13 +67,15 @@
         </div>
         <div class="switch" id="documents" role="group" aria-label="Выбрать текст">
           <a href="text/short.txt" data-kind="short" aria-current="true">Анонс</a>
-          <a href="text/medium.txt" data-kind="medium">Заметка</a>
-          <a href="text/full.txt" data-kind="full">Статья</a>
+          <a href="text/medium.txt" data-kind="medium">Билет</a>
+          <a href="text/full.txt" data-kind="full">Остров</a>
+          <a href="text/midnight.txt" data-kind="midnight">Полночь</a>
+          <a href="text/dawn.txt" data-kind="dawn">1 января</a>
           <a href="text/facts.txt" data-kind="facts">Факты</a>
         </div>
         <div id="copy-body" class="copy-body" aria-label="Текст для публикации">
-          <p>На kenigsberg.live можно бесплатно проехать на трамвае № 27 от Королевского замка до Кафедрального собора и выйти на прогулку по острову Канта. «Последний трамвай уходящего года» — новогодняя 3D-прогулка по Кёнигсбергу начала XX века. Город воссоздан по старым планам и фотографиям, часть деталей придумана. Проект открывается прямо в браузере.</p>
-          <p><a href="https://kenigsberg.live/">https://kenigsberg.live/</a></p>
+          <p>Из окна трамвая № 27 видно, как за Кузнечным мостом вырастает собор. В 3D-прогулке «Место у окна» за 3 минуты 25 секунд можно проехать через исчезнувший центр Кёнигсберга от Королевского замка до Ломзе. Город воссоздан по старым планам и фотографиям. Маршрут придумали для прогулки. Бесплатно, в браузере, без регистрации.</p>
+          <p><a href="https://kenigsberg.live/#story">https://kenigsberg.live/#story</a></p>
         </div>
         <div class="actions tools">
           <button type="button" id="copy" class="button" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg>Скопировать</button>
@@ -129,7 +131,8 @@
     <section id="video" class="cinema" aria-labelledby="video-title">
       <div class="wrap screen">
         <div>
-          <h2 id="video-title">Видео для сюжета</h2>
+          <h2 id="video-title">Три короткие истории</h2>
+          <p><a href="../#era">Исчезнувшие улицы</a>, <a href="../#ticket">именной билет</a> и <a href="../#night">ночной рейс</a>. Три вертикальных ролика со звуком.</p>
           <p>Для эфира выбирайте видеоряд без звука и интерфейса. Перед публикацией со звуком <a href="../feedback/">уточните права на музыку</a>.</p>
         </div>
         <div>
@@ -151,14 +154,14 @@
       </div>
       <div class="byline">
         <h3 class="kicker">Подпись к 3D-кадру</h3>
-        <p id="credit">«Последний трамвай уходящего года». Художественная реконструкция Кёнигсберга начала XX века, kenigsberg.live.</p>
+        <p id="credit">«Место у окна». Художественная реконструкция Кёнигсберга начала XX века, kenigsberg.live.</p>
         <button id="copy-credit" class="link" type="button" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg>Скопировать подпись</button>
         <p role="status" id="credit-message" class="status"></p>
       </div>
     </section>
     <div class="print-only">
       <p>Кадры, видео и условия публикации — https://kenigsberg.live/press/</p>
-      <p>Связь с автором — https://kenigsberg.live/#feedback</p>
+      <p>Связь с автором — https://kenigsberg.live/feedback/</p>
     </div>
   </main>
 

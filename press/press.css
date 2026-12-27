@@ -193,7 +193,8 @@ h1 em {
 .print { font-size: 14px; color: var(--muted); gap: 8px }
 .switch {
   display: flex;
-  gap: clamp(20px, 3vw, 47px);
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 2vw, 30px);
   border-bottom: 1px solid var(--rule);
   margin: 17px 0 23px;
 }
@@ -565,4 +566,18 @@ dialog button { width: 44px; height: 44px; justify-content: center; color: var(-
   .copy-body h3 { font-size: 11pt; break-after: avoid; margin: .68em 0 .25em }
   .copy-body a { color: inherit; text-decoration: none }
   .print-only { display: block !important; border-top: .8pt solid #687775; padding-top: 4mm; font-size: 9pt; break-inside: avoid }
+}
+
+@media screen {
+  .intro h1 { font-size:clamp(54px,6.6vw,104px); line-height:1.04; margin-bottom:22px }
+  .intro h1 em { white-space:nowrap }
+  .clip:nth-child(4) { margin-top:1.1rem; border-top: 1px solid #eac68577 }
+  .clip-open { min-width:0 }
+  .clip-open svg { flex:none }
+  .clip-open span { overflow-wrap:anywhere }
+  #documents { row-gap:0 }
+}
+@media screen and (max-width:640px) {
+  #documents { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 10px; text-align:center }
+  .intro h1 { font-size:clamp(43px,12vw,65px) }
 }

@@ -59,8 +59,8 @@
 #kl-ticket .kt-pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:10px}
 #kl-ticket .kt-actions{display:grid;gap:8px;margin-top:20px}
 #kl-ticket .kt-actions button{width:100%;border-radius:9px;min-height:48px;color:var(--kt-light);border:1px solid var(--kt-rule)}
-#kl-ticket[data-guest=false] .kt-copy,#kl-ticket[data-guest=true] .kt-go{background:var(--kt-gold);font-weight:600;color:#152a27}
-#kl-ticket[data-guest=true] .kt-copy{order:1}
+#kl-ticket[data-guest=false] .kt-send,#kl-ticket[data-guest=true] .kt-go{background:var(--kt-gold);font-weight:600;color:#152a27}
+
 #kl-ticket .kt-new{display:block;color:var(--kt-gold);margin:10px auto 0}
 #kl-ticket .kt-address{margin-top:10px}
 #kl-ticket .kt-info{font-size:13px;color:var(--kt-muted);line-height:1.45;margin:8px 0 0;text-wrap:pretty}
@@ -71,7 +71,7 @@
 #kl-ticket .kt-status:not(:empty){font-size:14px;color:var(--kt-gold);margin-top:10px}
 @media (hover:hover) {
  #kl-ticket button:not(.kt-paper):not(:disabled):hover{background-color:#f6dfa522}
- #kl-ticket[data-guest=false] .kt-copy:not(:disabled):hover,#kl-ticket[data-guest=true] .kt-go:not(:disabled):hover{background:#ffe0a6}
+ #kl-ticket[data-guest=false] .kt-send:not(:disabled):hover,#kl-ticket[data-guest=true] .kt-go:not(:disabled):hover{background:#ffe0a6}
  #kl-ticket .kt-paper:not(:disabled):hover{transform:translateY(-3px)}
 }
 @media (prefers-reduced-motion:no-preference) {
@@ -116,6 +116,71 @@
  #kl-ticket{--kt-pad:13px}
  #kl-ticket .kt-pair{grid-template-columns:minmax(0,1fr)}
  #kl-ticket .kt-files button{padding:0 4px;font-size:13px}
+}
+/* Gift editor and recipient use the same drawing and the same controls. */
+#kl-ticket .kt-fields{margin-top:16px;gap:12px}
+#kl-ticket .kt-wishes,#kl-ticket .kt-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#kl-ticket .kt-wishes button{font-size:13px;border:1px solid var(--kt-rule);border-radius:18px;padding:5px 10px;min-height:34px}
+#kl-ticket .kt-wishes button[aria-pressed=true]{color:var(--kt-gold);border-color:currentColor;background:#f6dfa522}
+#kl-ticket .kt-options{padding:0 2px}
+#kl-ticket .kt-options summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:38px;border-block:1px solid var(--kt-rule);font-size:14px;color:var(--kt-gold);gap:10px}
+#kl-ticket .kt-options summary::-webkit-details-marker{display:none}
+#kl-ticket .kt-options summary:after{content:'＋'}
+#kl-ticket .kt-options[open] summary:after{content:'−'}
+#kl-ticket .kt-pair,#kl-ticket .kt-custom{margin-top:10px}
+#kl-ticket .kt-links{justify-content:space-between;gap:3px}
+#kl-ticket .kt-links button,#kl-ticket .kt-glass,#kl-ticket .kt-back{font-size:13px;gap:6px;min-height:38px;color:var(--kt-gold);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#f1ce915f}
+#kl-ticket .kt-links svg{width:16px}
+#kl-ticket .kt-warning{font:500 14px/1.5 Golos,sans-serif;color:var(--kt-gold);margin-top:10px}
+#kl-ticket .kt-route{font-size:14px}
+#kl-ticket .kt-privacy{margin:10px 0 2px;font-size:12px;line-height:1.45}
+#kl-ticket .kt-actions{margin-top:12px}
+#kl-ticket[data-guest=false] .kt-actions{grid-template-columns:1fr 1.28fr}
+#kl-ticket[data-guest=false] .kt-actions .kt-send{grid-column:1/-1}
+#kl-ticket[data-guest=false] .kt-actions .kt-go,#kl-ticket .kt-actions .kt-look{font-size:13px;min-height:40px;padding:4px 6px}
+#kl-ticket .kt-actions :is(.kt-go,.kt-look) svg{flex:none}
+#kl-ticket[data-guest=false] .kt-actions .kt-go:has(+[hidden]){grid-column:1/-1}
+#kl-ticket[data-preview=true] .kt-go{opacity:.83}
+#kl-ticket .kt-actions .kt-send{font-size:16px}
+#kl-ticket .kt-actions .kt-send:hover{background:#ffdfaa}
+#kl-ticket.kt-typing{inset:calc(var(--kt-top) + 4px) 0 auto;margin:0 auto;max-height:calc(var(--kt-room) - 8px)}
+#kl-ticket.kt-typing .kt-actions{position:sticky;bottom:0;padding:5px 0;background:#112826}
+#kl-ticket.kt-typing .kt-actions .kt-send:not([hidden])~button{display:none}
+#kl-ticket.kt-typing .kt-close{width:36px;height:36px;min-height:36px;position:relative;top:0;right:0}
+@media(min-width:681px){
+ #kl-ticket .kt-art{align-self:start;position:sticky;top:18px}
+ #kl-ticket .kt-intro{padding-right:26px}
+ #kl-ticket h2{font-size:clamp(29px,3vw,39px)}
+ #kl-ticket .kt-grid{padding-block:clamp(26px,4dvh,42px)}
+ #kl-ticket .kt-files button{padding-inline:6px}
+}
+@media(max-width:680px){
+ #kl-ticket[data-guest=false] .kt-grid{grid-template-columns:clamp(92px,29vw,128px) minmax(0,1fr);grid-template-areas:"art intro" "controls controls" "files files";gap:0 16px}
+ #kl-ticket[data-guest=false] .kt-intro{align-self:center;min-width:0;margin:20px 0 0;padding-right:0}
+ #kl-ticket[data-guest=false] small{font-size:11px;letter-spacing:1.5px;padding:0}
+ #kl-ticket[data-guest=false] small:after{display:none}
+ #kl-ticket[data-guest=false] h2{font-size:clamp(22px,6.6vw,29px)}
+ #kl-ticket[data-guest=false] .kt-art{display:contents}
+ #kl-ticket[data-guest=false] .kt-paper{grid-area:art;width:100%;align-self:center}
+ #kl-ticket[data-guest=false] .kt-files{grid-area:files;justify-self:center;margin:0}
+ #kl-ticket[data-guest=false] .kt-warning{font-size:12px;line-height:1.35}
+ #kl-ticket[data-guest=true] .kt-links{order:7}
+ #kl-ticket[data-guest=true] .kt-route{text-align:center;margin:6px 0}
+ #kl-ticket[data-guest=true] .kt-paper{width:clamp(min(168px,100%),29dvh,min(100%,290px))}
+ #kl-ticket[data-guest=true] .kt-actions .kt-go{font-size:16px}
+ #kl-ticket .kt-fields{margin-top:12px;gap:9px}
+ #kl-ticket .kt-wishes{gap:4px}
+ #kl-ticket .kt-wishes button{font-size:12px;padding:4px 7px;min-height:36px}
+ #kl-ticket .kt-links{justify-content:space-evenly}
+ #kl-ticket .kt-links button{font-size:12px}
+ #kl-ticket .kt-files{justify-content:space-between;gap:0}
+ #kl-ticket .kt-files button{font-size:13px;padding:0 4px}
+ #kl-ticket .kt-files button svg,#kl-ticket .kt-actions button svg{width:17px}
+}
+@media(max-width:399px){
+ #kl-ticket .kt-links svg,#kl-ticket[data-guest=false] .kt-go svg,#kl-ticket .kt-look svg{display:none}
+ #kl-ticket .kt-wishes button{font-size:11.5px;padding:4px 6px}
+ #kl-ticket .kt-actions .kt-look,#kl-ticket[data-guest=false] .kt-actions .kt-go{font-size:12px}
 }
 @media print{
  html:has(#kl-ticket[open]),body:has(> #kl-ticket[open]){

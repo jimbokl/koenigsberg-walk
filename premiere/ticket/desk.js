@@ -9,6 +9,11 @@ const save=glyph('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
 const qr=glyph('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4m-7 3h3m4 0h-1');
 const print=glyph('M6 8V3h12v5M6 17H2v-7q0-2 2-2h16q2 0 2 2v7h-4M6 14h12v7H6zM17 11h1');
 const tram=glyph('M5 15V7q0-3 3-3h8q3 0 3 3v8q0 3-3 3H8q-3 0-3-3zM6 11h12M12 4v7M9 2h6M8 15h1m6 0h1m-8 3-3 4m11-4 3 4M7 21h10');
+const share=glyph('M4 13v6q0 2 2 2h12q2 0 2-2v-6M12 15V3m-5 5 5-5 5 5');
+const look=glyph('M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0');
+const giftEvent=action=>window.dispatchEvent(new Event('kl:gift_'+action));
+const shareTitle='Для вас оставили место у окна';
+const shareText='Рождественский трамвай № 27 · Старый Кёнигсберг';
 const template=`
  <button type="button" class="kt-close" aria-label="Закрыть билет" autofocus>${close}</button>
  <div class="kt-grid">
@@ -18,31 +23,42 @@ const template=`
     <span class="kt-code" hidden><canvas width="1" height="1"></canvas>Вернуться к билету</span>
    </button>
    <div class="kt-files">
-    <button type="button" class="kt-save" aria-label="Скачать JPEG">${save}JPEG</button>
+    <button type="button" class="kt-save" aria-label="Сохранить картинку JPEG">${save}Сохранить</button>
     <button type="button" class="kt-print">${print}Печать</button>
     <button type="button" class="kt-qr" aria-label="Увеличить QR-код" aria-pressed="false">${qr}QR</button>
    </div>
   </div>
   <div class="kt-intro">
    <small>Вагон № 27</small>
-   <h2 id="kt-title">Подарить билет</h2>
+   <h2 id="kt-title">Подарить место у окна</h2>
    <p class="kt-note" dir="auto"></p>
+   <p class="kt-warning" role="alert" hidden>Ссылка на билет неполная или повреждена. Попросите прислать её ещё раз или сохранить билет картинкой.</p>
+   <button type="button" class="kt-back" hidden>← Вернуться к оформлению</button>
   </div>
   <div class="kt-body">
    <div class="kt-fields">
-    <label>Имя получателя<input class="kt-name" type="text" autocomplete="off" maxlength="28" spellcheck="false" autocorrect="off" placeholder="Можно оставить пустым" dir="auto"></label>
-    <label>Пожелание<textarea class="kt-wish" rows="2" maxlength="84" autocomplete="off" spellcheck="false" autocorrect="off" dir="auto" placeholder="С Новым годом!"></textarea></label>
-    <div class="kt-pair">
-     <label>Маршрут<select class="kt-line"><option value="0">К собору</option><option value="1">К Бирже</option></select></label>
-     <label>Отправление<select class="kt-time">
-      <option value="any">В любое время</option>
-      <optgroup label="Совместная поездка">
-       <option value="60">Через минуту</option><option value="300">Через 5 минут</option>
-       <option value="hour">В начале часа</option><option value="date">Выбрать дату</option>
-      </optgroup>
-     </select></label>
+    <label>Кому<input class="kt-name" type="text" autocomplete="off" maxlength="28" spellcheck="false" autocorrect="off" placeholder="Имя необязательно" enterkeyhint="next" dir="auto"></label>
+    <label>Пожелание<textarea class="kt-wish" rows="2" maxlength="84" autocomplete="off" spellcheck="false" autocorrect="off" dir="auto" placeholder="Хотелось бы сейчас ехать рядом…"></textarea></label>
+    <div class="kt-wishes" role="group" aria-label="Готовые пожелания">
+     <button type="button">С Новым годом!</button>
+     <button type="button">Я рядом</button>
+     <button type="button">Скучаю по тебе</button>
     </div>
-    <label class="kt-custom" hidden>По Калининграду<input class="kt-date" type="datetime-local" min="2024-01-01T00:00" max="2099-12-30T23:59"></label>
+    <details class="kt-options">
+     <summary>Отправление при открытии</summary>
+     <div class="kt-pair">
+      <label>Маршрут<select class="kt-line"><option value="0">К собору</option><option value="1">К Бирже</option></select></label>
+      <label>Отправление<select class="kt-time">
+       <option value="any">При открытии</option>
+       <optgroup label="Совместная поездка">
+        <option value="60">Через минуту</option><option value="300">Через 5 минут</option>
+        <option value="hour">В начале часа</option><option value="date">Выбрать дату</option>
+       </optgroup>
+      </select></label>
+     </div>
+     <label class="kt-custom" hidden>По Калининграду<input class="kt-date" type="datetime-local" min="2024-01-01T00:00" max="2099-12-30T23:59"></label>
+     <button type="button" class="kt-glass">Подарить рисунок на стекле отдельно ↗</button>
+    </details>
    </div>
    <p class="kt-route"></p>
    <div class="kt-timing" hidden>
@@ -50,12 +66,17 @@ const template=`
     <p class="kt-info">Если опоздаете, вагон можно догнать. Пауза или пропуск остановки отключат синхронизацию. Вы не видите друг друга.</p>
    </div>
    <div class="kt-actions">
-    <button type="button" class="kt-copy">${copy}Скопировать ссылку</button>
-    <button type="button" class="kt-go">${tram}<span>Занять место</span></button>
+    <button type="button" class="kt-send">${share}Отправить билет</button>
+    <button type="button" class="kt-go">${tram}<span>Занять своё место</span></button>
+    <button type="button" class="kt-look">${look}Глазами получателя</button>
    </div>
-   <input class="kt-address" hidden aria-label="Ссылка на билет" readonly>
+   <p class="kt-info kt-privacy">Имя и пожелание увидит каждый, кому передадут ссылку или QR-код.</p>
    <p class="kt-status" role="status"></p>
-   <p class="kt-info kt-privacy">Имя и пожелание остаются в ссылке и QR-коде. Сервер их не получает. Прочитать их сможет любой, у кого есть билет.</p>
+   <textarea class="kt-address" rows="3" hidden aria-label="Скопируйте текст билета" readonly></textarea>
+   <div class="kt-links">
+    <button type="button" class="kt-copy">${copy}Скопировать ссылку</button>
+    <button type="button" class="kt-message">Скопировать сообщение</button>
+   </div>
    <button type="button" class="kt-new">Подарить другой билет</button>
   </div>
  </div>`;
@@ -63,7 +84,7 @@ const template=`
 function style(){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href=new URL('./ticket.css',import.meta.url);
+  link.rel='stylesheet';link.href=new URL('./ticket.css?window1',import.meta.url);
   link.onload=resolve;link.onerror=()=>{link.remove();reject(Error('Ticket styles unavailable'))};
   document.head.append(link)
  })
@@ -91,7 +112,7 @@ function punchSound(music){
 const two=n=>String(n).padStart(2,'0');
 function departure(start){
  const date=new Date(start*1000);
- return date.toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+ return date.toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 }
 function countdown(t){
  const s=Math.max(0,Math.ceil(t)),minutes=two(Math.floor(s/60)%60);
@@ -100,7 +121,12 @@ function countdown(t){
 }
 
 export async function createDesk(api,{url,clean}){
- const ride=createRide(api);
+ let ride;
+ function attach(){
+  if(ride||!api.tours)return;
+  ride=createRide(api);
+  if(armed)queueMicrotask(schedule)
+ }
  const d=document.createElement('dialog');
  d.id='kl-ticket';d.lang='ru';d.setAttribute('aria-labelledby','kt-title');d.innerHTML=template;
  const el=sel=>d.querySelector('.kt-'+sel);
@@ -109,8 +135,32 @@ export async function createDesk(api,{url,clean}){
  const fonts=loadFaces();
  await style();
  document.body.append(d);
- let activeHash,ticket,guest=false,armed=false,deadline=0,invalid=false;
+ // iOS changes the visual viewport without resizing the layout viewport.
+ // Anchor the sheet above the keyboard and only scroll its own contents.
+ const viewport=window.visualViewport;
+ function fit(){
+  const field=document.activeElement;
+  const keyboard=d.open&&viewport&&viewport.scale===1&&viewport.height<innerHeight-100;
+  d.classList.toggle('kt-typing',!!keyboard);
+  if(!keyboard)return;
+  d.style.setProperty('--kt-room',viewport.height+'px');
+  d.style.setProperty('--kt-top',viewport.offsetTop+'px');
+  if(d.contains(field)&&field.matches('input,textarea')){
+   const r=field.getBoundingClientRect(),box=d.getBoundingClientRect();
+   if((field===name||field===wish)&&box.height>260)d.scrollTop+=name.getBoundingClientRect().top-box.top-32;
+   else if(r.top<box.top+26||r.bottom>box.bottom-70)d.scrollTop+=r.top-box.top-32
+  }
+ }
+ viewport?.addEventListener('resize',fit);
+ viewport?.addEventListener('scroll',fit);
+ d.addEventListener('focusin',()=>requestAnimationFrame(fit));
+ let activeHash,ticket,previewing=false,guest=false,armed=false,deadline=0,invalid=false;
  let session=0,timer,frame,paintDelay,dateLabel;
+ let prepared;
+ function ready(){
+  if(guest||invalid||prepared===ticket)return;
+  prepared=ticket;giftEvent('ready')
+ }
  const code=el('code'),square=code.firstElementChild;
  function zoom(on){
   if(on){
@@ -119,13 +169,13 @@ export async function createDesk(api,{url,clean}){
   }else square.width=square.height=1;
   code.hidden=!on;
   paper.disabled=invalid||(!on&&armed);
-  paper.setAttribute('aria-label',on?'Вернуться к билету':'Пробить билет и занять место');
-  paper.title=on?'Вернуться к билету':'Пробить билет № '+serial(ticket.number)+' и занять место';
+  paper.setAttribute('aria-label',on?'Вернуться к билету':guest?'Пробить билет и занять место':'Посмотреть глазами получателя');
+  paper.title=on?'Вернуться к билету':guest?'Пробить билет № '+serial(ticket.number)+' и занять место':'Посмотреть глазами получателя';
   el('qr').setAttribute('aria-pressed',String(on))
  }
- const lite=()=>api.world?.getQuality?.()==='low';
+ const lite=()=>!api.world||api.world.getQuality?.()==='low';
  function fresh(){
-  const trip=['tram','carriage'].includes(api.state.mode)&&api.tours.snapshot();
+  const trip=['tram','carriage'].includes(api.state?.mode)&&api.tours?.snapshot();
   return {number:Math.floor(Math.random()*1e6),line:trip?.line===1?1:0,name:'',wish:'',start:0}
  }
  function paint(width=lite()?800:1000,white=false){
@@ -144,16 +194,26 @@ export async function createDesk(api,{url,clean}){
  function cancel(){
   armed=false;deadline=0;
   paper.classList.remove('kt-clack');
-  el('fields').hidden=guest;el('new').hidden=!guest&&!ticket?.punched;
-  button.lastElementChild.textContent='Занять место';
-  paper.disabled=button.disabled=invalid;
-  paper.setAttribute('aria-label','Пробить билет и занять место');
+  el('fields').hidden=guest;
+  button.lastElementChild.textContent=guest?'Занять своё место':ticket.start?'Занять второе место':'Сесть в трамвай';
+  el('send').hidden=guest;el('look').hidden=guest;
+  el('back').hidden=!previewing;
+  el('new').hidden=!guest||previewing;
+  el('send').disabled=el('message').disabled=el('look').disabled=invalid;
+  paper.disabled=invalid;button.disabled=invalid||previewing;
+  paper.setAttribute('aria-label',guest?'Пробить билет и занять место':'Посмотреть глазами получателя');
   el('copy').disabled=el('save').disabled=el('print').disabled=el('qr').disabled=invalid
  }
  function finish(){
+  if(!ride){
+   status.textContent=document.getElementById('load')?.dataset.wl==='error'?
+    'Город не загрузился. Сохраните билет картинкой и откройте ссылку позже.':
+    'Готовим вагон. Пока город загружается, билет можно сохранить.';
+   return
+  }
   armed=false;
   try{
-   ride.board(ticket,guest);
+   ride.board(ticket,guest);giftEvent('board');
    d.close()
   }catch{
    cancel();status.textContent='Не удалось сесть в вагон. Попробуйте ещё раз.'
@@ -163,7 +223,7 @@ export async function createDesk(api,{url,clean}){
   if(!d.open)return;
   const now=Date.now()/1000,left=ticket.start-now;
   if(ticket.start&&!invalid){
-   const text='Калининград · '+dateLabel+'\n'+(left>0?countdown(left):'Вагон в пути');
+   const text='Калининград · '+dateLabel+'\n'+(left>0?countdown(left):'Вагон уже в пути. Можно сесть сейчас.');
    if(el('clock').textContent!==text)el('clock').textContent=text
   }
   if(armed&&now>=deadline&&!document.hidden)finish()
@@ -174,12 +234,14 @@ export async function createDesk(api,{url,clean}){
   tick();
   if(!d.open)return;
   const until=(armed?deadline:ticket.start)*1000-Date.now();
-  if(until>0||armed)timer=setTimeout(schedule,Math.max(12,Math.min(1000,until)))
+  if(until>0)timer=setTimeout(schedule,Math.max(12,Math.min(1000,until)))
  }
  document.addEventListener('visibilitychange',schedule);
  function syncControls(){
   dateLabel=ticket.start?departure(ticket.start):'';
   el('custom').hidden=time.value!=='date';
+  el('options').querySelector('summary').textContent=ticket.start?'Отправление · '+dateLabel:'Отправление при открытии';
+  el('wishes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===ticket.wish)));
   el('timing').hidden=!ticket.start||invalid;
   el('route').textContent=(ticket.start?'Совместная поездка':'Трамвай № 27')+' · '+lines[ticket.line];
   el('route').hidden=!guest&&!armed;
@@ -198,6 +260,14 @@ export async function createDesk(api,{url,clean}){
   syncControls();refresh()
  }
  name.oninput=wish.oninput=date.oninput=line.onchange=edit;
+ name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();wish.focus()}};
+ el('wishes').onclick=e=>{
+  const option=e.target.closest('button');
+  if(!option)return;
+  wish.value=option.getAttribute('aria-pressed')==='true'?'':option.textContent;edit()
+ };
+ el('glass').hidden=new URLSearchParams(location.search).get('glass')==='0';
+ el('glass').onclick=()=>{d.close();location.hash='glass'};
  time.onchange=()=>{
   const now=Math.floor(Date.now()/1000),v=time.value;
   ticket.start=v==='hour'?(Math.floor(now/3600)+1)*3600:v==='any'?0:now+Number(v);
@@ -211,21 +281,33 @@ export async function createDesk(api,{url,clean}){
   name.value=ticket.name;wish.value=ticket.wish;line.value=String(ticket.line);
   time.value=ticket.when||'any';date.value=ticket.date||'';
   date.removeAttribute('aria-invalid');
-  d.dataset.guest=String(guest);
-  el('intro').querySelector('small').textContent=guest?'Подарочный билет':'Вагон № 27';
-  d.querySelector('h2').textContent=guest?(ticket.name?ticket.name+', для тебя оставили место у окна':'Для тебя оставили место у окна'):'Подарить билет';
+  d.dataset.guest=String(guest);d.dataset.preview=String(previewing);
+  el('warning').hidden=true;
+  el('intro').querySelector('small').textContent=previewing?'Предпросмотр':guest?'Подарочный билет':'Трамвай № 27';
+  d.querySelector('h2').textContent=guest?(ticket.name?ticket.name+', этот билет для вас':'Для вас оставили место у окна'):'Подарить место у окна';
   el('note').hidden=!guest||!ticket.wish;el('note').textContent=guest?ticket.wish:'';
   if(!d.open)d.showModal();
   d.scrollTop=0;el('close').focus({preventScroll:true});
   syncControls();paint()
  }
  fonts.then(()=>{if(d.open)paint()});
- function show(gift){
+ function show(gift,broken){
+  previewing=false;el('options').open=false;
   if(gift){ticket=gift;guest=true}
-  else if(!ticket)ticket=fresh();
-  present()
+  else if(!ticket||guest||broken){ticket=fresh();guest=false}
+  present();
+  el('warning').hidden=!broken;
+  if(guest)giftEvent('open')
  }
+ function viewGuest(on){
+  if(on){ready();ticket.when=time.value;ticket.date=date.value}
+  guest=previewing=on;present();
+  (on?el('back'):el('look')).focus({preventScroll:true})
+ }
+ el('look').onclick=()=>viewGuest(true);
+ el('back').onclick=()=>viewGuest(false);
  function punch(){
+  if(previewing){viewGuest(false);return}
   if(invalid)return;
   if(!code.hidden)zoom(false);
   if(armed){
@@ -236,6 +318,7 @@ export async function createDesk(api,{url,clean}){
   deadline=Math.max(ticket.start,Date.now()/1000+(matchMedia('(prefers-reduced-motion: reduce)').matches?.12:.61));
   paint();paper.classList.add('kt-clack');punchSound(api.music);
   el('fields').hidden=el('privacy').hidden=el('new').hidden=true;
+  el('send').hidden=el('look').hidden=true;
   el('route').hidden=false;
   button.lastElementChild.textContent='Отменить посадку';
   paper.disabled=true;
@@ -243,9 +326,9 @@ export async function createDesk(api,{url,clean}){
   schedule()
  }
  button.onclick=punch;
- el('qr').onclick=()=>zoom(code.hidden);
- paper.onclick=()=>code.hidden?punch():zoom(false);
- el('new').onclick=()=>{guest=false;ticket=fresh();present()};
+ el('qr').onclick=()=>{ready();zoom(code.hidden)};
+ paper.onclick=()=>!code.hidden?zoom(false):guest?punch():viewGuest(true);
+ el('new').onclick=()=>{guest=false;ticket=fresh();show(null)};
  el('close').onclick=()=>d.close();
  d.onclick=e=>{
   if(e.target!==d)return;
@@ -254,23 +337,44 @@ export async function createDesk(api,{url,clean}){
  };
  d.onclose=()=>{
   if(d.open)return;
+  if(!api.world&&activeHash===location.hash&&/^#ticket(?:=|$)/.test(activeHash))history.replaceState(null,'','#island');
+  if(previewing){guest=previewing=false}
   if(!guest){ticket.when=invalid?'any':time.value;ticket.date=invalid?'':date.value}
   resetOutput();armed=false;clearTimeout(timer);clearTimeout(paintDelay);cancelAnimationFrame(frame);
   preview.width=preview.height=1
  };
  addEventListener('hashchange',()=>{if(d.open&&activeHash!==location.hash)d.close()});
- el('copy').onclick=async()=>{
-  const link=url(ticket),version=session;
+ function invitation(){
+  const target=new URL('./premiere/ticket/',location.href);
+  target.hash=new URL(url(ticket)).hash;
+  return {title:shareTitle,text:shareTitle+'\n'+shareText,url:target.href}
+ }
+ async function copyTicket(message){
+  const version=session;
+  const gift=invitation(),value=message?gift.text+'\n'+gift.url:url(ticket);
   try{
-   await navigator.clipboard.writeText(link);
-   if(version===session)status.textContent='Ссылка на билет скопирована.'
+   await navigator.clipboard.writeText(value);
+   if(version===session)status.textContent=message?'Сообщение со ссылкой скопировано. Вставьте его в переписку.':'Ссылка на билет скопирована.'
   }catch{
    if(version!==session)return;
-   output.value=link;output.hidden=false;output.focus();output.select();
-   status.textContent='Скопируйте ссылку из поля выше.'
+   output.value=value;output.hidden=false;output.focus();output.select();
+   status.textContent=message?'Скопируйте сообщение из поля ниже.':'Скопируйте ссылку из поля ниже.'
   }
+ }
+ el('copy').onclick=()=>{ready();giftEvent('share');copyTicket(false)};
+ el('message').onclick=()=>{ready();giftEvent('share');copyTicket(true)};
+ el('send').onclick=async()=>{
+  if(invalid)return;
+  ready();giftEvent('share');status.textContent='';output.hidden=true;
+  const version=session;
+  if(navigator.share){
+   try{await navigator.share(invitation());return}
+   catch(e){if(version!==session||e.name==='AbortError')return}
+  }
+  await copyTicket(true)
  };
  el('save').onclick=async()=>{
+  ready();
   const version=session;
   await fonts;
   if(!d.open||version!==session)return;
@@ -289,10 +393,11 @@ export async function createDesk(api,{url,clean}){
   }finally{canvas.width=canvas.height=1}
  };
  el('print').onclick=async()=>{
+  ready();
   const version=session;await fonts;
   if(d.open&&version===session)window.print()
  };
  addEventListener('beforeprint',()=>{if(d.open)paint(lite()?1200:1600,true)});
  addEventListener('afterprint',()=>{if(d.open)paint()});
- return {show,update:ride.update}
+ return {show,attach,visible:hash=>d.open&&activeHash===hash,update:dt=>ride?.update(dt)}
 }

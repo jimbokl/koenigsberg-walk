@@ -27,7 +27,7 @@ export function cityVolume(value){
  cityGain=value;
  if(street)street.gain.setTargetAtTime(cityGain,ctx.currentTime,.12)
 }
-const loops=new Map();
+const loops=new Map(),requested=new Set();
 async function loadWheel(name){
  const response=await fetch('./media/'+name+'.mp3');
  const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
@@ -37,7 +37,13 @@ async function loadWheel(name){
  loops.set(name,{src,gain})
 }
 export function mixWheels(state,active,dt=0){
- ambience.update(state,dt,ctx,street,active&&cityGain>0&&!$('air').paused);
+ const audible=active&&ctx&&cityGain>0&&!$('air').paused;
+ const wanted=state.mode==='tram'?'rail':state.mode==='carriage'?'horse':null;
+ if(audible&&wanted&&!requested.has(wanted)){
+  requested.add(wanted);
+  loadWheel(wanted).catch(e=>console.warn('Запись недоступна',e))
+ }
+ ambience.update(state,dt,ctx,street,!!audible);
  for(const [name,{src,gain}] of loops){
   const horse=name==='horse',on=active&&!$('air').paused&&state.mode===(horse?'carriage':'tram');
   const speed=on?Math.min(1,state.vehicle.speed/(horse?3.5:7)):0;
@@ -50,7 +56,7 @@ export function enableBell(){
  if(!ctx){
   ctx=new AudioContext();
   street=ctx.createGain();street.gain.value=cityGain;street.connect(ctx.destination);
-  for(let name of ['horse','rail'])loadWheel(name).catch(e=>console.warn('Запись недоступна',e))
+
  }
  ctx.resume().catch(()=>{});return ctx
 }

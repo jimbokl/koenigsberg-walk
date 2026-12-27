@@ -41,7 +41,7 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   auto=value;
   $('autoViews').setAttribute('aria-pressed',String(value));
   $('autoViews').title=value?'Оставить текущую камеру':'Чередовать камеры';
-  $('autoViews').lastChild.textContent=value?'Авто':'Вручную';
+  $('autoViews').lastChild.textContent=value?'Автосмена':'Вручную';
   lastMask='0';elapsed=0;transition=0;reveal()
  }
  function end(exitFull=true){

@@ -1,0 +1,9 @@
+# Local QA for the winter release. Do not publish screen captures or test harnesses.
+/window/*/report.md
+/window/*/*.log
+/window/*/*.cjs
+/window/*/*.mjs
+/window/history/run.json
+/window/history/*.jpg
+/window/loading/*.jpg
+!/window/loading/stop.jpg

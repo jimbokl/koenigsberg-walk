@@ -1,0 +1,108 @@
+/* A single invitation, framed against the live tram. */
+#welcome{padding-block:max(20px,4vh);isolation:isolate}
+#welcome .invitation{width:max-content;max-width:100%;pointer-events:none}
+#welcome button{pointer-events:auto}
+#boardCar{position:absolute;inset:18% 22% 17% 38%;z-index:-1;cursor:pointer}
+#welcomeLinks{inset:max(20px,4vh) 5vw auto auto;gap:8px;align-items:center;flex-direction:row}
+#welcomeLinks button{min-height:44px;background:#102633b8;border:1px solid #fff3;border-radius:28px;padding:0 16px;font-size:14px}
+#welcome .departures{gap:0;margin-top:clamp(20px,3.8vh,38px);width:min(352px,100%);text-align:center}
+#welcome h1{margin:clamp(16px,4vh,52px) 0 clamp(16px,2.7vh,36px)}
+#welcome p{font-size:clamp(16px,1.28vw,23px)}
+#firstTrip,#giveTrip{border-radius:34px;width:100%;font-size:16px;min-height:54px}
+#firstTrip{position:relative;font-weight:600;box-shadow:0 4px 26px #ffc66425;background:linear-gradient(112deg,#ffe4ac,#efc87f);color:#152722;gap:11px;padding:0 18px}
+#firstTrip i:last-child:not(:first-child){width:17px}
+#giveTrip{gap:11px;border:1px solid #e6c69071;color:#ffdfa6;background:#10243170;min-height:49px}
+#giveTrip:hover{background:#283938}
+#tripInfo,#welcomeTerms{font:400 13px/1.35 Golos,sans-serif;color:#f9f2e4cf;white-space:nowrap}
+#tripInfo{margin:12px auto 25px}
+#tripInfo span{color:#f5cf90;padding:0 2px}
+.walkLinks{display:flex;align-items:center;justify-content:space-evenly;margin-block:5px}
+.walkLinks button,#freeWalk{font-size:14px;padding:0;min-height:44px;gap:6px;color:#fffaed}
+.walkLinks b{height:13px;border-left:1px solid #fff4}
+.walkLinks i,.walkLinks svg{width:16px}
+#windowLinks button:hover,.walkLinks button:hover,#freeWalk:hover{color:var(--gold)}
+#welcomeTerms{font-size:12px;color:#e7e4dcba}
+#winterDesk :is(#boarding,#preview){position:static;padding:14px 3px;text-shadow:none;font:inherit;width:100%;margin:0;color:inherit;gap:12px}
+#winterDesk .deskList #preview span{display:block;color:inherit}
+#winterDesk .deskList #boarding>i:last-child{width:21px;height:21px}
+.windowChoice{padding:30px 24px 12px;width:min(410px,94vw);max-height:92dvh;background:var(--paper);color:#17312c;border-radius:22px;border:none}
+.windowChoice h2{margin:0 30px 10px 0;font:400 26px/1.15 Koenigsberg,Georgia,serif}
+.windowChoice p{font:14px/1.5 Golos,Arial;margin-bottom:16px;color:#465652}
+.windowChoice>button:not(.deskClose){display:flex;justify-content:flex-start;gap:15px;min-height:54px;padding:14px 0;text-align:left;width:100%;border-top:1px solid #a68e674b}
+.windowChoice small{display:block;margin-top:5px;font:13px/1.35 Golos,Arial;text-transform:none;letter-spacing:0;white-space:normal;color:#405752}
+.windowChoice span+i{margin-left:auto}
+.windowChoice .deskClose,.deskClose{width:40px;height:40px;font:25px/1 Arial}
+body[data-mode=tram] #ride .tripButtons #cab{display:none}
+body[data-mode=tram] #ride #lenses{gap:5px}
+#ride #hold,#ride #leave,#ride #skip,#ride #lenses{min-width:40px;min-height:40px}
+@media(min-width:920px){#ride #lenses:after{content:"Ракурс";font-size:13px}}
+@media(max-width:900px){
+ #welcome h1{font-size:clamp(34px,4.6vw,43px)}
+ #welcome .departures{max-width:320px}
+}
+@media(max-width:650px) and (orientation:portrait),(max-width:850px) and (orientation:portrait){
+ #welcome{padding:16px 6vw max(env(safe-area-inset-bottom),3.7vh);align-items:end;justify-items:center;background:linear-gradient(0deg,#081b25 3%,#081b25f2 37%,#081b2580 55%,#081b2500 76%,#081b2559)}
+ #welcome .invitation{width:min(100%,430px);text-align:center}
+ #welcome .departures{margin:clamp(11px,2.2vh,24px) auto 0;width:100%;max-width:370px}
+ #welcome h1{font-size:clamp(30px,9vw,46px);margin:1.9vh 0 1.65vh;line-height:1.05}
+ #welcome p{display:block;font:400 clamp(14px,3.8vw,16px)/1.44 Golos,Arial;max-width:22em;margin:auto}
+ #welcome small{justify-content:center;letter-spacing:1.6px;font-size:10px;gap:9px}
+ #welcome small img{width:28px}
+ #welcomeLinks{top:max(env(safe-area-inset-top),12px);right:4vw}
+ #welcomeLinks button{min-height:40px;padding:0 13px;font-size:13px}
+ #firstTrip{min-height:52px;font-size:16px}
+ #giveTrip{min-height:46px;font-size:15px}
+ #tripInfo{font-size:12px;margin:10px 0 17px}
+ #boardCar{inset:6% 3% 50% 3%}
+}
+@media(orientation:portrait) and (max-height:730px){
+ #welcome{padding-bottom:max(env(safe-area-inset-bottom),12px);background:linear-gradient(0deg,#081b25 8%,#081b25e8 49%,#081b2500 79%,#081b2559)}
+ #welcome h1{font-size:8.4vw;margin:14px 0 10px}
+ #welcome p{font-size:13px}
+ #welcome small{font-size:9px}
+ #welcome small img{width:22px}
+ #welcome .departures{margin-top:12px}
+ #tripInfo{margin:7px auto 13px;font-size:11.5px}
+ .walkLinks{margin:0}
+ #firstTrip,#giveTrip{min-height:44px;font-size:14px}
+}
+@media(orientation:portrait) and (max-height:610px){
+ #welcome small{display:none}
+ #welcome h1{font-size:8.4vw}
+ #welcome p{font-size:12px}
+ #welcome .departures{margin-top:10px}
+ #welcomeTerms,#tripInfo{font-size:11px}
+ .walkLinks button,#freeWalk{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #welcome{padding:10px 4vw}
+ #welcome small{font-size:10px}
+ #welcome h1{font-size:clamp(24px,4.3vw,39px);margin:10px 0}
+ #welcome p{font-size:13px}
+ #welcome .departures{width:min(300px,53vw);margin-top:10px}
+ #welcome .departures button{min-height:40px;font-size:13px;padding:0 6px}
+ #tripInfo,#welcomeTerms{font-size:11px}
+ #tripInfo{margin:6px auto 10px}
+ #welcomeLinks{top:10px;right:3vw}
+ #welcomeLinks button{min-height:40px;padding:0 11px;font-size:12px}
+ #boardCar{inset:20% 5% 12% 48%}
+ .walkLinks{margin:0}
+}
+@media(orientation:landscape) and (max-height:425px){
+ #welcome small{display:none}
+ #welcome .departures{margin-top:5px}
+ #welcome h1{margin:0 0 8px}
+ #welcome p{font-size:12px;line-height:1.3}
+ #tripInfo,#welcomeTerms{font-size:10.5px}
+}
+@media(max-height:345px) and (orientation:landscape){#welcome p{display:none}}
+@media(prefers-reduced-motion:reduce){#welcome *{transition:none!important}}
+
+#winterDesk #thenNow:before{display:none}
+#winterDesk #preview{font-size:15px;position:static}
+#winterTrips i{transform:none}
+body:has(#klBoarding:not([hidden])) #extras{visibility:hidden}
+body:has(#klBoarding:not([hidden])) #hud:has(#concert:not([hidden])) #extras{visibility:visible}
+@media(min-width:651px) and (orientation:landscape){
+ #boardCar{inset:18% 6% 14% 46%}
+}

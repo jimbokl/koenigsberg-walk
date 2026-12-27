@@ -83,11 +83,11 @@ function stamp(g,start){
  for(let r of [103,97,72]){
   g.beginPath();g.arc(0,0,r,0,halfTurn*2);g.lineWidth=r===103?4:2;g.stroke()
  }
- roundText(start?'ОТПРАВЛЕНИЕ':'НОВЫЙ ГОД',78,.202);
+ roundText(start?'ОТПРАВЛЕНИЕ':'МЕСТО У ОКНА',78,.202);
  roundText(start?'КАЛИНИНГРАД':'КЁНИГСБЕРГ',-91,-.186);
  for(let y of [-22,22])g.fillRect(-94,y,188,3);
  g.font='26px '+sans;
- const day=start?[pad(date.getUTCDate()),pad(date.getUTCMonth()+1),date.getUTCFullYear()].join('.'):'01.01.2027';
+ const day=start?[pad(date.getUTCDate()),pad(date.getUTCMonth()+1),date.getUTCFullYear()].join('.'):'БЕЗ ДАТЫ';
  g.fillText(day,0,10,135);
  g.font=(start?'21px ':'26px ')+sans;
  g.fillText(start?[date.getUTCHours(),date.getUTCMinutes(),date.getUTCSeconds()].map(pad).join(':'):'ЗИМА',0,50,97);
@@ -180,7 +180,7 @@ export function draw(canvas,ticket,url,width=800,white=false){
  type('ПАССАЖИР',146,754,24,sans,ink,185,2);
  type(name||'На предъявителя',497,758,name?56:47,script,red,467);
  for(let x=253;x<735;x+=8)rule(x,773,4,1.7);
- const {rows,size}=wrap(g,wish||'Действителен в обе стороны через целое столетие');
+ const {rows,size}=wrap(g,wish||'Действителен в любой зимний вечер');
  rows.forEach((s,i)=>type(s,400,852+size*(.32+1.14*(i-(rows.length-1)/2)),size,script,ink,667));
  rule(47,918,706,46,red);
  type('ВАГОН № 27',224,950,25,sans,cream,260,3);
