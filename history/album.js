@@ -30,7 +30,29 @@ export function createAlbum(world,walkTo){
   places[world.nav.entries.length]=key;
   world.nav.entries.push([title,german,u,v,u+Math.sin(pose.yaw),v-Math.cos(pose.yaw),description])
  }
- let data,request,list=[],current,tab=0,token=0,focus=null,hoverAt=0;
+ let data,request,list=[],current,tab=0,token=0,focus=null,hoverAt=0,large;
+ function cancelPrint(){
+  if(large)large.removeAttribute('src');
+  large=null;photo.removeAttribute('aria-busy')
+ }
+ async function loadPrint({title,id}){
+  cancelPrint();
+  // The thumbnail is normally in memory from the 3D frame or the contact sheet.
+  // Never paint a partially downloaded scan over it, or let a late response
+  // replace a more recently selected image.
+  photo.alt=title;photo.src='history/small/'+id+'.jpg';
+  photo.setAttribute('aria-busy','true');
+  const scan=large=new Image();
+  scan.src='history/large/'+id+'.jpg';
+  try{
+   await scan.decode();
+   if(large===scan)photo.src=scan.getAttribute('src')
+  }catch{
+   if(large===scan)photo.alt=title+' · доступна уменьшенная копия'
+  }finally{
+   if(large===scan){large=null;photo.removeAttribute('aria-busy')}
+  }
+ }
  try{layer.checked=localStorage.getItem('kl-frames')!=='off'}catch{}
  layer.onchange=()=>{try{localStorage.setItem('kl-frames',layer.checked?'on':'off')}catch{}};
  function visit(site,wide=false){
@@ -49,7 +71,7 @@ export function createAlbum(world,walkTo){
   scroll.scrollTo((scroll.scrollWidth-scroll.clientWidth)*.5,(scroll.scrollHeight-scroll.clientHeight)*.5)
  }
  function showIndex(){
-  zoom(false);page.hidden=true;index.hidden=false;
+  cancelPrint();zoom(false);page.hidden=true;index.hidden=false;
   $('albumBack').hidden=true;$('albumMark').hidden=false;
   $('albumCount').textContent=String(list.length);
   if(focus?.isConnected)focus.focus({preventScroll:true});
@@ -61,7 +83,7 @@ export function createAlbum(world,walkTo){
   $('albumBack').hidden=false;$('albumMark').hidden=true;
   const n=list.indexOf(item);
   $('albumCount').textContent=(n+1)+' / '+list.length;
-  photo.alt=item.title;photo.src='history/large/'+item.id+'.jpg';
+  loadPrint(item);
   $('albumTitle').textContent=item.title;
   $('albumDate').textContent=(item.medium||({albertina:'Комплекс у воды',langgasse:'Вид улицы','altstadt-4':'Ряд домов'}[item.site])||(buildings.has(item.site)?'Здание':'Вид города'))+' · '+item.date;
   $('albumText').textContent=item.comment;
@@ -119,7 +141,7 @@ export function createAlbum(world,walkTo){
   select(0,!chosen);
   if(chosen)detail(chosen)
  }
- dialog.addEventListener('close',()=>{if(!dialog.open){token++;zoom(false)}});
+ dialog.addEventListener('close',()=>{if(!dialog.open){token++;cancelPrint();zoom(false)}});
  dialog.addEventListener('cancel',e=>{if(dialog.classList.contains('zoomed')){e.preventDefault();zoom(false)}});
  $('albumClose').onclick=()=>dialog.close();
  dialog.onclick=e=>{if(e.target===dialog){
