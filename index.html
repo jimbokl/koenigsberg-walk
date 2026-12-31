@@ -48,23 +48,6 @@
 <link rel="stylesheet" href="window/comfort.css?winter30">
 <link rel="stylesheet" href="window/story.css?impact1">
 <link rel="stylesheet" href="window/loading/loading.css?impact3">
-<script>
-// Fetch the first route in parallel with the renderer. The ticket and film
-// have their own lightweight first screen and get network priority.
-{
- const packed=new URLSearchParams(location.search).get('pack')!=='0';
- const plan=packed&&typeof DecompressionStream==='function'?'plan-27.bin':'map.json';
- const city=packed?'city-27.glb':'city.glb';
- window.klFiles={plan,city,sky:packed?'winter-sky.webp':'sky.jpg'};
- if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
- for(const file of [city,plan,'tram.glb?winter','foundry.glb']){
-  const asset=document.createElement('link');
-  asset.rel='preload';asset.as='fetch';asset.crossOrigin='anonymous';asset.href='media/'+file;
-  document.head.append(asset)
- }
- }
-}
-</script>
 <script type="importmap">
 {
   "imports": {
@@ -88,15 +71,15 @@
     "./premiere/seats.js": "./premiere/seats.js?impact1",
     "./cab.js": "./cab.js?window1",
     "./citysound.js": "./citysound.js?window1",
-    "./concert.js": "./concert.js?launch31",
+    "./concert.js": "./concert.js?cache31",
     "./director.js": "./director.js?winter30",
-    "./engine.js": "./engine.js?launch31",
+    "./engine.js": "./engine.js?cache31",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
     "./festival.js": "./festival.js?window1",
     "./flight.js": "./flight.js?impact3",
-    "./guide.js": "./guide.js?winter30",
+    "./guide.js": "./guide.js?cache31",
     "./icons.js": "./icons.js?window1",
     "./island/model.js": "./island/model.js?impact2",
     "./island/textures.js": "./island/textures.js?impact1",
@@ -109,7 +92,7 @@
     "./plan.js": "./plan.js?window1",
     "./quality.js": "./quality.js?impact1",
     "./rails.js": "./rails.js?window1",
-    "./rides.js": "./rides.js?winter30",
+    "./rides.js": "./rides.js?cache31",
     "./street.js": "./street.js?impact1",
     "./terrain.js": "./terrain.js?window1",
     "./winter.js": "./winter.js?impact1",
@@ -150,11 +133,36 @@
 }
 </script>
 <script>
-if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
- for(const src of ['three.core.min.js','three.module.min.js','GLTFLoader.js','meshopt_decoder.mjs']){
-  const link=document.createElement('link');
-  link.rel='modulepreload';link.href='lib/'+src;
-  document.head.append(link)
+{
+ const params=new URLSearchParams(location.search);
+ const packed=params.get('pack')!=='0';
+ const plan=packed&&typeof DecompressionStream==='function'?'plan-27.bin':'map.json';
+ const city=packed?'city-27.glb':'city.glb';
+ window.klFiles={plan,city,sky:packed?'winter-sky.webp':'sky.jpg'};
+ // Start model transfers early and hand the same responses to the renderer.
+ // A missing cache module must never block the city or the audio player.
+ const direct=(...args)=>fetch(...args);
+ const source=params.get('assets')==='local'?Promise.resolve(direct):Promise.race([
+  import('./media-cache.js?cache31').then(m=>m.mediaFetch).catch(()=>direct),
+  new Promise(resolve=>setTimeout(()=>resolve(direct),1800))
+ ]);
+ const early=new Map();
+ window.klFetch=(url,opts)=>{
+  if(early.has(url)&&opts?.cache!=='reload'){
+   const result=early.get(url);early.delete(url);return result
+  }
+  return source.then(load=>load(url,opts))
+ };
+ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
+  for(const file of [city,plan,'tram.glb?winter','foundry.glb']){
+   const url='media/'+file,request=window.klFetch(url);
+   request.catch(()=>{});early.set(url,request)
+  }
+  for(const src of ['three.core.min.js','three.module.min.js','GLTFLoader.js','meshopt_decoder.mjs']){
+   const link=document.createElement('link');
+   link.rel='modulepreload';link.href='lib/'+src;
+   document.head.append(link)
+  }
  }
 }
 </script>

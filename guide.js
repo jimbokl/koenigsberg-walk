@@ -77,7 +77,7 @@ export function createGuide({msg,duck}){
   if(clips.has(cue))return clips.get(cue);
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
-  const request=fetch(asset(cue.id+'.mp3'),{signal:controller.signal,cache:'force-cache'})
+  const request=(window.klFetch??fetch)(asset(cue.id+'.mp3'),{signal:controller.signal,cache:'force-cache'})
    .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));
   clips.set(cue,request);
   if(clips.size>3)clips.delete(clips.keys().next().value);

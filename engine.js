@@ -68,7 +68,7 @@ export async function makeWorld(canvas0,progress){
  const files=window.klFiles??{plan:'map.json',city:'city.glb',sky:'sky.jpg'};
  const load=async file=>{
   const get=async retry=>{
-   const r=await fetch('media/'+file,retry?{cache:'reload'}:undefined);
+   const r=await (window.klFetch??fetch)('media/'+file,retry?{cache:'reload'}:undefined);
    if(!r.ok){
     const err=new Error('Не удалось загрузить '+file+' ('+r.status+')');
     err.busy=r.status===429||r.status>=500;

@@ -85,7 +85,7 @@ export function concert(msg,isWinter){
  async function download(i,opus){
   const name=pieces[i][0];
   const url=opus?'media/music/compact/'+name+'.ogg':'media/music/'+name+'.mp3?concert28';
-  const r=await fetch(url,{cache:reload.has(i)?'reload':'force-cache',signal:AbortSignal.timeout?.(35000)});
+  const r=await (window.klFetch??fetch)(url,{cache:reload.has(i)?'reload':'force-cache',signal:AbortSignal.timeout?.(35000)});
   if(opus&&(r.status===404||r.status===410)){
    compact=false;
    return download(i,false)

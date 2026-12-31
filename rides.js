@@ -30,7 +30,7 @@ export function cityVolume(value){
 }
 const loops=new Map(),retryAt=new Map();
 async function loadWheel(name,retry){
- const response=await fetch('./media/'+name+'.mp3',{
+ const response=await (window.klFetch??fetch)('./media/'+name+'.mp3',{
   cache:retry?'reload':'default',signal:AbortSignal.timeout?.(15000)
  });
  if(!response.ok)throw Error(response.status);
