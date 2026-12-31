@@ -83,17 +83,19 @@
   sound.setAttribute('aria-label',quiet?'Включить звук':'Выключить звук')
  }
  function cancel(){
-  if(!queued)return;
+  if(!queued||complete)return;
   queued=false;quiet=false;release();paint()
  }
  function dismiss(){
-  cancel();complete=true;desk.remove();line.remove();delete screen.dataset.counter;observe.disconnect()
+  cancel();
+  complete=true;desk.remove();line.remove();observe.disconnect();
+  delete screen.dataset.counter;delete screen.dataset.flight;delete window.klDeparture
  }
  function change(){
-  if(!landing()||screen.dataset.wl==='error')dismiss()
+  if(screen.hidden||!landing()||screen.dataset.wl==='error')dismiss()
  }
  const observe=new MutationObserver(change);
- observe.observe(screen,{attributes:true,attributeFilter:['data-wl']});
+ observe.observe(screen,{attributes:true,attributeFilter:['data-wl','hidden']});
  ride.onclick=flight.onclick=event=>{
   if(event.currentTarget===flight&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
   event.preventDefault();
@@ -123,10 +125,10 @@
    if(!queued){
     // Leave the ticket counter in place while the whole screen fades out.
     // Removing it here makes the title and progress bar jump on the last frame.
-    complete=true;observe.disconnect();desk.inert=true;delete window.klDeparture;return
+    complete=true;desk.inert=true;delete window.klDeparture;return
    }
    if(!landing()||document.hidden||document.querySelector('dialog[open]')){dismiss();return}
-   complete=true;owned=false;desk.inert=true;observe.disconnect();
+   complete=true;owned=false;desk.inert=true;
    try{board(quiet,flying)}finally{release();delete window.klDeparture}
   }
  };

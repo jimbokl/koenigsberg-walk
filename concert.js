@@ -22,6 +22,7 @@ const cycle=i=>(i+pieces.length)%pieces.length;
 export function concert(msg,isWinter){
  const air=$('air'),panel=$('concert'),list=$('trackList'),sound=$('sound'),trigger=$('music');
  const prefetched=new Map(),quiet=new Set(),live=new Set(),reload=new Set();
+ let compact=!!air.canPlayType('audio/ogg; codecs="opus"')&&new URLSearchParams(location.search).get('music')!=='original';
  const blocked=()=>document.hidden||$('film').open;
  let ctx,bus,now=null,next=null,token=0,index=0,cursor=0,wants=false,playing=false,city=false,hidden=blocked();
  let cityLevel=+$('cityRange').value/100,musicLevel=+$('musicRange').value/100,airToken=0;
@@ -74,17 +75,35 @@ export function concert(msg,isWinter){
   const id=++airToken;
   city=on;levels();
   if(on&&!hidden){
-   init();air.play().catch(()=>{if(id===airToken&&city&&!hidden)msg('Звуки улицы недоступны')})
+   init();
+   // play() alone keeps rejecting after an HTML media network error.
+   if(air.error)air.load();
+   air.play().catch(()=>{if(id===airToken&&city&&!hidden)msg('Фоновая запись улицы недоступна')})
   }else air.pause();
   display()
+ }
+ async function download(i,opus){
+  const name=pieces[i][0];
+  const url=opus?'media/music/compact/'+name+'.ogg':'media/music/'+name+'.mp3?concert28';
+  const r=await fetch(url,{cache:reload.has(i)?'reload':'force-cache',signal:AbortSignal.timeout?.(35000)});
+  if(opus&&(r.status===404||r.status===410)){
+   compact=false;
+   return download(i,false)
+  }
+  if(!r.ok){
+   const error=Error(r.status);
+   error.busy=r.status===429||r.status>=500;
+   throw error
+  }
+  return {bytes:await r.arrayBuffer(),opus}
  }
  function data(i){
   // Only a small working set, even after a night of listening.
   if(!prefetched.has(i)){
-   const req=fetch('media/music/'+pieces[i][0]+'.mp3?concert28',{cache:reload.has(i)?'reload':'force-cache',signal:AbortSignal.timeout?.(35000)}).then(r=>{
-    if(!r.ok)throw Error(r.status);
-    return r.arrayBuffer()
-   }).catch(err=>{if(prefetched.get(i)===req)prefetched.delete(i);throw err});
+   const req=download(i,compact).catch(err=>{
+    if(prefetched.get(i)===req){prefetched.delete(i);reload.add(i)}
+    throw err
+   });
    prefetched.set(i,req);
    if(prefetched.size>3)prefetched.delete(prefetched.keys().next().value)
   }
@@ -94,12 +113,13 @@ export function concert(msg,isWinter){
  // decoding together. Superseded jobs skip their turn before allocating audio.
  let decoding=Promise.resolve();
  async function decode(i,id){
-  const req=data(i),bytes=await req;
+  const req=data(i),{bytes,opus}=await req;
   const job=decoding.then(async()=>{
    if(id!==token)return;
    try{
     const buf=await ctx.decodeAudioData(bytes.slice(0));
-    if(!buf.duration)throw Error('Empty track');
+    // A cut-off file can decode successfully. Allow for rounding and encoder padding.
+    if(!(buf.duration>=pieces[i][2]-1))throw Error('Incomplete track');
     reload.delete(i);
     return buf
    }catch(error){
@@ -109,7 +129,14 @@ export function concert(msg,isWinter){
    }
   });
   decoding=job.then(()=>{},()=>{});
-  return job
+  try{return await job}
+  catch(error){
+   // Some browsers advertise Opus playback but cannot decode it in Web Audio.
+   // Release the decoding queue before requesting the original.
+   if(!opus||id!==token)throw error;
+   compact=false;
+   return decode(i,id)
+  }
  }
  function retire(track,seconds){
   if(!track)return;
@@ -165,7 +192,7 @@ export function concert(msg,isWinter){
    now=next;next=null;preparing=false;index=now.i;display()
   }else{now=null;play(cycle(index+1))}
  }
- async function play(i,offset=0,skipped=0){
+ async function play(i,offset=0,skipped=0,selection={i,offset}){
   const id=++token;
   wants=true;cursor=offset;index=cycle(i);
   retireAll(.48);playing=false;display();
@@ -178,7 +205,10 @@ export function concert(msg,isWinter){
    playing=true;display()
   }catch(e){
    if(id!==token)return;
-   if(skipped+1<pieces.length)return play(cycle(index+1),0,skipped+1);
+   // A busy host won't be helped by downloading twelve more tracks.
+   if(!e.busy&&e.name!=='TimeoutError'&&navigator.onLine!==false&&skipped+1<pieces.length)return play(cycle(index+1),0,skipped+1,selection);
+   // The whole playlist was unavailable. Retry the passenger's selection.
+   index=cycle(selection.i);cursor=selection.offset;
    pause();msg('Музыка недоступна. Проверьте подключение.')
   }
  }
@@ -231,6 +261,7 @@ export function concert(msg,isWinter){
  },350);
  display();levels();
  return {
+  streetVolume:()=>city&&!hidden?cityLevel:0,
   active:()=>wants||city,context:()=>!hidden&&(city&&cityLevel||wants&&musicLevel)?ctx:undefined,open,cityOn,
   start(piece){
    cityOn(true);

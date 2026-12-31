@@ -3,7 +3,7 @@ import {celebration} from './memories/party.js';
 
 export function createMemories(api){
  const sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href=new URL('./memories/memories.css',import.meta.url);
+ sheet.rel='stylesheet';sheet.href=new URL('./memories/memories.css?winter30',import.meta.url);
  document.head.append(sheet);
  const card=postcard(api),party=celebration(api);
  return {

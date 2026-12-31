@@ -1,3 +1,17 @@
+// Deep links need a real place underneath the panel. Set it before opening
+// the history entry. A dialog's close event can arrive before or after
+// history.back(), so changing the hash in close can reopen the same dialog.
+const backgrounds = {
+ atlas: [/^#(?:map$|book$|kaliningrad$|address=)/,'castle'],
+ album: [/^#(?:photos$|(?:photo|compare|details)=)/,'island'],
+ klParty: [/^#midnight$/,'castle'],
+ itinerary: [/^#lines$/,'tram'],
+ winterDesk: [/^#stories$/,'castle'],
+ 'kl-ticket': [/^#ticket(?:=|$)/,'island'],
+ tramHistory: [/^#then-now$/,'island'],
+ type: [/^#type$/,'castle'],
+ eveningChoice: [/^#night$/,'']
+};
 // A modal is a step in browser history, not a second copy of the running
 // simulation. The renderer and guide already pause while a dialog is open.
 export function dialogHistory(trip){
@@ -9,12 +23,11 @@ export function dialogHistory(trip){
   if(popping||current===next)return;
   if(next){
    // A change of panel within an overlay is one task (e.g. More → Album).
-   if(!current||!history.state?.klPanel){
+   if(!history.state?.klPanel){
     const url=location.href;
-    // A cold address link needs an actual city underneath its dialog. Otherwise
-    // Close restores the same #address hash and refresh reopens the card.
-    if(next.id==='atlas'&&/^#(?:map$|book$|kaliningrad$|address=)/.test(location.hash)){
-     const city=new URL(url);city.hash='castle';
+    const target=backgrounds[next.id];
+    if(target?.[0].test(location.hash)){
+     const city=new URL(url);city.hash=target[1];
      history.replaceState(null,'',city)
     }else trip.checkpoint();
     history.pushState({klPanel:true},'',url)
@@ -82,8 +95,8 @@ export function createReturn({tours,state,enter,stopGuide,director,showMode,msg,
  }
  function snapshot(){
   if(!showMode()||restoring||!$('welcome').hidden)return;
-  const {line,stop,dir,elapsed,wait,inside,view,mode,turn,paused}=tours.snapshot();
-  return {line,stop,dir,elapsed,wait,inside,view,mode,turn,paused,...context()}
+  const {line,stop,dir,elapsed,wait,inside,view,mode,turn,pitch,paused,wrapped}=tours.snapshot();
+  return {line,stop,dir,elapsed,wait,inside,view,mode,turn,pitch,paused,wrapped,...context()}
  }
  function remember(){
   const ride=snapshot();

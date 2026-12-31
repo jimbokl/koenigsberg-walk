@@ -78,6 +78,7 @@ export function createDirector({tours,state,music,nightSky,stopGuide,msg}){
   if(state.mode!=='tram')tours.board(0);
   if(tours.snapshot().paused)$('hold').click();
   active=true;elapsed=shot=transition=0;changeAuto(!calm());
+  dispatchEvent(new Event('kl:night_start'));
   nightSky(2);hud.classList.remove('clean');document.body.classList.add('cinema');
   $('night').setAttribute('aria-pressed','true');$('night').lastChild.textContent='Завершить рейс';
   screen();

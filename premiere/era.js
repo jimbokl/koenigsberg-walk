@@ -250,6 +250,7 @@ export function createEraTurn({world,state}){
    if(ride.wait||t<=0||album?.open)return;
    if(!title){
     title=turnTitle();
+    dispatchEvent(new Event('kl:story_moment'));
     // The album can photograph the same 3D world from a different angle
     // while motion() is suspended. Unstage the park before its next RAF.
     if(album){

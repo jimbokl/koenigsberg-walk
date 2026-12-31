@@ -131,6 +131,8 @@ export function createAutoDrive({world,nav,state,msg,getWeather}){
    const angle=delta(atan2(point.x-s.x,s.z-point.z)-s.heading);
    const wheel=clamp(2*sin(angle)*max(.8,s.speed)/(look*min(1.1,.23+.21*max(.8,s.speed))),-1,1);
    const limit=yieldSpeed(world,path,position);
+   // Manual steering can pivot in place. Hold the pose while yielding.
+   if(limit===0&&s.speed===0)return true;
    const pedal=min(target,limit,s.speed+dt*2.15)/12;
    drive(s,nav,pedal,wheel,false,dt);
    if(s.speed<=0)return limit===0;
@@ -142,7 +144,10 @@ export function createAutoDrive({world,nav,state,msg,getWeather}){
    const q=path.at(position);
    if(!wet(nav,q.x,q.z,q.a))return false;
    s.x=q.x;s.z=q.z;s.yaw+=delta(q.a-s.yaw)*(1-exp(-dt*(skate?5:3.6)));
-   s.h=skate?-1.73:-2.17;s.pitch+=((skate?-.038:-.095)-s.pitch)*(1-exp(-dt*3))
+   // Changing weather swaps the boat and skates on the same course.
+   // Move between their eye levels at most one metre per second.
+   s.h+=clamp((skate?-1.73:-2.17)-s.h,-dt,dt);
+   s.pitch+=((skate?-.038:-.095)-s.pitch)*(1-exp(-dt*3))
   }
   position%=path.length;return true
  }

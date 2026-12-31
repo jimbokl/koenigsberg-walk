@@ -1,7 +1,8 @@
 // One local, fixed-schema aggregate. No event log, identifiers or transport.
 (() => {
  'use strict';
- const mode = new URLSearchParams(location.search).get('stats');
+ const report = document.currentScript?.hasAttribute('data-report');
+ const mode = report ? 'export' : new URLSearchParams(location.search).get('stats');
  const installed = Symbol.for('kenigsberg.window27.measure');
  if (mode === '0' || document[installed]) return;
  document[installed] = true;
@@ -11,9 +12,12 @@
  const key = 'kenigsberg.window27.measure.v1';
  const $ = id => document.getElementById(id);
  const on = (name, fn) => window.addEventListener(name, fn, true);
+ const journeys = ['night_start','fpv_start','flight_start','walk_start','boat_start',
+  'car_start','dawn_start','present_open','programme_start'];
  const names = [
   'landing_view','first_scene_visible','interactive','return_visit',
   'ride_start','started_visits','ride_30s','ride_story_moment','ride_complete','ride_exit',
+  ...journeys,
   'camera_change','sound_enabled','subtitles_enabled','era_start','era_complete',
   'archive_open','archive_to_city','gift_start','gift_created','gift_share',
   'gift_share_open','gift_link_copy','gift_received','gift_board','gift_boarded_visits',
@@ -99,7 +103,7 @@
   record(name);
  }
 
- // Only a test URL exposes a snapshot. An export-only visit is read-only.
+ // The standalone report and export mode never count their own views.
  if (mode === '1' || mode === 'export') {
   function snapshot() {
    sync();
@@ -119,6 +123,7 @@
   }
   snapshot.export = () => JSON.stringify(snapshot(), null, 2);
   window.klStats = snapshot;
+  if (report) return;
   const panel = document.createElement('details');
   panel.id = 'kl-local-stats';
   panel.style.cssText = 'position:fixed;right:8px;top:32vh;max-width:94vw;max-height:62vh;overflow:auto;z-index:2147483646;background:#102123;color:#f8eed9;padding:9px 14px;border:1px solid #736953;border-radius:14px;font:13px/1.5 Golos,system-ui;user-select:text';
@@ -147,6 +152,7 @@
 
  record(...(visit === 'returning' ? ['landing_view','return_visit'] : ['landing_view']));
  const bind = (suffix, handler) => on('kl:' + suffix, handler);
+ for (const action of journeys) bind(action, () => record(action));
  let ride = false, passed = false, moment = false;
  bind('story_start', () => {
   if (ride) return;

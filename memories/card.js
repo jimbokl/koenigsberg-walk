@@ -7,40 +7,57 @@ const bounded=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
 
 function shareURL({state,world,getSky,getRide}){
  const {x,y,z}=world.camera.position,{time,weather,festive}=getSky(),trip=getRide?.();
- const fields=[1,modes.indexOf(state.mode),100*x,100*z,100*y,1e4*angle(state.yaw),1e4*state.pitch,
+ const lens=state.mode==='car'&&state.carLens;
+ const fields=[1,modes.indexOf(state.mode),100*x,100*z,100*y,1e4*angle(lens?lens.yaw:state.yaw),1e4*(lens?lens.pitch:state.pitch),
   1e4*(state.roll||0),time,weather,+festive];
  if(trip)fields.push(trip.line,trip.stop,trip.dir,trip.along*100,trip.wait*100,+trip.inside,trip.elapsed*100,trip.view??+trip.inside,angle(trip.turn||0)*1e4);
  if(state.mode==='car')fields.push(state.x*100,state.z*100,angle(state.heading)*1e4);
+ // Keep regular v1 links unchanged. The optional last field marks a
+ // paused ride or a separate tracking camera, depending on the mode.
+ if(trip?.paused||lens)fields.push(1);
  const url=new URL(location.pathname,location.origin);
  url.searchParams.set('card',fields.map(n=>Math.round(n).toString(36)).join('.'));
  url.hash=location.hash||'#castle';return url.href
 }
 export function restoreView(api){
  const value=new URL(location.href).searchParams.get('card');
- if(!value||value.length>162||!/^-?[0-9a-z]+(\.-?[0-9a-z]+){10,19}$/.test(value))return false;
+ if(!value||value.length>162||!/^-?[0-9a-z]+(\.-?[0-9a-z]+){10,20}$/.test(value))return false;
  const [ver,id,xx,zz,yy,ya,pi,ro,time,weather,winter,...extra]=value.split('.').map(x=>parseInt(x,36));
  const x=xx/100,z=zz/100,h=yy/100,mode=modes[id];
  const {state,world,setMode,setSky,move,label,msg}=api;
  if(ver!==1||!mode||!bounded(xx,-240000,240000)||!bounded(zz,-195000,195000)||!bounded(h,-3,421)||
   !bounded(ya,-31416,31416)||!bounded(pi,-15709,15709)||!bounded(ro,-31416,31416)||
   !bounded(time,0,3)||!bounded(weather,0,3)||!bounded(winter,0,1)||world.nav.cell(x,z)===4)return false;
- const pose={yaw:ya/1e4,pitch:pi/1e4,roll:ro/1e4};
- setSky({time,weather,festive:Boolean(winter)});
- if(id>=4&&extra.length===9&&api.restoreRide){
-  const [line,stop,dir,along,wait,inside,elapsed,view,turn]=extra;
-  if(bounded(line,0,2)&&bounded(stop,0,line===2?3:line?4:5)&&Math.abs(dir)===1&&bounded(along,0,400000)&&
-     bounded(wait,0,550)&&bounded(inside,0,1)&&bounded(elapsed,0,20000)&&bounded(view,0,5)&&bounded(turn,-31416,31416)){
-   const ok=api.restoreRide({line,stop,dir,along:along/100,wait:wait/100,inside:Boolean(inside),elapsed:elapsed/100,view,turn:turn/1e4,mode});
-   if(ok!==false){state.pitch=pose.pitch;return true}
-  }
+ const pose={yaw:ya/1e4,pitch:pi/1e4,roll:ro/1e4},sky={time,weather,festive:Boolean(winter)};
+ // Reject damaged transport data before it can change the light or
+ // turn a perfectly good route underneath the card into a free flight.
+ if(id>=4){
+  const [line,stop,dir,along,wait,inside,elapsed,view,turn,paused]=extra;
+  if(!api.restoreRide||!(extra.length===9||extra.length===10&&paused===1)||
+     !bounded(line,0,2)||!bounded(stop,0,line===2?3:line?4:5)||Math.abs(dir)!==1||
+     (line===2&&dir!==1)||!bounded(along,0,400000)||!bounded(wait,0,550)||!bounded(inside,0,1)||
+     !bounded(elapsed,0,20000)||!bounded(view,0,5)||!bounded(turn,-31416,31416))return false;
+  const ok=api.restoreRide({line,stop,dir,along:along/100,wait:wait/100,inside:Boolean(inside),
+   elapsed:elapsed/100,view,turn:turn/1e4,mode,pitch:pose.pitch,paused:!!paused},
+   {precise:true,still:paused?{x,z,h,yaw:pose.yaw,pitch:pose.pitch}:null});
+  if(ok===false)return false;
+  setSky(sky);return true
  }
- if(mode==='car'&&extra.length===3&&state.mode==='car'){
-  const [carX,carZ,a]=extra;
-  if(bounded(a,-31416,31416)&&bounded(carX,-240000,240000)&&bounded(carZ,-195000,195000)&&
-    world.nav.valid(carX/100,carZ/100,'walk')){
-   Object.assign(state,{x:carX/100,z:carZ/100,h,heading:a/1e4,...pose});return true
-  }
+ if(mode==='car'){
+  const [carX,carZ,a,lens]=extra;
+  if(state.mode!=='car'||!(extra.length===3||extra.length===4&&lens===1)||!bounded(a,-31416,31416)||
+    !bounded(carX,-240000,240000)||!bounded(carZ,-195000,195000))return false;
+  // Seasonal decorations affect road clearance. Validate against the
+  // pictured season and put it back if the car cannot stand there.
+  const previous=api.getSky();
+  setSky(sky);
+  if(!world.nav.valid(carX/100,carZ/100,'walk')){setSky(previous);return false}
+  Object.assign(state,{x:carX/100,z:carZ/100,h,heading:a/1e4,...pose});
+  if(lens)state.carLens={x,z,h,...pose,postcard:true,carX:state.x,carZ:state.z};
+  return true
  }
+ if(extra.length)return false;
+ setSky(sky);
  if((mode==='walk'||mode==='boat')&&move(x,z,mode)){Object.assign(state,pose);return true}
  setMode('fly');
  Object.assign(state,{x,z,h,...pose});
@@ -133,20 +150,26 @@ export function postcard(api){
  document.body.append(d);
  const find=id=>d.querySelector(id),preview=find('canvas'),wish=find('#klWish'),select=find('#klFormat');
  const status=find('#klStatus'),output=find('#klAddress'),caption=status.textContent;
- let photo=null,link,pending=false,frame=0;
+ let photo=null,link,pending=false,frame=0,attempt=0;
  function draw(){if(photo)mount(preview,photo,wish.value,+select.value)}
  function refresh(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}
  select.onchange=refresh;wish.oninput=refresh;
  find('.kl-close').onclick=()=>d.close();
  d.onclose=()=>{
+  if(d.open)return;
+  attempt++;
   cancelAnimationFrame(frame);photo=null;preview.width=preview.height=1;
-  status.textContent=caption;output.hidden=true
+  status.textContent=caption;output.hidden=true;output.value=''
  };
  find('#klLink').onclick=async()=>{
+  const id=++attempt,target=link;
   try{
-   await navigator.clipboard.writeText(link);status.textContent='Ссылка на вид скопирована'
+   await navigator.clipboard.writeText(target);
+   if(!d.open||id!==attempt)return;
+   output.hidden=true;output.value='';status.textContent='Ссылка на вид скопирована'
   }catch{
-   output.value=link;output.hidden=false;output.focus();output.select();
+   if(!d.open||id!==attempt)return;
+   output.value=target;output.hidden=false;output.focus();output.select();
    status.textContent='Скопируйте ссылку из поля ниже'
   }
  };
@@ -163,6 +186,11 @@ export function postcard(api){
  return {
   open(){if(!d.open)pending=true},
   capture(){
+   // Hold the photographed tracking shot only until the first manual
+   // move or look. A new automatic drive owns its own lens.
+   const s=api.state,lens=s.carLens;
+   if(lens?.postcard&&(s.mode!=='car'||s.x!==lens.carX||s.z!==lens.carZ||
+      s.yaw!==lens.yaw||s.pitch!==lens.pitch))delete s.carLens;
    if(!pending)return;
    pending=false;
    try{

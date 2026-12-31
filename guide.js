@@ -1,4 +1,4 @@
-import {createFocus} from './guide/focus.js?impact2';
+import {createFocus} from './guide/focus.js?winter30';
 import {scenes} from './guide/scenes.js?impact2';
 
 // Distances along the smoothed paths of the three routes, in metres. Each cue has
@@ -302,9 +302,9 @@ export function createGuide({msg,duck}){
   setDuck(!!playing?.ready&&!paused&&!playing.silent&&!playing.virtual);
   show()
  }
- function update({line,dir,stop:station,along,paused:hold}){
+ function update({line,dir,stop:station,along,paused:hold,wrapped}){
   if(!enabled)return;
-  if(selected===2&&line===2&&station===0&&lastStation===3){
+  if(selected===2&&line===2&&station===0&&(wrapped||lastStation===3)){
    stop();msg('Круг завершён · Трамвай продолжает путь');return
   }
   if(line!==selected || dir!==1){
@@ -315,9 +315,9 @@ export function createGuide({msg,duck}){
   if(hold!==tripPaused){tripPaused=hold;syncPause()}
   if(paused)return;
   if(station!==lastStation){
-   // Keep the final wish over the arrival bell. A skipped stop can instead
-   // leave a much earlier remark queued, which no longer belongs at Lomse.
-   if(playing && (station!==(selected?4:5)||(!selected&&playing.cue!==cues.at(-1))))release();
+   // Only the final cue may continue over the arrival bell. A skip
+   // can leave a much earlier remark queued at either terminus.
+   if(playing && (station!==(selected?4:5)||playing.cue!==cues.at(-1)))release();
    lastStation=station
   }
   if(restUntil){

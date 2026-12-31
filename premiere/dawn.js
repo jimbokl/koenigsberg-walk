@@ -35,6 +35,7 @@ export function createDawn({world,state,msg,tours,enter,slug,music,setSky,direct
    trip.street=earlyShift(scene,world,lite);
    slug('dawn');
    update(0);
+   dispatchEvent(new Event('kl:dawn_start'));
    return true
   }catch(error){
    console.warn('Первое утро',error);

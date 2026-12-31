@@ -35,17 +35,17 @@
  }
 </script>
 <!-- Deferred, but requested before the city so a tap works on a slow link. -->
-<script defer fetchpriority="high" src="window/measure/measure.js?window1"></script>
-<script defer fetchpriority="high" src="window/loading/loading.js?impact3"></script>
-<script defer fetchpriority="high" src="window/departure.js?impact3"></script>
+<script defer fetchpriority="high" src="window/measure/measure.js?winter30"></script>
+<script defer fetchpriority="high" src="window/loading/loading.js?winter30"></script>
+<script defer fetchpriority="high" src="window/departure.js?winter30"></script>
 <link rel="preload" as="image" href="window/loading/stop.jpg" fetchpriority="high">
 <link rel="preload" href="media/Koenigsberg-Regular.woff2?gables27" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?impact2">
-<link rel="stylesheet" href="premiere/desk.css?window1">
-<link rel="stylesheet" href="history/album.css?window1">
+<link rel="stylesheet" href="premiere/desk.css?winter30">
+<link rel="stylesheet" href="history/album.css?winter30">
 <link rel="stylesheet" href="window/history/history.css?window1">
 <link rel="stylesheet" href="window/cover.css?impact3">
-<link rel="stylesheet" href="window/comfort.css?impact1">
+<link rel="stylesheet" href="window/comfort.css?winter30">
 <link rel="stylesheet" href="window/story.css?impact1">
 <link rel="stylesheet" href="window/loading/loading.css?impact3">
 <script>
@@ -69,6 +69,7 @@
 {
   "imports": {
     "three": "./lib/three.module.min.js",
+    "./window/comfort.js?impact1": "./window/comfort.js?winter30",
     "./history/castle-ring.js": "./history/castle-ring.js?window1",
     "./history/streets.js": "./history/streets.js?window1",
     "./history/crossings.js": "./history/crossings.js?impact2",
@@ -76,7 +77,7 @@
     "./history/market.js": "./history/market.js?window1",
     "./history/langgasse.js": "./history/langgasse.js?window1",
     "./history/lens.js": "./history/lens.js?window1",
-    "./history/album.js": "./history/album.js?window1",
+    "./history/album.js": "./history/album.js?winter30",
     "./history/frames.js": "./history/frames.js?window1",
     "./landmark-details.js": "./landmark-details.js?window1",
     "./royal-details.js": "./royal-details.js?window1",
@@ -87,39 +88,39 @@
     "./premiere/seats.js": "./premiere/seats.js?impact1",
     "./cab.js": "./cab.js?window1",
     "./citysound.js": "./citysound.js?window1",
-    "./concert.js": "./concert.js?window1",
-    "./director.js": "./director.js?impact3",
-    "./engine.js": "./engine.js?impact2",
+    "./concert.js": "./concert.js?launch31",
+    "./director.js": "./director.js?winter30",
+    "./engine.js": "./engine.js?launch31",
     "./facades.js": "./facades.js?window1",
     "./relief.js": "./relief.js?window1",
     "./townhouses.js": "./townhouses.js?window1",
     "./festival.js": "./festival.js?window1",
     "./flight.js": "./flight.js?impact3",
-    "./guide.js": "./guide.js?impact2",
+    "./guide.js": "./guide.js?winter30",
     "./icons.js": "./icons.js?window1",
     "./island/model.js": "./island/model.js?impact2",
     "./island/textures.js": "./island/textures.js?impact1",
     "./life.js": "./life.js?window1",
-    "./memories/card.js": "./memories/card.js?window1",
+    "./memories/card.js": "./memories/card.js?winter30",
     "./memories/clock.js": "./memories/clock.js?window1",
-    "./memories/party.js": "./memories/party.js?window1",
-    "./memories.js": "./memories.js?window1",
+    "./memories/party.js": "./memories/party.js?winter30",
+    "./memories.js": "./memories.js?winter30",
     "./motor.js": "./motor.js?impact3",
     "./plan.js": "./plan.js?window1",
     "./quality.js": "./quality.js?impact1",
     "./rails.js": "./rails.js?window1",
-    "./rides.js": "./rides.js?impact2",
+    "./rides.js": "./rides.js?winter30",
     "./street.js": "./street.js?impact1",
     "./terrain.js": "./terrain.js?window1",
     "./winter.js": "./winter.js?impact1",
     "./premiere/dawn/light.js": "./premiere/dawn/light.js?window1",
     "./premiere/dawn/street.js": "./premiere/dawn/street.js?window1",
-    "./premiere/dawn.js": "./premiere/dawn.js?window1",
+    "./premiere/dawn.js": "./premiere/dawn.js?winter30",
     "./premiere/era/island.js": "./premiere/era/island.js?impact1",
     "./premiere/era/overlay.js": "./premiere/era/overlay.js?window1",
     "./premiere/era/parcels.js": "./premiere/era/parcels.js?window1",
     "./premiere/era/park.js": "./premiere/era/park.js?impact1",
-    "./premiere/era.js": "./premiere/era.js?impact1",
+    "./premiere/era.js": "./premiere/era.js?winter30",
     "./premiere/glass/pane.js": "./premiere/glass/pane.js?impact1",
     "./premiere/glass/post.js": "./premiere/glass/post.js?window1",
     "./premiere/glass/window.js": "./premiere/glass/window.js?impact1",
@@ -139,12 +140,12 @@
     "./premiere/snowIce.js": "./premiere/snowIce.js?window1",
     "./premiere/snowSurface.js": "./premiere/snowSurface.js?impact2",
     "./premiere/ticket/sketch.js": "./premiere/ticket/sketch.js?impact1",
-    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?impact1",
+    "./premiere/ticket/desk.js": "./premiere/ticket/desk.js?winter30",
     "./premiere/ticket/engraving.js": "./premiere/ticket/engraving.js?window1",
     "./premiere/ticket/print.js": "./premiere/ticket/print.js?impact1",
     "./premiere/ticket/qr.js": "./premiere/ticket/qr.js?window1",
     "./premiere/ticket/ride.js": "./premiere/ticket/ride.js?window1",
-    "./premiere/ticket.js": "./premiere/ticket.js?impact1"
+    "./premiere/ticket.js": "./premiere/ticket.js?winter30"
   }
 }
 </script>
@@ -369,6 +370,7 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  <p>Трамвай и повозка едут сами. Нажмите на название маршрута, чтобы выбрать остановку. Кнопка с камерой открывает шесть видов из трамвая и снаружи. Клавиша C меняет вид, пробел приостанавливает поездку. Чтобы сойти, нажмите «Выйти».</p>
  <p>В автомобиле W и S отвечают за газ и задний ход, A и D поворачивают руль, пробел включает тормоз. На телефоне используйте джойстик. Лодка идёт по направлению взгляда. В снегопад на реке можно кататься на коньках.</p>
  <p><a href="feedback/" target="_blank" rel="noopener noreferrer">Написать разработчику</a> · <a href="press/" target="_blank" rel="noopener">Для прессы</a></p>
+ <p><a href="stats/" target="_blank" rel="noopener noreferrer">Мои прогулки</a> · Статистика только в этом браузере</p>
  <p><a id="lettering" href="#type">Шрифты города</a> · <button id="photoPair">Остров тогда и сейчас</button></p>
  <details><summary>О реконструкции и источниках</summary>
  <p>Кёнигсберг начала XX века собран по источникам разных лет. Основой послужил <a href="media/1905.svg" target="_blank">план 1905 года</a>. <a href="https://commons.wikimedia.org/wiki/File:K%C3%B6nigsberg_Stadtplan_1905.svg" target="_blank">Векторная карта Furfur</a>, переработанные контуры, названия и геометрия кварталов доступны по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.</p>
@@ -483,11 +485,18 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
 (function(){
  var retry=new URL(location.href);
  retry.searchParams.set('engine','webgl');
- document.getElementById('retryGL').href=retry.href;
+ var retryLink=document.getElementById('retryGL');
+ retryLink.href=retry.href;
+ retryLink.addEventListener('click',function(e){
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||retryLink.href!==location.href)return;
+  // An identical URL with a fragment only scrolls, even after a failed boot.
+  e.preventDefault();location.reload()
+ });
  var fallback=document.getElementById('fallback');
  function offerVideo(failed){
   if(window.klLoading){if(failed)window.klLoading.fail();return}
-  if(document.body.dataset.ready==='true'||!fallback.hidden)return;
+  // The slow-connection notice can appear before the module actually fails.
+  if(document.body.dataset.ready==='true')return;
   if(failed)document.getElementById('status').textContent='Не удалось загрузить город. Проверьте соединение и обновите страницу.';
   fallback.hidden=false
  }
@@ -495,9 +504,13 @@ if(!/^#(?:ticket(?:=|$)|fpv-film$|feedback$)/.test(location.hash)){
  window.addEventListener('error',function(e){
   if(e.target&&e.target.id==='cityApp')offerVideo(true)
  },true);
+ // Broken imports can finish fetching but fail evaluation before app.js runs.
+ document.addEventListener('DOMContentLoaded',function(){
+  if(!document.getElementById('cityApp').dataset.started)offerVideo(true)
+ },{once:true});
  setTimeout(function(){offerVideo(false)},15000)
 })();
 </script>
 <script type="module" src="window/gift-early.js?window1"></script>
-<script type="module" id="cityApp" src="app.js?impact3"></script>
+<script type="module" id="cityApp" src="app.js?winter30"></script>
 </body></html>

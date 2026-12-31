@@ -33,6 +33,12 @@
 #printWell{background:#141e1d;position:relative;min-height:0;flex:1}
 #printScroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;color:white}
 #albumPrint{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#printScroll[data-waiting] #albumPrint,#printScroll[data-waiting]~#albumPins,#album:not(.zoomed) #printScroll[data-waiting]~#albumZoom{visibility:hidden}
+#printStatus{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:0 32px;pointer-events:none;font-size:14px}
+#printWell #printStatus button{position:static;width:auto;height:auto;padding:5px 14px;min-height:40px;pointer-events:auto;border-radius:20px;color:inherit}
+#albumRetryStudy{flex:none;min-height:40px;background:#163633;color:#f2d6a0;text-decoration:underline;font-size:14px}
+#albumHint button{color:#75461b;text-decoration:underline;min-height:36px}
+#albumIndex :disabled{opacity:.6;cursor:wait}
 #printWell button{position:absolute;background:#0a201fbc;border:1px solid #fffc}
 #albumZoom{right:14px;bottom:14px}
 #albumPrev,#albumNext{top:calc(50% - 21px);font:32px/1 Georgia;padding-bottom:5px}

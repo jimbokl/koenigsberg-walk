@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Мои прогулки · Кёнигсберг</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="journal.css">
+<script defer src="../window/measure/measure.js?winter30" data-report></script>
+<script defer src="journal.js"></script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <a href="../"><img src="../icon.svg" width="30" height="33" alt="">Кёнигсберг</a>
+  <h1>Мои прогулки</h1>
+  <p>Только в этом браузере</p>
+ </div>
+</header>
+<main class="wrap">
+ <p id="notice" role="status">Открываем статистику на устройстве…</p>
+ <noscript>Чтобы прочесть данные этого браузера, включите JavaScript.</noscript>
+ <div id="pages" hidden>
+  <dl class="totals">
+   <div><dt>Открытий сайта</dt><dd data-count="landing_view"></dd></div>
+   <div><dt>Загрузок 3D-города</dt><dd data-count="first_scene_visible"></dd></div>
+   <div><dt>В среднем до старта 3D</dt><dd id="ready"></dd></div>
+  </dl>
+  <div class="columns">
+   <section>
+    <h2>От замка до Ломзе</h2>
+    <p>Первый маршрут с рассказом</p>
+    <dl class="stops">
+     <div><dt>Сели в трамвай</dt><dd data-count="ride_start"></dd></div>
+     <div><dt>Ехали 30 секунд</dt><dd data-count="ride_30s"></dd></div>
+     <div><dt>Доехали до конечной</dt><dd data-count="ride_complete"></dd></div>
+    </dl>
+    <p class="note" id="finish"></p>
+   </section>
+   <section>
+    <h2>Поездки и полёты</h2>
+    <p>Сколько раз запускали каждый режим</p>
+    <dl>
+     <div><dt>Три экскурсии подряд</dt><dd data-count="programme_start"></dd></div>
+     <div><dt>Ночной рейс</dt><dd data-count="night_start"></dd></div>
+     <div><dt>Ночной полёт</dt><dd data-count="fpv_start"></dd></div>
+     <div><dt>Дневной облёт</dt><dd data-count="flight_start"></dd></div>
+     <div><dt>Первый трамвай года</dt><dd data-count="dawn_start"></dd></div>
+    </dl>
+   </section>
+   <section>
+    <h2>Город и архив</h2>
+    <dl>
+     <div><dt>Открытия фотоархива</dt><dd data-count="archive_open"></dd></div>
+     <div><dt>Сравнения с Калининградом</dt><dd data-count="present_open"></dd></div>
+     <div><dt>Автообходы пешком</dt><dd data-count="walk_start"></dd></div>
+     <div><dt>Поездки на автомобиле по кругу</dt><dd data-count="car_start"></dd></div>
+     <div><dt>Прогулки по реке по кругу</dt><dd data-count="boat_start"></dd></div>
+    </dl>
+   </section>
+   <section>
+    <h2>Билеты</h2>
+    <dl>
+     <div><dt>Создали билет</dt><dd data-count="gift_created"></dd></div>
+     <div><dt>Нажали «Поделиться» или «Копировать»</dt><dd data-count="gift_share"></dd></div>
+     <div><dt>Открыли подарок</dt><dd data-count="gift_received"></dd></div>
+     <div><dt>Поехали по подарочному билету</dt><dd data-count="gift_boarded_visits"></dd></div>
+    </dl>
+   </section>
+  </div>
+  <details><summary>Как считаются прогулки</summary>
+   <p>Счётчики относятся к текущему профилю браузера. Обновление страницы города тоже считается открытием. Просмотр этого отчёта счётчики не меняет.</p>
+   <p>Программа из трёх экскурсий включает первый маршрут. Запуск такого рейса виден в обеих колонках. Время на паузе не входит в первые 30 секунд. Поездки могут быть ещё в пути.</p>
+   <p>Счётчики отдельных режимов появились 30 декабря 2026 года. Более ранние полёты и ночные рейсы в них не отражены. В отчёте нет имён, текстов пожеланий и рисунков.</p>
+  </details>
+ </div>
+ <footer>
+  <a class="go" href="../">В город <span aria-hidden="true">→</span></a>
+  <button id="save" type="button" hidden>Скачать JSON</button>
+  <a href="../?stats=0">Открыть без подсчёта</a>
+ </footer>
+</main>
+</body>
+</html>

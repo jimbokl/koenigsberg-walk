@@ -71,7 +71,9 @@ export async function makeWorld(canvas0,progress){
    const r=await fetch('media/'+file,retry?{cache:'reload'}:undefined);
    if(!r.ok){
     const err=new Error('Не удалось загрузить '+file+' ('+r.status+')');
+    err.busy=r.status===429||r.status>=500;
     err.retryable=[408,502,503,504].includes(r.status);
+    if(r.headers.has('Retry-After'))err.retryable=false;
     throw err
    }
    return r.arrayBuffer()
@@ -80,7 +82,7 @@ export async function makeWorld(canvas0,progress){
   try{data=await get(false)}
   catch(e){
    if(!(e instanceof TypeError)&&!e.retryable)throw e;
-   await new Promise(resolve=>setTimeout(resolve,650));
+   await new Promise(resolve=>setTimeout(resolve,650+Math.random()*700));
    data=await get(true)
   }
   try{
@@ -95,7 +97,7 @@ export async function makeWorld(canvas0,progress){
  const asset=(file,alt)=>load(file).catch(cause=>{
   // The legacy files can rescue a stale CDN entry or unsupported decoder.
   // Never start the larger transfer on a server outage or a broken connection.
-  if(alt&&file!==alt&&!(cause instanceof TypeError)&&!cause?.retryable)return load(alt).catch(e=>assetError(alt,e));
+  if(alt&&file!==alt&&!(cause instanceof TypeError)&&!cause?.retryable&&!cause?.busy)return load(alt).catch(e=>assetError(alt,e));
   return assetError(file,cause)
  });
  const [render,d,city,tram,foundry,island]=await Promise.all([renderer(canvas0),asset(files.plan,'map.json'),asset(files.city,'city.glb'),asset('tram.glb?winter'),asset('foundry.glb'),

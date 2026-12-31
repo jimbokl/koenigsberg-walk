@@ -3,7 +3,7 @@
 const marker='kl.firstTram.v1';
 export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=()=>false,resumeRide}){
  const curtain=document.getElementById('curtain');
- let used=false,line=-1,previous=0,fade=0,opening=false;
+ let used=false,line=-1,fade=0,opening=false;
  const active=()=>line!==-1;
  function offered(){
   const url=new URL(location.href);
@@ -19,12 +19,14 @@ export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=
   for(const name of ['localStorage','sessionStorage']){
    try{window[name].setItem(marker,'1');break}catch{}
   }
-  restore()
+  restore();
+  if(active())dispatchEvent(new Event('kl:programme_start'))
  }
  function restore(){
   const ride=tours.snapshot();
-  if(ride.mode!=='tram'||ride.dir!==1||!guide.active())return;
-  line=ride.line;previous=ride.stop;fade=0;opening=false
+  // The last guide has already signed off during the return to line one.
+  if(ride.mode!=='tram'||ride.dir!==1||!(guide.active()||ride.wrapped&&scenic()))return;
+  line=ride.line;fade=0;opening=false
  }
  function cancel(){
   if(!active())return;
@@ -36,6 +38,13 @@ export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=
  document.getElementById('lines').addEventListener('click',event=>{
   if(active()&&event.target.closest('button'))cancel()
  },true);
+ // A second press on Next during this dwell must not turn the tram
+ // around before the programme has boarded the following line.
+ function transferring(ride=tours.snapshot()){
+  if(!active()||ride.line!==line||!ride.wait)return false;
+  if(line===2)return ride.wrapped;
+  return ride.stop===(line?4:5)
+ }
  function update(ride,dt){
   if(!active())return;
   if(state.mode!=='tram'||ride.line!==line)return cancel();
@@ -43,12 +52,10 @@ export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=
    if(fade)curtain.style.opacity=String(fade*fade*(3-2*fade));
    return
   }
-  const last=previous;previous=ride.stop;
-  const complete=line===2&&ride.stop===0&&(last===3||!opening&&fade>0);
-  if(complete&&!scenic()){
+  const end=transferring(ride);
+  if(end&&line===2&&!scenic()){
    cancel();msg('Три экскурсии позади · Дальше можно ехать или гулять');return
   }
-  const end=complete||line<2&&ride.stop===(line?4:5)&&ride.wait>0;
   if(!guide.active()&&!end)return cancel();
   if(!opening&&!end)return;
   // A final phrase may extend into the existing turnaround blackout.
@@ -62,7 +69,7 @@ export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=
    // and a manual camera selection is not replaced by automatic focus.
    const resume=scenic(),follow=!resume&&guide.focus.chosen(),view=resume?0:ride.view;
    guide.stop();
-   line=(line+1)%3;previous=0;opening=true;
+   line=(line+1)%3;opening=true;
    tours.board(line,0,'tram',view!==0&&ride.inside);
    if(resume)resumeRide();else if(view>1)tours.selectView(view);
    guide.start(line,!music.active(),follow);
@@ -71,5 +78,5 @@ export function createFirst({tours,state,guide,music,msg,calm,voiceLabel,scenic=
   }
   curtain.style.opacity=String(fade*fade*(3-2*fade))
  }
- return {offered,start,restore,active,cancel,update}
+ return {offered,start,restore,active,cancel,update,transferring}
 }

@@ -119,9 +119,12 @@
  #lineMap{max-width:75dvh;margin:auto}
 }
 /* Keep the Kaliningrad clock and spire invitation clear of the landing copy. */
-body:has(#welcome:not([hidden])) .kl-midnight{top:9%;width:min(46vw,500px);left:72%}
+body:has(#welcome:not([hidden])) .kl-midnight{top:max(13dvh,calc(72px + env(safe-area-inset-top)));width:min(39vw,500px);left:76%}
 @media(orientation:portrait){
- body:has(#welcome:not([hidden])) .kl-midnight{top:9%;width:92vw;left:50%}
+ body:has(#welcome:not([hidden])) .kl-midnight{top:max(9dvh,calc(60px + env(safe-area-inset-top)));width:92vw;left:50%}
+}
+@media(orientation:landscape) and (max-width:850px){
+ body:has(#welcome:not([hidden])) .kl-midnight{left:78%;width:40vw;top:max(20dvh,calc(58px + env(safe-area-inset-top)))}
 }
 @media(max-height:610px){
  body:has(#welcome:not([hidden])) .kl-midnight strong{font-size:21px}

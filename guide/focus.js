@@ -22,9 +22,21 @@ function orbit(plan,elapsed){
   const x=i+(a-i)*(1-s)**5+.06*Math.sin(Math.PI*s);
   const z=c+(k-c)*s,h=b+(j-b)*s;
   const radius=Math.hypot(u-x,z-w),narrow=innerWidth<innerHeight;
-  const bias=(narrow?.11:.055)*s;
-  return {x,z,h,roll:0,guideNear:.17,yaw:Math.atan2(u-x,z-w),
-   pitch:Math.atan2(v-h+1.48*(1-s)-.18*s,radius)-bias}
+  const bias=narrow?.11:.055;
+  let pitch=Math.atan2(v-h+1.48*(1-s)-.18*s,radius)-bias*s;
+  if(narrow){
+   // In portrait the plaque rises into the controls or the top caption
+   // as we enter the gate. Its top is about .27 rad above the final eye.
+   // Ease towards a clear row in the 74° view without following text changes.
+   const upper=innerHeight>=670&&!document.documentElement.classList.contains('largeUI');
+   const row=upper?310:145;
+   const aim=.27+Math.atan((2*row/innerHeight-1)*Math.tan(37*Math.PI/180));
+   const end=Math.atan2(v-j-.18,Math.hypot(u-i,k-w))-bias;
+   // On short screens the caption is below the plaque instead. Wait
+   // until the last part of the approach to clear the toolbar above.
+   pitch+=s**(upper?4:16)*Math.max(0,aim-end)
+  }
+  return {x,z,h,roll:0,guideNear:.17,yaw:Math.atan2(u-x,z-w),pitch}
  }
  const depth=Math.hypot(a-u,c-w),[angle,span]=arcs[plan.key];
  // Monotone, bounded even if audio takes longer to play. There is no

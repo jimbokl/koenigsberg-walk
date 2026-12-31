@@ -88,6 +88,15 @@
     else timers.push(setTimeout(advance, ms - started));
   }
 
+  // Controls behind the recovery screen must not receive Enter or Space.
+  let resumeFocus;
+  function redirectFocus(element){
+    if (!loss || !element?.closest?.('#hud,#welcome')) return;
+    resumeFocus ??= element;
+    copy.tabIndex = -1;
+    copy.focus({preventScroll:true});
+  }
+  addEventListener('focusin', e => redirectFocus(e.target));
   function lost(kind){
     if (loss === kind) return;
     version++;
@@ -96,6 +105,7 @@
     screen.dataset.wlLost = kind;
     screen.hidden = false;
     render();
+    redirectFocus(document.activeElement);
   }
   // Delegation also covers the replacement canvas if backend selection failed.
   addEventListener('webglcontextlost', e => {
@@ -112,6 +122,8 @@
       delete screen.dataset.wlLost;
       screen.hidden = ready();
       sync();
+      if (ready() && !document.querySelector('dialog[open]')) resumeFocus?.focus({preventScroll:true});
+      resumeFocus = null;
     }));
   }, true);
   function attach(world){
@@ -168,8 +180,18 @@
     document.body.append(dialog);
     media = dialog;
     dialog.showModal();
+    // Remember a closed preview too. The main module can arrive after it ends.
+    if (isFlight()) window.klLoading.flightFilm = new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(), {once:true});
+    });
     video.src = href;
     video.play().catch(() => {}); // Native controls if the browser blocks playback.
+  });
+  addEventListener('hashchange', () => {
+    if (ready()) return;
+    media?.close();
+    delete window.klLoading.flightFilm;
+    render();
   });
   addEventListener('error', e => {
     if (e.target?.id === 'cityApp' || (!ready() && /\/app\.js(?:[?#]|$)/.test(e.filename || ''))) fail();

@@ -72,7 +72,7 @@ const template=`
        </optgroup>
       </select></label>
      </div>
-     <label class="kt-custom" hidden>По Калининграду<input class="kt-date" type="datetime-local" min="2024-01-01T00:00" max="2099-12-30T23:59"></label>
+     <label class="kt-custom" hidden>По Калининграду<input class="kt-date" type="datetime-local" min="2024-01-01T00:00" max="2099-12-31T23:59"></label>
      <button type="button" class="kt-glass">Открыть стекло отдельно ↗</button>
     </details>
    </div>
@@ -146,6 +146,7 @@ export async function createDesk(api,{url,clean}){
  function attach(){
   if(ride||!api.tours)return;
   ride=createRide(api);
+  watchLoad.disconnect();
   if(armed)queueMicrotask(schedule)
  }
  const d=document.createElement('dialog');
@@ -218,6 +219,7 @@ export async function createDesk(api,{url,clean}){
  }
  function cancel(){
   armed=false;deadline=0;
+  if(ticket.punched){ticket.punched=false;paint()}
   paper.classList.remove('kt-clack');
   el('fields').hidden=guest;
   button.lastElementChild.textContent=guest?'Занять своё место':ticket.start?'Занять второе место':'Сесть в трамвай';
@@ -229,11 +231,31 @@ export async function createDesk(api,{url,clean}){
   paper.setAttribute('aria-label',guest?'Пробить билет и занять место':'Посмотреть глазами получателя');
   el('copy').disabled=el('save').disabled=el('print').disabled=el('qr').disabled=invalid
  }
+ // A failed module never attaches a ride. The ticket covers the loading
+ // screen, so the passenger needs the error here even after the timer stops.
+ const load=document.getElementById('load'),legacy=document.getElementById('status'),app=document.getElementById('cityApp');
+ let domReady=document.readyState==='complete';
+ function loadFailed(){
+  if(!armed||ride||!d.open)return false;
+  // If the loader itself failed, index.html reports the error in #status.
+  // Showing the fallback links after 15 seconds alone does not mean failure.
+  const failed=load?.dataset.wl==='error'||/^Не удалось/.test(legacy?.textContent)||
+   (domReady&&app&&!app.dataset.started);
+  if(!failed)return false;
+  status.textContent='Город не загрузился. Сохраните билет картинкой и откройте ссылку позже.';
+  return true
+ }
+ const watchLoad=new MutationObserver(loadFailed);
+ if(load&&!api.tours)watchLoad.observe(load,{attributes:true,attributeFilter:['data-wl']});
+ if(legacy&&!api.tours)watchLoad.observe(legacy,{childList:true});
+ // The 15 s fallback can already be visible when a module fails. In that
+ // case there may be no further changes to the loading screen.
+ if(!domReady&&app&&!app.dataset.started)document.addEventListener('DOMContentLoaded',()=>{
+  domReady=true;loadFailed()
+ },{once:true});
  function finish(){
   if(!ride){
-   status.textContent=document.getElementById('load')?.dataset.wl==='error'?
-    'Город не загрузился. Сохраните билет картинкой и откройте ссылку позже.':
-    'Готовим вагон. Пока город загружается, билет можно сохранить.';
+   if(!loadFailed())status.textContent='Готовим вагон. Пока город загружается, билет можно сохранить.';
    return
   }
   armed=false;
@@ -299,7 +321,9 @@ export async function createDesk(api,{url,clean}){
  function edit(){
   resetOutput();
   const custom=time.value==='date',start=custom?Math.floor(cityInstant(date.value)/1000):ticket.start;
-  invalid=custom&&(!date.value||!date.validity.valid||!Number.isFinite(start)||start<1704067200||start>4102444799);
+  // The input bounds are city wall times. A second UTC year check would
+  // reject the first two hours of 1 January in Kaliningrad.
+  invalid=custom&&(!date.value||!date.validity.valid||!Number.isFinite(start));
   date.setAttribute('aria-invalid',String(invalid));
   if(invalid)status.textContent='Укажите дату и время отправления.';
   Object.assign(ticket,{name:clean(name.value,28),wish:clean(wish.value,84),line:Number(line.value),
@@ -385,7 +409,7 @@ export async function createDesk(api,{url,clean}){
   button.lastElementChild.textContent='Отменить посадку';
   paper.disabled=true;
   status.textContent=ticket.start>Date.now()/1000?'Место занято. Оставьте билет открытым до отправления.':'Билет пробит. Счастливого пути!';
-  schedule()
+  loadFailed();schedule()
  }
  button.onclick=punch;
  el('qr').onclick=()=>{ready();zoom(code.hidden)};
@@ -420,6 +444,7 @@ export async function createDesk(api,{url,clean}){
   const gift=invitation(),value=message?gift.text+'\n'+gift.url:url(ticket);
   try{
    await navigator.clipboard.writeText(value);
+   giftEvent('link_copy');
    if(version===session)status.textContent=message?'Сообщение со ссылкой скопировано. Вставьте его в переписку.':'Ссылка на билет скопирована.'
   }catch{
    if(version!==session)return;
@@ -434,7 +459,7 @@ export async function createDesk(api,{url,clean}){
   ready();giftEvent('share');status.textContent='';output.hidden=true;
   const version=session;
   if(navigator.share){
-   try{await navigator.share(invitation());return}
+   try{const shared=navigator.share(invitation());giftEvent('share_open');await shared;return}
    catch(e){if(version!==session||e.name==='AbortError')return}
   }
   await copyTicket(true)

@@ -17,15 +17,16 @@ export function compareSpot(ride,landmark){
 export function bindPresent({guide,tours,msg}){
  const button=document.getElementById('presentDay');
  let dialog;
+ const available=()=>!button.closest('[hidden],[inert]')&&tours.snapshot().paused&&!document.querySelector('dialog[open]');
  button.onclick=async()=>{
-  if(!tours.snapshot().paused)return;
+  if(!available())return;
   button.disabled=true;
   try{
    const {photos}=await import('../now/photos.js?impact2');
-   if(button.hidden||!tours.snapshot().paused||document.querySelector('dialog[open]'))return;
+   if(!available())return;
    dialog??=createViewer(photos);
    dialog(compareSpot(tours.snapshot(),guide.focus.landmark()))
-  }catch{msg('Не удалось открыть фото. Проверьте соединение и попробуйте ещё раз.')}
+  }catch{if(available())msg('Не удалось открыть фото. Проверьте соединение и попробуйте ещё раз.')}
   finally{button.disabled=false}
  }
 }
@@ -75,6 +76,7 @@ function createViewer(photos){
  d.onclose=()=>document.getElementById('presentDay').focus({preventScroll:true});
  return ids=>{
   list=ids.map(k=>photos.find(p=>p.id===k));
-  show(0);d.showModal()
+  show(0);d.showModal();
+  dispatchEvent(new Event('kl:present_open'))
  }
 }

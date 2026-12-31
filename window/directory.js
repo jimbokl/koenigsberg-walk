@@ -18,7 +18,8 @@ const index=addresses.map(r=>{
  const parent=byId.get(r.streetId);
  const label=r.modern?.name||'';
  const fields=[r.label,r.street,...r.aliases,label].map(compact).filter(Boolean);
- const today=label.split('·').map(part=>parse(part));
+ // The printed label can include the landmark and the street address.
+ const today=[...new Set([label,...label.split('·')])].map(part=>parse(part));
  const names=parent?[parent.street,...parent.aliases].map(compact):[];
  return {r,fields,names,today}
 });
@@ -112,7 +113,7 @@ export function addressBook({dialog,input,list,photos,filter}){
    page.append(now)
   }
   if(step>=0&&r.photo){
-   const picture=btn(null,()=>{dialog.close();photos.open(r.photo)},'klStopPhoto');
+   const picture=btn(null,()=>photos.open(r.photo),'klStopPhoto');
    const image=el('img');image.alt='Открыть архивный снимок · '+r.label;
    image.src='history/small/'+r.photo+'.jpg';image.onerror=()=>picture.remove();
    picture.append(image);
@@ -123,7 +124,7 @@ export function addressBook({dialog,input,list,photos,filter}){
   }
   const description=approx?'Номер указан в архиве. На плане показана улица. Где именно стоял дом, пока неизвестно.':view?'Сохранилась фотография. На карте отмечен примерный ракурс.':'Подпись на плане 1905 года. Границы и застройка в 3D приблизительные.';
   const actions=el('div',null,'klBookActions');
-  if(r.photo)actions.append(btn('Архивное фото',()=>{dialog.close();photos.open(r.photo)}));
+  if(r.photo)actions.append(btn('Архивное фото',()=>photos.open(r.photo)));
   if(!['district','water'].includes(r.kind))actions.append(btn(approx||r.kind==='street'?'К улице в 3D':'К месту в 3D',()=>point(r,true)));
   const source=link(r.source.startsWith('/')?'Фрагмент плана ↗':'Источник ↗',r.source);
   const share=btn('Ссылка',async()=>{
@@ -226,7 +227,17 @@ export function addressBook({dialog,input,list,photos,filter}){
  }
  function toggleMode(){mode(!book);point(null);filter();input.focus({preventScroll:true})}
  toggle.onclick=toggleMode;toggle.disabled=false;
- const close=()=>{delete dialog.dataset.now;finish()};
+ // Keep the card, scroll position and route beneath its photo. A jump to 3D
+ // leaves both panels. Browser Back can close the map first.
+ const album=document.getElementById('album');
+ const leave=e=>{if(dialog.open&&e.target.closest('#albumFly,#albumVisit,#albumWide'))dialog.close()};
+ const collapse=e=>{if(e.newState==='closed'&&album?.open)album.close()};
+ album?.addEventListener('click',leave);
+ dialog.addEventListener('beforetoggle',collapse);
+ const close=()=>{if(!dialog.open){delete dialog.dataset.now;finish()}};
  dialog.addEventListener('close',close);
- return {refresh,open,dispose(){dialog.removeEventListener('close',close);toggle.onclick=null}}
+ return {refresh,open,dispose(){
+  album?.removeEventListener('click',leave);dialog.removeEventListener('beforetoggle',collapse);
+  dialog.removeEventListener('close',close);toggle.onclick=null
+ }}
 }

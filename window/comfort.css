@@ -6,7 +6,7 @@
 :is(#steadySeat,#followStory) span{white-space:nowrap;flex-shrink:0;font-weight:550;opacity:.85}
 :is(#steadySeat,#followStory)[aria-pressed=true]{background:#d09d473b}
 :is(#steadySeat,#followStory)[aria-pressed=true] span::before{content:'✓ '}
-#hud button:focus-visible,#welcome button:focus-visible,:is(#steadySeat,#followStory):focus-visible{outline:2px solid #ffdf97;outline-offset:3px;box-shadow:0 0 0 4px #164444}
+#hud button:focus-visible,#hud input:focus-visible,#welcome button:focus-visible,:is(#steadySeat,#followStory):focus-visible{outline:2px solid #ffdf97;outline-offset:3px;box-shadow:0 0 0 4px #164444}
 html[data-motion=calm] :is(#tramCaptions,#klBoarding,#welcome,#load,#hud,.klPunch,.klLever){animation:none!important;transition:none!important}
 html[data-motion=calm] #klBoarding{transform:none}
 html[data-type=large]{--reading:18px;--dialogue:clamp(18px,1.8vw,32px)}
@@ -116,7 +116,123 @@ html.largeUI #albumModes button{flex:none;padding-inline:12px;min-height:44px}
  html.largeUI #hud:not(.clean)~#tramCaptions{left:10px;transform:none;bottom:auto;top:64px;width:calc(100vw - 174px);max-width:calc(100vw - 174px);max-height:calc(100dvh - 228px);overflow-y:auto;line-height:1.13}
 }
 @media (max-height:370px) and (orientation:landscape){
- html.largeUI #hud .tripHeader{position:absolute;left:0;bottom:54px}
- html.largeUI #hud #station,html.largeUI #hud #rideProgress{visibility:hidden}
+ html.largeUI #hud #station,html.largeUI #hud #rideProgress{display:none}
  html.largeUI #hud:not(.clean)~#tramCaptions{max-height:calc(100dvh - 232px);padding:3px 8px}
 }
+
+/* The counter is interactive before the city's font probe has run. Size the
+   reserve from actual glyph metrics, including Chrome's minimum font size. */
+@media (max-width:600px) and (orientation:portrait) {
+ body #load[data-counter]{--wl-photo:clamp(50px,calc(100dvh - max(445px,14lh + 120px)),min(53dvh,75vw))}
+}
+@media (max-height:460px) and (orientation:landscape) {
+ #load[data-counter]>div{width:clamp(44%,30ch,92%);padding-block:7px}
+ #load[data-counter] h2::before{display:none}
+ #load[data-counter] #wl-message{margin-top:5px;line-height:1.2}
+ #load[data-counter] #wl-desk{width:min(100%,max(344px,30ch));margin-top:6px}
+ #load[data-counter] #wl-terms{margin-top:5px;color:#fff;text-shadow:0 1px 4px #06171b,0 0 8px #06171b}
+ #load[data-counter] #earlyRide{padding-block:6px;min-height:46px}
+}
+
+@media (max-height:300px) and (orientation:landscape) {
+ #load[data-counter] #wl-desk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;width:min(100%,560px)}
+ #load[data-counter]>div{width:92%}
+ #load[data-counter] #earlyRide :is(svg,span){display:none}
+ #load[data-counter] #earlyFlight{grid-area:1/2/3;align-self:center;margin:0}
+ #load[data-counter] #wl-stub{grid-column:1/-1}
+ #load[data-counter] #wl-terms{line-height:1.08}
+}
+
+/* Keep the return shortcut and the full seek track inside the viewport. */
+@media (max-width:960px) {
+ #hud #player{width:min(410px,calc(100% - 2*var(--pad)))}
+ #hud #player #seek{height:36px}
+ #hud #player button{min-width:40px;min-height:40px}
+ html.largeUI #hud #player{width:min(485px,calc(100% - 2*var(--pad)));gap:5px}
+ html.largeUI #hud.touring .location{bottom:calc(76px + env(safe-area-inset-bottom))}
+ html.largeUI #seats :is(#followStory,#steadySeat),html.largeUI #seats .seatFoot{flex-wrap:wrap;gap:6px}
+ html.largeUI #seatGrid button{white-space:normal;grid-template-columns:minmax(0,1fr);align-content:start}
+ html.largeUI #seatGrid span{overflow-wrap:anywhere}
+ html.largeUI #seeToday .nowSelect,html.largeUI #seeToday .nowCredit{flex-wrap:wrap}
+ html.largeUI #seeToday footer{max-height:56dvh;overflow:auto;padding-top:12px}
+ html.largeUI #seeToday .nowCredit{overflow-wrap:anywhere}
+}
+@media (max-width:480px) and (orientation:portrait) {
+ html.largeUI #seeToday header{flex-direction:column-reverse;gap:2px;padding-block:8px}
+ html.largeUI #seeToday .backToRide{align-self:flex-end}
+}
+@media (max-width:480px) {
+ html.largeUI #seeToday .nowSelect button{flex:auto;padding-inline:6px}
+}
+@media (max-width:440px) {
+ html.largeUI #hud #player{flex-wrap:wrap}
+ html.largeUI #player #flySound{width:100%}
+ html.largeUI #hud.touring:has(#flySound:not([hidden])) .location{bottom:calc(120px + env(safe-area-inset-bottom))}
+}
+@media (max-width:465px), (max-width:960px) and (max-height:460px) {
+ html.largeUI #hud #extras #tour span{display:none}
+ html.largeUI #hud #extras button{min-width:38px;min-height:40px}
+ html.largeUI #hud #extras #tour{padding:0}
+ html.largeUI #hud #extras #tour :is(i,svg){width:20px;height:20px}
+}
+@media (max-width:465px) {
+ html.largeUI body[data-mode=tram] #hud #openMap{top:calc(113px + env(safe-area-inset-top));left:10px}
+ html.largeUI #hud #message{top:calc(168px + env(safe-area-inset-top))}
+}
+@media (max-width:535px) and (orientation:landscape) and (max-height:370px) {
+ #hud #remaining{display:none}
+ html.largeUI #hud #ride{max-width:calc(100vw - 20px)}
+ html.largeUI body:is([data-mode=tram],[data-mode=carriage]) #hud #openMap{bottom:calc(115px + env(safe-area-inset-bottom))}
+ html.largeUI #hud #ride .tripHeader{max-width:calc(100% - 60px)}
+}
+
+@media (max-width:539px) and (orientation:landscape) and (max-height:300px) {
+ html:not(.largeUI) #hud #ride{bottom:calc(68px + env(safe-area-inset-bottom))}
+ html:not(.largeUI) #ride h1{margin:0;line-height:1.04}
+ html:not(.largeUI) #rideProgress{margin-bottom:0}
+}
+
+/* The conductor and the first spoken cue arrive together. */
+@media (orientation:landscape) and (max-height:460px) {
+ html:not(.largeUI) body #klBoarding{left:auto;right:var(--pad);width:min(48vw,300px);height:auto;min-height:28px}
+}
+@media (max-width:539px) and (orientation:landscape) and (max-height:460px) {
+ html:not(.largeUI) body[data-mode=tram] #hud:not(.clean)~#tramCaptions{transform:none;left:8px;top:51px;bottom:auto;width:45vw;padding:2px 4px;font-size:12px;line-height:1.15}
+ #hud #extras #tour span{display:none}
+}
+@media (max-width:960px) {
+ html.largeUI body:has(#tramCaptions:not([hidden])) #klBoarding{visibility:hidden}
+ html.largeUI body #klBoarding{height:auto;min-height:36px}
+ html.largeUI body #klBoarding :is(small,.klWords span,.klStub svg){display:none}
+ html.largeUI body[data-mode=tram] #hud:not(.clean,.sleep)~#tramCaptions{
+  bottom:calc(100px + var(--ride-height,144px) + env(safe-area-inset-bottom));top:auto;
+  max-height:max(60px,calc(100dvh - 270px - var(--ride-height,144px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow-y:auto;pointer-events:auto;overscroll-behavior:contain;transition:none;padding:4px 8px
+ }
+ html.largeUI #tramCaptions strong{display:inline;font-size:inherit;margin:0}
+ html.largeUI #tramCaptions strong:after{content:" · "}
+}
+@media (max-width:960px) and (orientation:landscape) and (max-height:460px) {
+ html.largeUI body[data-mode=tram] #hud:not(.clean,.sleep)~#tramCaptions{
+  top:60px;bottom:auto;width:calc(100vw - 230px);max-width:calc(100vw - 20px);
+  max-height:max(42px,calc(100dvh - 130px - var(--ride-height,100px) - env(safe-area-inset-bottom)))
+ }
+ html.largeUI body[data-mode=tram]:has(#klBoarding:not([hidden],.klOnHold)) #hud:not(.clean,.sleep)~#tramCaptions{width:calc(100vw - 20px)}
+}
+
+@media (min-width:466px) and (max-width:535px) and (max-height:300px) {
+ html.largeUI #hud #ride{bottom:calc(58px + env(safe-area-inset-bottom))}
+ html.largeUI body[data-mode=tram] #hud #openMap{bottom:calc(108px + env(safe-area-inset-bottom))}
+ html.largeUI body[data-mode=tram] #hud:not(.clean,.sleep)~#tramCaptions{top:56px;line-height:1.04;padding-block:2px;max-height:max(42px,calc(100dvh - 126px - var(--ride-height,100px) - env(safe-area-inset-bottom)))}
+}
+
+/* Keep the query, close button and scrollable results above a soft keyboard. */
+#atlas[data-keyboard]{margin:0 auto;top:var(--visible-top);bottom:auto;height:var(--visible-height);max-height:var(--visible-height)}
+#atlas[data-keyboard] .atlas{display:block}
+#atlas[data-keyboard] .atlas section{height:100%;padding:0;overflow:hidden}
+#atlas[data-keyboard] .heading{position:absolute;top:6px;right:5px;padding:0}
+#atlas[data-keyboard] #mapTitle{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#atlas[data-keyboard] .atlas label{margin:5px 50px 5px 8px;padding:6px 12px;flex:none;min-height:40px}
+#atlas[data-keyboard] :is(.plan,#atlasTools){display:none}
+html #atlas[data-keyboard] #results{min-height:0;flex:1}
+#atlas[data-keyboard] #results button{padding:7px 14px;gap:2px}

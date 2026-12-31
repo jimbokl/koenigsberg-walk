@@ -1,6 +1,6 @@
 // Optional extension of the existing atlas, archive, and island comparison.
 // No renderer, route, or independent animation loop.
-import {lookup,keyboard} from '../find.js?impact1';
+import {lookup,keyboard} from '../find.js?winter30';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
  const n=document.createElement(tag);
@@ -124,12 +124,12 @@ function atlas(nav,photos,on){
   list.scrollTop=0;
   book?.refresh(search)
  }
- const open=()=>{
-  if(!dialog.open)return;
-  capture();
-  if(book){book.open();return}
-  loading??=import('../directory.js?impact1').then(({addressBook})=>{
+ const control=$('bookToggle');
+ function loadBook(){
+  control.disabled=true;
+  loading??=import('../directory.js?winter30').then(({addressBook})=>{
    if(disposed)return;
+   control.textContent='Справочник';
    book=addressBook({dialog,input,list,photos,filter});
    if(dialog.open){
     if(input.value)filter();
@@ -138,9 +138,16 @@ function atlas(nav,photos,on){
   }).catch(()=>{
    // Keep the 266 built-in destinations available without the extra index.
    loading=null;
-   const control=$('bookToggle');control.disabled=true;
-   control.textContent='Книга недоступна'
+   if(disposed)return;
+   control.disabled=false;
+   control.textContent='Загрузить книгу';
+   control.onclick=loadBook
   })
+ }
+ const open=()=>{
+  if(!dialog.open)return;
+  capture();
+  if(book)book.open();else loadBook()
  };
  // Closing the modal restores focus to its opener. Don't activate that
  // button a second time with the default action of this same Enter.
@@ -150,7 +157,7 @@ function atlas(nav,photos,on){
  watch.observe(dialog,{attributes:true,attributeFilter:['open']});
  open();
  input.oninput=filter;
- on(()=>{disposed=true;book?.dispose();watch.disconnect();input.removeEventListener('keydown',enter,true);input.placeholder=hint;input.oninput=native;if(dialog.open)native?.call(input)})
+ on(()=>{disposed=true;book?.dispose();if(control.onclick===loadBook)control.onclick=null;watch.disconnect();input.removeEventListener('keydown',enter,true);input.placeholder=hint;input.oninput=native;if(dialog.open)native?.call(input)})
 }
 
 const themes=[
@@ -250,8 +257,7 @@ function messageFor(name,id,index){
  return area
 }
 
-// The same public local files and cache keys as history/album.js. No
-// catalogue request until someone asks for the first illustrated passport.
+// No catalogue request until the first illustrated passport or album.
 function passports({nav,photos,getSelected},on){
  const card=node('dialog');
  card.id='whPassport';
@@ -268,15 +274,7 @@ function passports({nav,photos,getSelected},on){
   const r=card.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)card.close()
  };
- let cached,serial=0;
- function load(){
-  const read=async file=>{
-   const response=await fetch('history/'+file+'.json?tram33',{cache:'force-cache'});
-   if(!response.ok)throw Error('archive');
-   return response.json()
-  };
-  return cached??=Promise.all([read('catalog'),read('study').catch(()=>({}))]).catch(()=>{cached=null;return [[],{}]})
- }
+ let serial=0;
  function compare(id){
   card.close();
   if($('story').open)$('story').close();
@@ -291,13 +289,13 @@ function passports({nav,photos,getSelected},on){
   const title=node('h2','Открываем паспорт…');
   title.id='whTitle';body.replaceChildren(title);
   card.showModal();card.scrollTop=0;
-  const [images,study]=id?await load():[[],{}];
+  const [images,study]=id?await photos.readArchive().catch(()=>[[],null]):[[],null];
   if(token!==serial||!card.open)return;
   const image=images.find(it=>it.id===id);
   const site=image?.site||id;
   const pos=index??(site?nav.entries.findIndex((_,i)=>photos.place(i)===site):-1);
   const entry=nav.entries[pos],name=entry?.[0]||image?.title||$('albumTitle').textContent;
-  const note=study[id]?.note,others=images.filter(it=>it.site===site);
+  const note=study?.[id]?.note,others=images.filter(it=>it.site===site);
   title.textContent=name;
   const meta=node('div',level(site,entry),'wh-meta');
   if(others.length>1)meta.append(' · В архиве '+others.length+(others.length>4?' видов':' вида'));

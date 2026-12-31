@@ -23,7 +23,7 @@ const places=['castle-gate','castle-yard','cathedral','langgasse','exchange','ca
 const buildings=new Set(['bank','rathaus','cathedral','castle','castle-gate','castle-tower','exchange','synagogue','alt-rathaus','altstadt-3','kirche']);
 
 export function createAlbum(world,walkTo,capture,go){
- const lens=createLens(capture,go);let studies={};
+ const lens=createLens(capture,go);
  const frames=createFrames(world),dialog=$('album'),tabs=$('albumTabs'),grid=$('albumGrid'),layer=$('showFrames');
  const page=$('albumDetail'),index=$('albumIndex'),photo=$('albumPrint'),scroll=$('printScroll'),share=$('albumShare');
  for(const [key,[title,german,description]] of Object.entries(extra)){
@@ -33,7 +33,31 @@ export function createAlbum(world,walkTo,capture,go){
   places[world.nav.entries.length]=key;
   world.nav.entries.push([title,german,u,v,u+Math.sin(pose.yaw),v-Math.cos(pose.yaw),description])
  }
- let data,request,list=[],current,tab=0,token=0,focus=null,hoverAt=0,large;
+ let data,studies,catalogRequest,studyRequest,list=[],current,tab=0,token=0,focus=null,hoverAt=0,large;
+ // Passports and the album use the same two files. Keep successful reads,
+ // including concurrent ones, but let a visitor retry just the failed file.
+ function readArchive(){
+  const read=name=>fetch('history/'+name+'.json?tram33').then(r=>{if(!r.ok)throw Error('archive');return r.json()});
+  catalogRequest??=read('catalog').catch(e=>{catalogRequest=null;throw e});
+  studyRequest??=read('study').catch(()=>{studyRequest=null;return null});
+  return Promise.all([catalogRequest,studyRequest])
+ }
+ const status=document.createElement('span');
+ status.id='printStatus';status.setAttribute('role','status');status.hidden=true;scroll.append(status);
+ function printStatus(text){
+  status.hidden=!text;status.textContent=text;
+  scroll.toggleAttribute('data-waiting',!!text)
+ }
+ photo.addEventListener('load',()=>{if(photo.naturalWidth&&photo.currentSrc===photo.src)printStatus('')});
+ function unavailable(){
+  if(large||!photo.complete||photo.naturalWidth)return;
+  photo.alt=current.title;
+  printStatus('Не удалось загрузить снимок');
+  const again=document.createElement('button');
+  again.textContent='Повторить';again.onclick=()=>loadPrint(current);
+  status.append(again)
+ }
+ photo.addEventListener('error',unavailable);
  function cancelPrint(){
   if(large)large.removeAttribute('src');
   large=null;photo.removeAttribute('aria-busy')
@@ -43,6 +67,9 @@ export function createAlbum(world,walkTo,capture,go){
   // The thumbnail is normally in memory from the 3D frame or the contact sheet.
   // Never paint a partially downloaded scan over it, or let a late response
   // replace a more recently selected image.
+  // Chrome can keep painting the previous scan under the new credit line
+  // until the new thumbnail is decoded, even while currentSrc is empty.
+  printStatus('Загружаем снимок…');
   photo.alt=title;photo.src='history/small/'+id+'.jpg';
   photo.setAttribute('aria-busy','true');
   const scan=large=new Image();
@@ -53,7 +80,7 @@ export function createAlbum(world,walkTo,capture,go){
   }catch{
    if(large===scan)photo.alt=title+' · доступна уменьшенная копия'
   }finally{
-   if(large===scan){large=null;photo.removeAttribute('aria-busy')}
+   if(large===scan){large=null;photo.removeAttribute('aria-busy');unavailable()}
   }
  }
  try{layer.checked=localStorage.getItem('kl-frames')!=='off'}catch{}
@@ -77,11 +104,28 @@ export function createAlbum(world,walkTo,capture,go){
   cancelPrint();lens.clear();zoom(false);page.hidden=true;index.hidden=false;
   $('albumBack').hidden=true;$('albumMark').hidden=false;
   $('albumCount').textContent=String(list.length);
-  if(focus?.isConnected)focus.focus({preventScroll:true});
+  if(focus?.isConnected){focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'})}
   else if(document.activeElement===$('albumBack'))tabs.children[tab]?.focus()
  }
+ const retry=document.createElement('button');
+ retry.id='albumRetryStudy';retry.hidden=true;retry.textContent='Загрузить детали и сравнение';
+ $('albumModes').after(retry);
+ retry.onclick=async()=>{
+  const t=token,item=current;
+  retry.disabled=true;
+  try{
+   const [,notes]=await readArchive();
+   if(t!==token||!dialog.open||!notes)return;
+   studies=notes;
+   if(!page.hidden){
+    retry.hidden=!!notes[current.id];
+    lens.set(current,notes[current.id],current===item?retry.dataset.mode:'photo')
+   }
+  }finally{retry.disabled=false}
+ };
  function detail(item,mode){
   current=item;
+  focus=Array.from(grid.children).find(b=>b.dataset.photo===item.id);
   index.hidden=true;page.hidden=false;
   $('albumBack').hidden=false;$('albumMark').hidden=true;
   const n=list.indexOf(item);
@@ -100,7 +144,8 @@ export function createAlbum(world,walkTo,capture,go){
   $('albumVisit').textContent='К рамке';
   $('albumInfo').scrollTop=0;$('albumInfo').firstElementChild.scrollTop=0;
   share.textContent='Ссылка';
-  zoom(false);lens.set(item,studies[item.id],mode)
+  retry.hidden=!!studies?.[item.id];retry.dataset.mode=mode==='details'?'details':'compare';
+  zoom(false);lens.set(item,studies?.[item.id],mode)
  }
  function select(i,display=true){
   tab=i;focus=null;
@@ -113,7 +158,7 @@ export function createAlbum(world,walkTo,capture,go){
    title.textContent=it.title;
    sub.textContent=it.date+(frames.has(it.site)&&it.id===it.site?'   ·   На фасаде':'');
    b.dataset.photo=it.id;b.append(img,title,sub);
-   b.onclick=()=>{focus=b;detail(it);$('albumBack').focus({preventScroll:true})};
+   b.onclick=()=>{detail(it);$('albumBack').focus({preventScroll:true})};
    grid.append(b)
   }
   if(display)showIndex();
@@ -127,15 +172,23 @@ export function createAlbum(world,walkTo,capture,go){
   const t=++token;
   dialog.dataset.entry=location.hash;
   if(!dialog.open)dialog.showModal();
-  if(!data){
+  if(!data||!studies){
+   // A retry can follow a visit to another address. Do not expose its scan
+   // or load the whole contact sheet while waiting for the missing file.
+   if(data){grid.replaceChildren();showIndex();$('albumCount').textContent=''}
+   const filters=index.querySelectorAll('#albumTabs button,.wh-series button,.wh-series select');
+   for(const b of filters)b.disabled=true;
    $('albumHint').textContent='Открываем фотоархив…';
    try{
-    const read=name=>fetch('history/'+name+'.json?tram33').then(r=>{if(!r.ok)throw Error();return r.json()});
-    request??=Promise.all([read('catalog'),read('study').catch(()=>({}))]);
-    [data,studies]=await request;
+    const result=await readArchive();
+    if(t!==token||!dialog.open)return;
+    [data,studies]=result;
+    for(const b of filters)b.disabled=false
    }catch{
-    request=null;
-    $('albumHint').textContent='Не удалось загрузить фотоархив. Закройте его и попробуйте ещё раз.';
+    if(t!==token||!dialog.open)return;
+    const again=document.createElement('button');
+    again.textContent='Повторить';again.onclick=()=>open(id,mode);
+    $('albumHint').replaceChildren('Не удалось загрузить фотоархив. ',again);
     return
    }
   }
@@ -176,7 +229,7 @@ export function createAlbum(world,walkTo,capture,go){
   hoverAt=e.timeStamp;canvas.style.cursor=frames.pick(e.clientX,e.clientY)?'pointer':''
  });
  canvas.addEventListener('pointerleave',()=>canvas.style.cursor='');
- return {open,visit,place:id=>places[id],update:(s,on)=>frames.update(s,on&&layer.checked),
+ return {open,readArchive,visit,place:id=>places[id],update:(s,on)=>frames.update(s,on&&layer.checked),
   extra:id=>Object.hasOwn(extra,places[id]),
   hit(x,y){const id=frames.pick(x,y);if(!id)return false;open(id);return true}}
 }

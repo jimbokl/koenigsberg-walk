@@ -64,7 +64,10 @@ export function keyboard(input,list){
  };
  input.setAttribute('aria-controls',list.id);
  input.addEventListener('keydown',key,true);input.addEventListener('input',clear);
+ // A card replaces the result nodes. Never retain a pointer to a detached
+ // candidate after returning to the results, even when the query is unchanged.
+ input.addEventListener('blur',clear);
  const open=()=>{clear();for(const b of list.querySelectorAll('[data-pointed]'))delete b.dataset.pointed};
  input.closest('dialog').addEventListener('close',open);
- return ()=>{input.removeEventListener('keydown',key,true);input.removeEventListener('input',clear);input.closest('dialog').removeEventListener('close',open)}
+ return ()=>{input.removeEventListener('keydown',key,true);input.removeEventListener('input',clear);input.removeEventListener('blur',clear);input.closest('dialog').removeEventListener('close',open)}
 }

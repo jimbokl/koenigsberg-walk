@@ -54,7 +54,8 @@ function decode(hash){
   const [v,number,line,start,name,wish]=fields;
   if(v!==1||!Number.isInteger(number)||number<0||number>999999||
      (line!==0&&line!==1)||!Number.isInteger(start)||
-     (start!==0&&(start<1704067200||start>4102444799))||
+     // 1 January 2024 at midnight in Kaliningrad is 22:00 UTC on 31 December.
+     (start!==0&&(start<1704060000||start>4102444799))||
      typeof name!=='string'||name.length>28||typeof wish!=='string'||wish.length>84||
      name!==clean(name)||wish!==clean(wish)||
      encode(JSON.stringify(fields))!==payload)return;
@@ -78,7 +79,16 @@ async function show(gift,hash,invalid=false){
   }
  }catch{
   loading=null;
-  if(id===request)api.msg?.('Не удалось открыть билет. Попробуйте ещё раз.')
+  if(id!==request||hash!==location.hash)return;
+  const early=document.getElementById('kt-early');
+  if(!early){api.msg?.('Не удалось открыть билет. Попробуйте ещё раз.');return}
+  if(early.querySelector('[role=alert]'))return;
+  // The early sheet covers the scene's toast. A new page can retry even
+  // when the browser cached a failed module import. Keep the invitation.
+  const close=early.querySelector('button'),retry=close.cloneNode(),note=document.createElement('p');
+  note.setAttribute('role','alert');note.textContent='Не удалось открыть билет. Проверьте соединение и обновите страницу.';
+  retry.textContent='Обновить';retry.onclick=()=>location.reload();
+  close.before(note,retry,' ')
  }
 }
 
